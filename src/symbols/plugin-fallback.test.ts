@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyFallback, restoreStashed, MISSING_TAG, knownTags } from './plugin-fallback'
 import { pluginSymbols } from './plugin-loader'
+import { packSymbols } from './pack-symbols'
 
 function tankItem(id = 't1', extraProps: Record<string, unknown> = { fill: '#52c41a' }): Record<string, unknown> {
   return { id, title: '罐', type: 'svg', tag: 'ah-tank', binfo: { left: 10, top: 10, width: 80, height: 90 }, props: extraProps, binds: [], events: [] }
@@ -116,3 +117,32 @@ describe('restoreStashed（编辑侧保存不丢数据）', () => {
 
 type Rec = Record<string, unknown>
 type Rec2 = Record<string, unknown>
+
+/** 批次 F（hmi-core 第三方图元包）：此前只注册进 leftAsideStore、不在 knownTags 里，
+ *  → 编辑页/运行页一重新加载就被降级成「插件缺席」占位（旧 e2e 只数 id，假阳性）。 */
+describe('hmi-core 图元包（批次 F）是已知图元', () => {
+  const packItem = (tag: string, id: string, props: Record<string, unknown> = { '--mt-hp-line': '#ff0000', '--mt-hp-static': '#ff0000' }): Record<string, unknown> => ({
+    id, title: id, type: 'svg', tag, binfo: { left: 0, top: 0, width: 80, height: 80 }, props, binds: [], events: [],
+  })
+
+  it('knownTags 含全部 142 个图元包 tag', () => {
+    const t = knownTags()
+    for (const s of packSymbols()) expect(t.has(s.id), s.id).toBe(true)
+    expect(packSymbols()).toHaveLength(142)
+  })
+
+  it('图元包项不降级，且颜色 prop 不被剔除（否则运行页显示"插件缺席"且不可改色）', () => {
+    const r = applyFallback(done([packItem('hp-motor', 'm1'), packItem('pi-valve-ball', 'v1')]))
+    expect(r.degraded).toEqual([])
+    expect(r.stashed.size).toBe(0)
+    const json = r.done.json as Array<Record<string, unknown>>
+    expect(json[0].tag).toBe('hp-motor')
+    expect(json[0].props).toEqual({ '--mt-hp-line': '#ff0000', '--mt-hp-static': '#ff0000' })
+  })
+
+  it('图元包项的未知 props 键仍被剔除（白名单仅线色/填充色）', () => {
+    const r = applyFallback(done([packItem('hp-motor', 'm2', { '--mt-hp-line': '#00ff00', bogus: 1 })]))
+    expect(r.degraded).toEqual([{ id: 'm2', tag: 'hp-motor', reason: 'unknown_props' }])
+    expect((r.done.json as Array<Record<string, unknown>>)[0].props).toEqual({ '--mt-hp-line': '#00ff00' })
+  })
+})

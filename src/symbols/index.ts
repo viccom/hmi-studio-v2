@@ -15,7 +15,7 @@
 import type { App, Component } from 'vue'
 import { leftAsideStore } from '@iotgit/hmi-core'
 // 批次 F：第三方图元包（hmi-core v0.4+）
-import { procEquipmentPackItems, pidInstrumentPackItems } from '@iotgit/hmi-core'
+import { procEquipmentPackItems, pidInstrumentPackItems } from './pack-symbols'
 import { allSymbols } from './registry'
 import AhDigitalDisplay from './AhDigitalDisplay.vue'
 import AhGaugePressure from './AhGaugePressure.vue'

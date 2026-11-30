@@ -13,6 +13,7 @@
 import { allSymbols } from './registry'
 import { BUILTIN_TAGS } from './builtin-tags'
 import { pluginSymbols } from './plugin-loader'
+import { packSymbols } from './pack-symbols'
 
 /** 占位图元 tag（AhPluginMissing.vue 全局注册名 = vueTagFor('ah-plugin-missing')） */
 export const MISSING_TAG = 'ah-plugin-missing'
@@ -33,9 +34,16 @@ function asRec(v: unknown): Rec | undefined {
 }
 
 /** 已知 tag 集 = 编译期 registry + 内置白名单 + **已装载插件 tag**（plugin-loader
- *  模块态——装载成功的插件图元不降级；未装载/卸载的插件 tag 天然落到 unknown 分支）。 */
+ *  模块态——装载成功的插件图元不降级；未装载/卸载的插件 tag 天然落到 unknown 分支）
+ *  + **hmi-core 图元包**（pack-symbols.ts，与左面板注册同源）。 */
 export function knownTags(): Set<string> {
-  return new Set([...allSymbols().map((s) => s.id), ...BUILTIN_TAGS, ...pluginSymbols().keys(), MISSING_TAG])
+  return new Set([
+    ...allSymbols().map((s) => s.id),
+    ...BUILTIN_TAGS,
+    ...pluginSymbols().keys(),
+    ...packSymbols().map((s) => s.id),
+    MISSING_TAG,
+  ])
 }
 
 /** 已知图元的合法 props 键集（registry 描述符）；未知 tag 返回 undefined。 */
@@ -54,6 +62,10 @@ export function applyFallback(done: Rec): FallbackResult {
     propKeys.set(s.id, new Set(Object.keys((s as { props?: Rec }).props ?? {})))
   }
   for (const [tag, keys] of pluginSymbols()) propKeys.set(tag, keys)
+  // 图元包的 props 白名单（线色/填充色）——与 knownTags 同源，否则颜色 prop 会被当未知键剔除
+  for (const s of packSymbols()) {
+    propKeys.set(s.id, new Set(Object.keys((s as { props?: Rec }).props ?? {})))
+  }
 
   const fixItem = (item: Rec): Rec => {
     const tag = typeof item.tag === 'string' ? item.tag : ''
