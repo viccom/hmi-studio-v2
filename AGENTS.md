@@ -21,7 +21,8 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（file:../hmi-core） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.1.0`） |
+| `.npmrc` | `allow-git=root`（npm 12 默认 `none`，本仓唯一 git 依赖是私有 hmi-core） |
 | 全仓 import | `from 'maotu'` → `from '@iotgit/hmi-core'`；`import('maotu')` 同理 |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css`；删 pinia |
 | `src/App.vue` | 删 `AiDrawerHost` |
@@ -37,8 +38,8 @@
 ## 3. 门禁
 
 ```bash
-cd ../hmi-core && npm run build     # 前置：v2 读它的 dist
 cd ../hmi-studio-v2
+npm install                         # 自动拉 github:viccom/hmi-core#v0.1.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
 npm test                            # 823（49 文件，含 6 个生成器快照）
 npm run build
