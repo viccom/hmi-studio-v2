@@ -14,6 +14,8 @@
  */
 import type { App, Component } from 'vue'
 import { leftAsideStore } from '@iotgit/hmi-core'
+// 批次 F：第三方图元包（hmi-core v0.4+）
+import { procEquipmentPackItems, pidInstrumentPackItems } from '@iotgit/hmi-core'
 import { allSymbols } from './registry'
 import AhDigitalDisplay from './AhDigitalDisplay.vue'
 import AhGaugePressure from './AhGaugePressure.vue'
@@ -136,6 +138,10 @@ export function registerSymbols(): void {
     })
     leftAsideStore.registerConfig(g.title, items)
   }
+  // 批次 F：第三方图元包（hmi-core 导出，MIT 来源见 hmi-core CHANGES.md）——
+  // 数据自包含（svg 随包），不进 SYMBOL_GROUP_DEFS（无组件/tag 依赖）
+  leftAsideStore.registerConfig('工艺设备(扩容)', procEquipmentPackItems())
+  leftAsideStore.registerConfig('P&ID 仪表', pidInstrumentPackItems())
 }
 
 // W9：跳转按钮目标画面下拉。options 存活于 nav-button.ts 模块态（注册项描述符引用同一数组），
