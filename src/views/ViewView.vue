@@ -416,6 +416,38 @@ const onMtEvent = (type: unknown, id: unknown, ...rest: unknown[]): void => {
   dispatcher.dispatch([type, id, ...rest])
 }
 
+/** hmi-core B1 动作表上抛：emit('onAction', { itemId, action }) → 宿主消费。
+ *  内核不做 IO/导航——window.open 与画面跳转都在本页落地。
+ *  监听同样必须 camelCase 原样（@onAction），kebab 收不到（同 onEventCallBack 实证）。 */
+interface MtActionPayload {
+  itemId: string
+  action: { type: string; target?: string; payload?: { params?: unknown; key?: string; value?: unknown; code?: string } }
+}
+const onMtAction = (raw: unknown): void => {
+  const { action } = (raw ?? {}) as MtActionPayload
+  if (!action) return
+  switch (action.type) {
+    // 画面跳转：与 $rsiot.nav / nav-button 同一 jump 通道（含深链/设备参数化语义）
+    case 'navigate':
+      if (action.target) void jump(action.target)
+      break
+    // 外链：新开标签（blank 由浏览器策略决定；内核不给 window 语义）
+    case 'link':
+      if (action.target && /^https?:\/\//.test(action.target)) window.open(action.target, '_blank', 'noopener')
+      break
+    // 弹窗：简化为内嵌新标签打开（工业场景多为子面板页；真正模态弹窗待 UI 需求立项）
+    case 'dialog':
+      if (action.target && /^https?:\/\//.test(action.target)) window.open(action.target, '_blank', 'noopener')
+      break
+    // 图元动作事件 → 命令桥词表分发（与 $mtEventCallBack 同路，bridge 历史可见）
+    case 'emit':
+      dispatcher.dispatch([action.target ?? '', '', action.payload?.params])
+      break
+    default:
+      break // setProps/js 已由内核执行，不会到达这里
+  }
+}
+
 const bridge = installBridge({
   mode: 'view',
   router,
@@ -500,7 +532,7 @@ onUnmounted(() => {
     </div>
     <div ref="viewportRef" class="fit-viewport">
       <div class="fit-stage" :style="stageStyle" :data-fit="fit.toFixed(4)">
-        <MtPreview ref="previewRef" :show-popover="false" class="view-body" @onEventCallBack="onMtEvent" />
+        <MtPreview ref="previewRef" :show-popover="false" class="view-body" @onEventCallBack="onMtEvent" @onAction="onMtAction" />
       </div>
     </div>
     <AlarmDrawer v-model="drawerOpen" :active="activeAlarms" :history="historyAlarms" @clear="clearAlarm" />
