@@ -13,7 +13,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.6.0",
+    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.7.0",
     "@vueuse/core": "^10.6.1",
     "echarts": "^5.4.3",
     "element-plus": "^2.8.0",

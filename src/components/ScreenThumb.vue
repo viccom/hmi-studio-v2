@@ -8,6 +8,8 @@
 //   rs-iot 里存有 agent-hmi 旧格式画面（$schema: agent-hmi.screen/1），MtPreview
 //   mounted hook 对其抛 TypeError 且**中断同批兄弟挂载**（实测），降级占位块+计数徽章。
 // - pointer-events:none：缩略图只读——防 nav-button 等默认事件模板被点发（F19）。
+// - mode="thumbnail"（hmi-core v0.7.0，审查 H4）：只渲染，不派发页级事件/不启动画与定时器/
+//   不注册 window 全局句柄。列表页同屏十几个实例，否则画面脚本会执行、全局句柄互相覆盖。
 // - 自绘图元注册由父页 registerSymbols() 保证（幂等）。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
@@ -57,7 +59,7 @@ onBeforeUnmount(() => { ro?.disconnect(); ro = undefined })
       class="thumb-scale"
       :style="{ width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` }"
     >
-      <MtPreview :export-json="done" :show-popover="false" :can-drag="false" :can-zoom="false" />
+      <MtPreview :export-json="done" :show-popover="false" :can-drag="false" :can-zoom="false" mode="thumbnail" />
     </div>
     <!-- 非 maotu 画面（如 agent-hmi 旧格式）：占位块 + 徽章（兼容守卫降级） -->
     <div v-else-if="visible" class="thumb-fallback">
