@@ -1,0 +1,70 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`离心泵（首图元） > 结构快照（ILeftAsideConfigItemPublic） 1`] = `
+{
+  "height": 64,
+  "id": "ah-pump",
+  "ports": [
+    {
+      "offset": {
+        "x": {
+          "unit": "px",
+          "value": 0,
+        },
+        "y": {
+          "unit": "%",
+          "value": 50,
+        },
+      },
+      "position": "leftBottom",
+      "type": "in",
+    },
+    {
+      "offset": {
+        "x": {
+          "unit": "px",
+          "value": 0,
+        },
+        "y": {
+          "unit": "%",
+          "value": 50,
+        },
+      },
+      "position": "rightTop",
+      "type": "out",
+    },
+  ],
+  "props": {
+    "animation": {
+      "title": "旋转动画",
+      "type": "switch",
+      "val": false,
+    },
+    "fill": {
+      "title": "主体色",
+      "type": "color",
+      "val": "#52c41a",
+    },
+  },
+  "svg": "<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    @keyframes ah-pump-spin { to { transform: rotate(360deg); } }
+    .ah-rotor { animation: ah-pump-spin 1.2s linear infinite; animation-play-state: var(--ah-run, paused); transform-box: fill-box; transform-origin: center; }
+    use[animation="true"] { --ah-run: running; }
+  </style>
+  <!-- 入口短管 / 出口短管 / 泵壳：不写 fill，靠 use 属性继承状态色 -->
+  <rect x="2" y="26" width="16" height="12" rx="1" stroke="#262626" stroke-width="1"/>
+  <rect x="46" y="26" width="16" height="12" rx="1" stroke="#262626" stroke-width="1"/>
+  <circle cx="32" cy="32" r="18" stroke="#262626" stroke-width="1"/>
+  <!-- 叶轮三角 + 轮毂：唯一定色动件（深色叠于状态色之上） -->
+  <g class="ah-rotor">
+    <path d="M32 21 L41 43 L23 43 Z" fill="rgba(0,0,0,0.55)"/>
+    <circle cx="32" cy="36" r="3.5" fill="rgba(0,0,0,0.55)"/>
+  </g>
+</svg>",
+  "thumbnail": "data:image/svg+xml;utf8,%3Csvg%20data-ah-id%3D%22ah-pump%22%20viewBox%3D%220%200%2064%2064%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Cstyle%3E%0A%20%20%20%20%40keyframes%20ah-pump-spin%20%7B%20to%20%7B%20transform%3A%20rotate(360deg)%3B%20%7D%20%7D%0A%20%20%20%20.ah-rotor%20%7B%20animation%3A%20ah-pump-spin%201.2s%20linear%20infinite%3B%20animation-play-state%3A%20var(--ah-run%2C%20paused)%3B%20transform-box%3A%20fill-box%3B%20transform-origin%3A%20center%3B%20%7D%0A%20%20%20%20use%5Banimation%3D%22true%22%5D%20%7B%20--ah-run%3A%20running%3B%20%7D%0A%20%20%3C%2Fstyle%3E%0A%20%20%3C!--%20%E5%85%A5%E5%8F%A3%E7%9F%AD%E7%AE%A1%20%2F%20%E5%87%BA%E5%8F%A3%E7%9F%AD%E7%AE%A1%20%2F%20%E6%B3%B5%E5%A3%B3%EF%BC%9A%E4%B8%8D%E5%86%99%20fill%EF%BC%8C%E9%9D%A0%20use%20%E5%B1%9E%E6%80%A7%E7%BB%A7%E6%89%BF%E7%8A%B6%E6%80%81%E8%89%B2%20--%3E%0A%20%20%3Crect%20x%3D%222%22%20y%3D%2226%22%20width%3D%2216%22%20height%3D%2212%22%20rx%3D%221%22%20stroke%3D%22%23262626%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Crect%20x%3D%2246%22%20y%3D%2226%22%20width%3D%2216%22%20height%3D%2212%22%20rx%3D%221%22%20stroke%3D%22%23262626%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2218%22%20stroke%3D%22%23262626%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3C!--%20%E5%8F%B6%E8%BD%AE%E4%B8%89%E8%A7%92%20%2B%20%E8%BD%AE%E6%AF%82%EF%BC%9A%E5%94%AF%E4%B8%80%E5%AE%9A%E8%89%B2%E5%8A%A8%E4%BB%B6%EF%BC%88%E6%B7%B1%E8%89%B2%E5%8F%A0%E4%BA%8E%E7%8A%B6%E6%80%81%E8%89%B2%E4%B9%8B%E4%B8%8A%EF%BC%89%20--%3E%0A%20%20%3Cg%20class%3D%22ah-rotor%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M32%2021%20L41%2043%20L23%2043%20Z%22%20fill%3D%22rgba(0%2C0%2C0%2C0.55)%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2232%22%20cy%3D%2236%22%20r%3D%223.5%22%20fill%3D%22rgba(0%2C0%2C0%2C0.55)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E",
+  "title": "离心泵",
+  "type": "svg",
+  "width": 64,
+}
+`;

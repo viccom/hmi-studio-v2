@@ -1,0 +1,622 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`监控站 BI 大屏（bi-station） > 全量快照（防漂移基线） 1`] = `
+"{
+  "name": "监控站数据大屏",
+  "group": "BI 大屏演示",
+  "canvasCfg": {
+    "width": 1920,
+    "height": 1080,
+    "scale": 1,
+    "color": "#0b0e14",
+    "img": "",
+    "guide": true,
+    "adsorp": true,
+    "adsorp_diff": 3,
+    "transform_origin": {
+      "x": 0,
+      "y": 0
+    },
+    "drag_offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "gridCfg": {
+    "enabled": true,
+    "align": true,
+    "size": 20
+  },
+  "json": [
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-bist-title",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 48,
+        "left": 30,
+        "top": 14,
+        "width": 800
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "fontFamily": "黑体",
+        "fontSize": 34,
+        "text": "监控站数据大屏 · 能源计量分析",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-bist-sub",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 30,
+        "top": 62,
+        "width": 480
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#6e7681",
+        "fontFamily": "黑体",
+        "fontSize": 16,
+        "text": "rs-iot 时序库 · 30s 聚合刷新",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-window-bist-1",
+      "title": "BI 时间窗口切换器",
+      "type": "vue",
+      "tag": "ah-bi-window",
+      "binfo": {
+        "angle": 0,
+        "width": 434,
+        "height": 48,
+        "left": 1456,
+        "top": 20
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "统计窗口",
+        "options": "[{\\"label\\":\\"默认\\",\\"secs\\":0},{\\"label\\":\\"1时\\",\\"secs\\":3600},{\\"label\\":\\"24时\\",\\"secs\\":86400},{\\"label\\":\\"7天\\",\\"secs\\":604800}]",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-bist-1",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 124,
+        "left": 30,
+        "top": 86
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "今日用电量",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"}]",
+        "agg": "last",
+        "interval": 300,
+        "windowSecs": 86400,
+        "shape": "both",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-bist-2",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 124,
+        "left": 342,
+        "top": 86
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#39c5cf",
+        "title": "今日用水量",
+        "series": "[{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_total\\",\\"label\\":\\"1#水表\\",\\"unit\\":\\"m³\\",\\"mode\\":\\"cumulative\\"},{\\"dev_id\\":\\"home-meter-w2\\",\\"tag\\":\\"flow_total\\",\\"label\\":\\"2#水表\\",\\"unit\\":\\"m³\\",\\"mode\\":\\"cumulative\\"}]",
+        "agg": "last",
+        "interval": 300,
+        "windowSecs": 86400,
+        "shape": "both",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-bist-3",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 124,
+        "left": 654,
+        "top": 86
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#bc8cff",
+        "title": "今日用气量",
+        "series": "[{\\"dev_id\\":\\"home-meter-g1\\",\\"tag\\":\\"gas_total\\",\\"label\\":\\"1#燃气表\\",\\"unit\\":\\"m³\\",\\"mode\\":\\"cumulative\\"},{\\"dev_id\\":\\"home-meter-g2\\",\\"tag\\":\\"gas_total\\",\\"label\\":\\"2#燃气表\\",\\"unit\\":\\"m³\\",\\"mode\\":\\"cumulative\\"}]",
+        "agg": "last",
+        "interval": 300,
+        "windowSecs": 86400,
+        "shape": "both",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-bist-4",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 124,
+        "left": 966,
+        "top": 86
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "1#电表 有功功率",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 300,
+        "windowSecs": 3600,
+        "shape": "both",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-bist-5",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 124,
+        "left": 1278,
+        "top": 86
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#39c5cf",
+        "title": "1#水表 瞬时流量",
+        "series": "[{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_instant\\",\\"label\\":\\"1#水表\\",\\"unit\\":\\"m³/h\\"}]",
+        "agg": "avg",
+        "interval": 300,
+        "windowSecs": 3600,
+        "shape": "both",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-bist-6",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 124,
+        "left": 1590,
+        "top": 86
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#bc8cff",
+        "title": "1#燃气表 瞬时流量",
+        "series": "[{\\"dev_id\\":\\"home-meter-g1\\",\\"tag\\":\\"gas_instant\\",\\"label\\":\\"1#燃气表\\",\\"unit\\":\\"m³/h\\"}]",
+        "agg": "avg",
+        "interval": 300,
+        "windowSecs": 3600,
+        "shape": "both",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-stack-area-bist-1",
+      "title": "BI 多设备堆叠面积图",
+      "type": "vue",
+      "tag": "ah-bi-stack-area",
+      "binfo": {
+        "angle": 0,
+        "width": 1000,
+        "height": 372,
+        "left": 30,
+        "top": 226
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "title": "各表瞬时负荷（1h 窗口）",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表 功率\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表 功率\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-pie-bist-1",
+      "title": "BI-占比环图",
+      "type": "vue",
+      "tag": "ah-bi-pie",
+      "binfo": {
+        "angle": 0,
+        "width": 380,
+        "height": 372,
+        "left": 1042,
+        "top": 226
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "用电量占比",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"}]",
+        "agg": "last",
+        "interval": 60,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-rank-bist-1",
+      "title": "BI-排名条形",
+      "type": "vue",
+      "tag": "ah-bi-rank",
+      "binfo": {
+        "angle": 0,
+        "width": 456,
+        "height": 372,
+        "left": 1434,
+        "top": 226
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "电表用电量排名（24h）",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"}]",
+        "agg": "last",
+        "interval": 60,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-matrix-bist-1",
+      "title": "BI 设备×时间矩阵热力图",
+      "type": "vue",
+      "tag": "ah-bi-matrix",
+      "binfo": {
+        "angle": 0,
+        "width": 456,
+        "height": 440,
+        "left": 30,
+        "top": 610
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "title": "各表瞬时流量 × 时间（1min 桶）",
+        "series": "[{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_instant\\",\\"label\\":\\"1#水表\\",\\"unit\\":\\"m³/h\\"},{\\"dev_id\\":\\"home-meter-w2\\",\\"tag\\":\\"flow_instant\\",\\"label\\":\\"2#水表\\",\\"unit\\":\\"m³/h\\"},{\\"dev_id\\":\\"home-meter-g1\\",\\"tag\\":\\"gas_instant\\",\\"label\\":\\"1#燃气表\\",\\"unit\\":\\"m³/h\\"},{\\"dev_id\\":\\"home-meter-g2\\",\\"tag\\":\\"gas_instant\\",\\"label\\":\\"2#燃气表\\",\\"unit\\":\\"m³/h\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-spike-bist-1",
+      "title": "BI 尖峰柱图",
+      "type": "vue",
+      "tag": "ah-bi-spike",
+      "binfo": {
+        "angle": 0,
+        "width": 456,
+        "height": 440,
+        "left": 498,
+        "top": 610
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "1#电表功率尖峰（1h · P90 阈值）",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "spikeMode": "p90",
+        "spikeTimes": 2,
+        "spikeThreshold": 0,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-table-bist-1",
+      "title": "BI 明细数据表",
+      "type": "vue",
+      "tag": "ah-bi-table",
+      "binfo": {
+        "angle": 0,
+        "width": 456,
+        "height": 440,
+        "left": 966,
+        "top": 610
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "设备指标明细（24h 窗口）",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表 功率\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表 功率\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"voltage\\",\\"label\\":\\"1#电表 电压\\",\\"unit\\":\\"V\\"},{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"current\\",\\"label\\":\\"1#电表 电流\\",\\"unit\\":\\"A\\"},{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_instant\\",\\"label\\":\\"1#水表 瞬时流量\\",\\"unit\\":\\"m³/h\\"},{\\"dev_id\\":\\"home-meter-w2\\",\\"tag\\":\\"flow_instant\\",\\"label\\":\\"2#水表 瞬时流量\\",\\"unit\\":\\"m³/h\\"},{\\"dev_id\\":\\"home-meter-g1\\",\\"tag\\":\\"gas_instant\\",\\"label\\":\\"1#燃气表 瞬时流量\\",\\"unit\\":\\"m³/h\\"},{\\"dev_id\\":\\"home-meter-g2\\",\\"tag\\":\\"gas_instant\\",\\"label\\":\\"2#燃气表 瞬时流量\\",\\"unit\\":\\"m³/h\\"}]",
+        "agg": "avg",
+        "interval": 0,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-alarms-bist-1",
+      "title": "BI 告警统计",
+      "type": "vue",
+      "tag": "ah-bi-alarms",
+      "binfo": {
+        "angle": 0,
+        "width": 456,
+        "height": 440,
+        "left": 1434,
+        "top": 610
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f85149",
+        "title": "活动告警",
+        "maxRows": 6,
+        "data": "[]"
+      },
+      "binds": []
+    }
+  ],
+  "eventList": [],
+  "eventFlow": []
+}"
+`;

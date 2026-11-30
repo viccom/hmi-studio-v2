@@ -1,0 +1,6609 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`home-tab-screens 页签三屏结构 > 全量快照（防漂移基线）：gas 1`] = `
+"{
+  "name": "家庭燃气·页签",
+  "group": "家庭三表演示",
+  "canvasCfg": {
+    "width": 800,
+    "height": 600,
+    "scale": 1,
+    "color": "#141414",
+    "img": "",
+    "guide": true,
+    "adsorp": true,
+    "adsorp_diff": 3,
+    "transform_origin": {
+      "x": 0,
+      "y": 0
+    },
+    "drag_offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "gridCfg": {
+    "enabled": true,
+    "align": true,
+    "size": 20
+  },
+  "json": [
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-tabs-title",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 36,
+        "left": 20,
+        "top": 20,
+        "width": 260
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "fontFamily": "黑体",
+        "fontSize": 24,
+        "text": "家庭燃气·页签",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-btn-1",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 300,
+        "top": 20,
+        "width": 110
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-btn-1",
+          "type": "click",
+          "action": "changeAttr",
+          "change_attr": [
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-devlbl",
+              "target_id": "text-vue-hgt1-devlbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-gas-meter-hgt1",
+              "target_id": "ah-gas-meter-hgt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-stack-light-hgt1",
+              "target_id": "ah-stack-light-hgt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-leak-lbl",
+              "target_id": "text-vue-hgt1-leak-lbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-trend-chart-hgt1",
+              "target_id": "ah-trend-chart-hgt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-l-flow",
+              "target_id": "text-vue-hgt1-l-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-v-flow",
+              "target_id": "text-vue-hgt1-v-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-l-total",
+              "target_id": "text-vue-hgt1-l-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-v-total",
+              "target_id": "text-vue-hgt1-v-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-l-balance",
+              "target_id": "text-vue-hgt1-l-balance",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-v-balance",
+              "target_id": "text-vue-hgt1-v-balance",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-l-battery",
+              "target_id": "text-vue-hgt1-l-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-v-battery",
+              "target_id": "text-vue-hgt1-v-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-l-valve",
+              "target_id": "text-vue-hgt1-l-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-v-valve",
+              "target_id": "text-vue-hgt1-v-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-l-leak",
+              "target_id": "text-vue-hgt1-l-leak",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hgt1-v-leak",
+              "target_id": "text-vue-hgt1-v-leak",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-devlbl",
+              "target_id": "text-vue-hgt2-devlbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-gas-meter-hgt2",
+              "target_id": "ah-gas-meter-hgt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-stack-light-hgt2",
+              "target_id": "ah-stack-light-hgt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-leak-lbl",
+              "target_id": "text-vue-hgt2-leak-lbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-trend-chart-hgt2",
+              "target_id": "ah-trend-chart-hgt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-l-flow",
+              "target_id": "text-vue-hgt2-l-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-v-flow",
+              "target_id": "text-vue-hgt2-v-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-l-total",
+              "target_id": "text-vue-hgt2-l-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-v-total",
+              "target_id": "text-vue-hgt2-v-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-l-balance",
+              "target_id": "text-vue-hgt2-l-balance",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-v-balance",
+              "target_id": "text-vue-hgt2-v-balance",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-l-battery",
+              "target_id": "text-vue-hgt2-l-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-v-battery",
+              "target_id": "text-vue-hgt2-v-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-l-valve",
+              "target_id": "text-vue-hgt2-l-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-v-valve",
+              "target_id": "text-vue-hgt2-v-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-l-leak",
+              "target_id": "text-vue-hgt2-l-leak",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hgt2-v-leak",
+              "target_id": "text-vue-hgt2-v-leak",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-self",
+              "target_id": "tab-btn-1",
+              "target_attr": "props.type.val",
+              "target_value": "primary"
+            },
+            {
+              "id": "ca-ev-tab-btn-1-other",
+              "target_id": "tab-btn-2",
+              "target_attr": "props.type.val",
+              "target_value": "info"
+            }
+          ],
+          "custom_code": "",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "1# 表",
+        "type": "primary",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-btn-2",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 420,
+        "top": 20,
+        "width": 110
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-btn-2",
+          "type": "click",
+          "action": "changeAttr",
+          "change_attr": [
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-devlbl",
+              "target_id": "text-vue-hgt2-devlbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-gas-meter-hgt2",
+              "target_id": "ah-gas-meter-hgt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-stack-light-hgt2",
+              "target_id": "ah-stack-light-hgt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-leak-lbl",
+              "target_id": "text-vue-hgt2-leak-lbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-trend-chart-hgt2",
+              "target_id": "ah-trend-chart-hgt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-l-flow",
+              "target_id": "text-vue-hgt2-l-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-v-flow",
+              "target_id": "text-vue-hgt2-v-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-l-total",
+              "target_id": "text-vue-hgt2-l-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-v-total",
+              "target_id": "text-vue-hgt2-v-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-l-balance",
+              "target_id": "text-vue-hgt2-l-balance",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-v-balance",
+              "target_id": "text-vue-hgt2-v-balance",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-l-battery",
+              "target_id": "text-vue-hgt2-l-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-v-battery",
+              "target_id": "text-vue-hgt2-v-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-l-valve",
+              "target_id": "text-vue-hgt2-l-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-v-valve",
+              "target_id": "text-vue-hgt2-v-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-l-leak",
+              "target_id": "text-vue-hgt2-l-leak",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hgt2-v-leak",
+              "target_id": "text-vue-hgt2-v-leak",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-devlbl",
+              "target_id": "text-vue-hgt1-devlbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-gas-meter-hgt1",
+              "target_id": "ah-gas-meter-hgt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-stack-light-hgt1",
+              "target_id": "ah-stack-light-hgt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-leak-lbl",
+              "target_id": "text-vue-hgt1-leak-lbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-trend-chart-hgt1",
+              "target_id": "ah-trend-chart-hgt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-l-flow",
+              "target_id": "text-vue-hgt1-l-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-v-flow",
+              "target_id": "text-vue-hgt1-v-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-l-total",
+              "target_id": "text-vue-hgt1-l-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-v-total",
+              "target_id": "text-vue-hgt1-v-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-l-balance",
+              "target_id": "text-vue-hgt1-l-balance",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-v-balance",
+              "target_id": "text-vue-hgt1-v-balance",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-l-battery",
+              "target_id": "text-vue-hgt1-l-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-v-battery",
+              "target_id": "text-vue-hgt1-v-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-l-valve",
+              "target_id": "text-vue-hgt1-l-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-v-valve",
+              "target_id": "text-vue-hgt1-v-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-l-leak",
+              "target_id": "text-vue-hgt1-l-leak",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hgt1-v-leak",
+              "target_id": "text-vue-hgt1-v-leak",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-self",
+              "target_id": "tab-btn-2",
+              "target_attr": "props.type.val",
+              "target_value": "primary"
+            },
+            {
+              "id": "ca-ev-tab-btn-2-other",
+              "target_id": "tab-btn-1",
+              "target_attr": "props.type.val",
+              "target_value": "info"
+            }
+          ],
+          "custom_code": "",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "2# 表",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-nav-1",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 600,
+        "top": 20,
+        "width": 90
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-nav-1",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, 'home-meter-power-tabs');",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "用电页签",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-nav-2",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 700,
+        "top": 20,
+        "width": 90
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-nav-2",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, 'home-meter-water-tabs');",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "用水页签",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-devlbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 20,
+        "top": 100,
+        "width": 360
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "1# 燃气表 home-meter-g1",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-gas-meter-hgt1",
+      "title": "燃气表盘",
+      "type": "custom-svg",
+      "tag": "ah-gas-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 288,
+        "height": 224,
+        "left": 20,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "total": 0,
+        "balance": 0,
+        "valve": false,
+        "leak": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-gas-meter-hgt1-total",
+          "pel_id": "ah-gas-meter-hgt1",
+          "bind_id": "home-meter-g1.gas_total",
+          "bind_name": "gas_total",
+          "bind_attr": "props.total.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-gas-meter-hgt1-balance",
+          "pel_id": "ah-gas-meter-hgt1",
+          "bind_id": "home-meter-g1.balance",
+          "bind_name": "balance",
+          "bind_attr": "props.balance.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-gas-meter-hgt1-valve",
+          "pel_id": "ah-gas-meter-hgt1",
+          "bind_id": "home-meter-g1.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.valve.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-gas-meter-hgt1-valve-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt1-valve-on",
+                  "target_id": "ah-gas-meter-hgt1",
+                  "target_attr": "props.valve.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-gas-meter-hgt1-valve-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt1-valve-off",
+                  "target_id": "ah-gas-meter-hgt1",
+                  "target_attr": "props.valve.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        },
+        {
+          "id": "bd-ah-gas-meter-hgt1-leak",
+          "pel_id": "ah-gas-meter-hgt1",
+          "bind_id": "home-meter-g1.leak_alarm",
+          "bind_name": "leak_alarm",
+          "bind_attr": "props.leak.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-gas-meter-hgt1-leak-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt1-leak-on",
+                  "target_id": "ah-gas-meter-hgt1",
+                  "target_attr": "props.leak.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-gas-meter-hgt1-leak-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt1-leak-off",
+                  "target_id": "ah-gas-meter-hgt1",
+                  "target_attr": "props.leak.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-stack-light-hgt1",
+      "title": "三色警示灯",
+      "type": "custom-svg",
+      "tag": "ah-stack-light",
+      "binfo": {
+        "angle": 0,
+        "width": 64,
+        "height": 120,
+        "left": 700,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#57606a",
+        "red": false,
+        "yellow": false,
+        "green": true
+      },
+      "binds": [
+        {
+          "id": "bd-ah-stack-light-hgt1-red",
+          "pel_id": "ah-stack-light-hgt1",
+          "bind_id": "home-meter-g1.leak_alarm",
+          "bind_name": "leak_alarm",
+          "bind_attr": "props.red.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-stack-light-hgt1-red-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hgt1-red-on",
+                  "target_id": "ah-stack-light-hgt1",
+                  "target_attr": "props.red.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-stack-light-hgt1-red-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hgt1-red-off",
+                  "target_id": "ah-stack-light-hgt1",
+                  "target_attr": "props.red.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-leak-lbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 680,
+        "top": 280,
+        "width": 100
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "泄漏报警",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-hgt1",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 264,
+        "height": 180,
+        "left": 20,
+        "top": 400
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"home-meter-g1.gas_instant\\",\\"label\\":\\"1#瞬时气量\\",\\"unit\\":\\"m³/h\\",\\"color\\":\\"#e6b32a\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "m³/h"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-hgt1-tick0",
+          "pel_id": "ah-trend-chart-hgt1",
+          "bind_id": "home-meter-g1.gas_instant",
+          "bind_name": "gas_instant",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-l-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 140,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "瞬时气量(m³/h)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-v-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 140,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt1-v-flow-text",
+          "pel_id": "text-vue-hgt1-v-flow",
+          "bind_id": "home-meter-g1.gas_instant",
+          "bind_name": "gas_instant",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-l-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 180,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "累计(m³)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-v-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 180,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt1-v-total-text",
+          "pel_id": "text-vue-hgt1-v-total",
+          "bind_id": "home-meter-g1.gas_total",
+          "bind_name": "gas_total",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-l-balance",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 220,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "余额(元)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-v-balance",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 220,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt1-v-balance-text",
+          "pel_id": "text-vue-hgt1-v-balance",
+          "bind_id": "home-meter-g1.balance",
+          "bind_name": "balance",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hgt1-v-balance-bal-low",
+              "rule": {
+                "operator": "<",
+                "value": 20
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt1-v-balance-bal-low",
+                  "target_id": "text-vue-hgt1-v-balance",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#faad14"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hgt1-v-balance-bal-ok",
+              "rule": {
+                "operator": ">=",
+                "value": 20
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt1-v-balance-bal-ok",
+                  "target_id": "text-vue-hgt1-v-balance",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#FFF700"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-l-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 260,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "电池(V)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-v-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 260,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt1-v-battery-text",
+          "pel_id": "text-vue-hgt1-v-battery",
+          "bind_id": "home-meter-g1.battery",
+          "bind_name": "battery",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-l-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 300,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "阀门",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-v-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 300,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt1-v-valve-text",
+          "pel_id": "text-vue-hgt1-v-valve",
+          "bind_id": "home-meter-g1.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hgt1-v-valve-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt1-v-valve-fill-on",
+                  "target_id": "text-vue-hgt1-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hgt1-v-valve-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt1-v-valve-fill-off",
+                  "target_id": "text-vue-hgt1-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-l-leak",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 340,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "泄漏",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt1-v-leak",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 340,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt1-v-leak-text",
+          "pel_id": "text-vue-hgt1-v-leak",
+          "bind_id": "home-meter-g1.leak_alarm",
+          "bind_name": "leak_alarm",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hgt1-v-leak-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt1-v-leak-fill-on",
+                  "target_id": "text-vue-hgt1-v-leak",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hgt1-v-leak-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt1-v-leak-fill-off",
+                  "target_id": "text-vue-hgt1-v-leak",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-devlbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 20,
+        "top": 100,
+        "width": 360
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "2# 燃气表 home-meter-g2",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-gas-meter-hgt2",
+      "title": "燃气表盘",
+      "type": "custom-svg",
+      "tag": "ah-gas-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 288,
+        "height": 224,
+        "left": 20,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "total": 0,
+        "balance": 0,
+        "valve": false,
+        "leak": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-gas-meter-hgt2-total",
+          "pel_id": "ah-gas-meter-hgt2",
+          "bind_id": "home-meter-g2.gas_total",
+          "bind_name": "gas_total",
+          "bind_attr": "props.total.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-gas-meter-hgt2-balance",
+          "pel_id": "ah-gas-meter-hgt2",
+          "bind_id": "home-meter-g2.balance",
+          "bind_name": "balance",
+          "bind_attr": "props.balance.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-gas-meter-hgt2-valve",
+          "pel_id": "ah-gas-meter-hgt2",
+          "bind_id": "home-meter-g2.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.valve.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-gas-meter-hgt2-valve-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt2-valve-on",
+                  "target_id": "ah-gas-meter-hgt2",
+                  "target_attr": "props.valve.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-gas-meter-hgt2-valve-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt2-valve-off",
+                  "target_id": "ah-gas-meter-hgt2",
+                  "target_attr": "props.valve.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        },
+        {
+          "id": "bd-ah-gas-meter-hgt2-leak",
+          "pel_id": "ah-gas-meter-hgt2",
+          "bind_id": "home-meter-g2.leak_alarm",
+          "bind_name": "leak_alarm",
+          "bind_attr": "props.leak.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-gas-meter-hgt2-leak-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt2-leak-on",
+                  "target_id": "ah-gas-meter-hgt2",
+                  "target_attr": "props.leak.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-gas-meter-hgt2-leak-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-hgt2-leak-off",
+                  "target_id": "ah-gas-meter-hgt2",
+                  "target_attr": "props.leak.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-stack-light-hgt2",
+      "title": "三色警示灯",
+      "type": "custom-svg",
+      "tag": "ah-stack-light",
+      "binfo": {
+        "angle": 0,
+        "width": 64,
+        "height": 120,
+        "left": 700,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#57606a",
+        "red": false,
+        "yellow": false,
+        "green": true
+      },
+      "binds": [
+        {
+          "id": "bd-ah-stack-light-hgt2-red",
+          "pel_id": "ah-stack-light-hgt2",
+          "bind_id": "home-meter-g2.leak_alarm",
+          "bind_name": "leak_alarm",
+          "bind_attr": "props.red.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-stack-light-hgt2-red-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hgt2-red-on",
+                  "target_id": "ah-stack-light-hgt2",
+                  "target_attr": "props.red.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-stack-light-hgt2-red-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hgt2-red-off",
+                  "target_id": "ah-stack-light-hgt2",
+                  "target_attr": "props.red.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-leak-lbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 680,
+        "top": 280,
+        "width": 100
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "泄漏报警",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-hgt2",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 264,
+        "height": 180,
+        "left": 20,
+        "top": 400
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"home-meter-g2.gas_instant\\",\\"label\\":\\"2#瞬时气量\\",\\"unit\\":\\"m³/h\\",\\"color\\":\\"#e6b32a\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "m³/h"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-hgt2-tick0",
+          "pel_id": "ah-trend-chart-hgt2",
+          "bind_id": "home-meter-g2.gas_instant",
+          "bind_name": "gas_instant",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-l-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 140,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "瞬时气量(m³/h)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-v-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 140,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt2-v-flow-text",
+          "pel_id": "text-vue-hgt2-v-flow",
+          "bind_id": "home-meter-g2.gas_instant",
+          "bind_name": "gas_instant",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-l-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 180,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "累计(m³)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-v-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 180,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt2-v-total-text",
+          "pel_id": "text-vue-hgt2-v-total",
+          "bind_id": "home-meter-g2.gas_total",
+          "bind_name": "gas_total",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-l-balance",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 220,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "余额(元)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-v-balance",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 220,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt2-v-balance-text",
+          "pel_id": "text-vue-hgt2-v-balance",
+          "bind_id": "home-meter-g2.balance",
+          "bind_name": "balance",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hgt2-v-balance-bal-low",
+              "rule": {
+                "operator": "<",
+                "value": 20
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt2-v-balance-bal-low",
+                  "target_id": "text-vue-hgt2-v-balance",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#faad14"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hgt2-v-balance-bal-ok",
+              "rule": {
+                "operator": ">=",
+                "value": 20
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt2-v-balance-bal-ok",
+                  "target_id": "text-vue-hgt2-v-balance",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#FFF700"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-l-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 260,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "电池(V)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-v-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 260,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt2-v-battery-text",
+          "pel_id": "text-vue-hgt2-v-battery",
+          "bind_id": "home-meter-g2.battery",
+          "bind_name": "battery",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-l-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 300,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "阀门",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-v-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 300,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt2-v-valve-text",
+          "pel_id": "text-vue-hgt2-v-valve",
+          "bind_id": "home-meter-g2.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hgt2-v-valve-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt2-v-valve-fill-on",
+                  "target_id": "text-vue-hgt2-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hgt2-v-valve-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt2-v-valve-fill-off",
+                  "target_id": "text-vue-hgt2-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-l-leak",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 340,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "泄漏",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hgt2-v-leak",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 340,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hgt2-v-leak-text",
+          "pel_id": "text-vue-hgt2-v-leak",
+          "bind_id": "home-meter-g2.leak_alarm",
+          "bind_name": "leak_alarm",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hgt2-v-leak-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt2-v-leak-fill-on",
+                  "target_id": "text-vue-hgt2-v-leak",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hgt2-v-leak-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hgt2-v-leak-fill-off",
+                  "target_id": "text-vue-hgt2-v-leak",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "eventList": [],
+  "eventFlow": []
+}"
+`;
+
+exports[`home-tab-screens 页签三屏结构 > 全量快照（防漂移基线）：power 1`] = `
+"{
+  "name": "家庭用电·页签",
+  "group": "家庭三表演示",
+  "canvasCfg": {
+    "width": 800,
+    "height": 600,
+    "scale": 1,
+    "color": "#141414",
+    "img": "",
+    "guide": true,
+    "adsorp": true,
+    "adsorp_diff": 3,
+    "transform_origin": {
+      "x": 0,
+      "y": 0
+    },
+    "drag_offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "gridCfg": {
+    "enabled": true,
+    "align": true,
+    "size": 20
+  },
+  "json": [
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-tabs-title",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 36,
+        "left": 20,
+        "top": 20,
+        "width": 260
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "fontFamily": "黑体",
+        "fontSize": 24,
+        "text": "家庭用电·页签",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-btn-1",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 300,
+        "top": 20,
+        "width": 110
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-btn-1",
+          "type": "click",
+          "action": "changeAttr",
+          "change_attr": [
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-devlbl",
+              "target_id": "text-vue-hpt1-devlbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-meter-panel-hpt1",
+              "target_id": "ah-meter-panel-hpt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-stack-light-hpt1",
+              "target_id": "ah-stack-light-hpt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-pulse-lbl",
+              "target_id": "text-vue-hpt1-pulse-lbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-trend-chart-hpt1",
+              "target_id": "ah-trend-chart-hpt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-l-power",
+              "target_id": "text-vue-hpt1-l-power",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-v-power",
+              "target_id": "text-vue-hpt1-v-power",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-l-pf",
+              "target_id": "text-vue-hpt1-l-pf",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-v-pf",
+              "target_id": "text-vue-hpt1-v-pf",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-l-frequency",
+              "target_id": "text-vue-hpt1-l-frequency",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-v-frequency",
+              "target_id": "text-vue-hpt1-v-frequency",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-l-energy",
+              "target_id": "text-vue-hpt1-l-energy",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-v-energy",
+              "target_id": "text-vue-hpt1-v-energy",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-l-today",
+              "target_id": "text-vue-hpt1-l-today",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-v-today",
+              "target_id": "text-vue-hpt1-v-today",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-l-status",
+              "target_id": "text-vue-hpt1-l-status",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hpt1-v-status",
+              "target_id": "text-vue-hpt1-v-status",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-devlbl",
+              "target_id": "text-vue-hpt2-devlbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-meter-panel-hpt2",
+              "target_id": "ah-meter-panel-hpt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-stack-light-hpt2",
+              "target_id": "ah-stack-light-hpt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-pulse-lbl",
+              "target_id": "text-vue-hpt2-pulse-lbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-trend-chart-hpt2",
+              "target_id": "ah-trend-chart-hpt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-l-power",
+              "target_id": "text-vue-hpt2-l-power",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-v-power",
+              "target_id": "text-vue-hpt2-v-power",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-l-pf",
+              "target_id": "text-vue-hpt2-l-pf",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-v-pf",
+              "target_id": "text-vue-hpt2-v-pf",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-l-frequency",
+              "target_id": "text-vue-hpt2-l-frequency",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-v-frequency",
+              "target_id": "text-vue-hpt2-v-frequency",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-l-energy",
+              "target_id": "text-vue-hpt2-l-energy",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-v-energy",
+              "target_id": "text-vue-hpt2-v-energy",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-l-today",
+              "target_id": "text-vue-hpt2-l-today",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-v-today",
+              "target_id": "text-vue-hpt2-v-today",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-l-status",
+              "target_id": "text-vue-hpt2-l-status",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hpt2-v-status",
+              "target_id": "text-vue-hpt2-v-status",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-self",
+              "target_id": "tab-btn-1",
+              "target_attr": "props.type.val",
+              "target_value": "primary"
+            },
+            {
+              "id": "ca-ev-tab-btn-1-other",
+              "target_id": "tab-btn-2",
+              "target_attr": "props.type.val",
+              "target_value": "info"
+            }
+          ],
+          "custom_code": "",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "1# 表",
+        "type": "primary",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-btn-2",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 420,
+        "top": 20,
+        "width": 110
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-btn-2",
+          "type": "click",
+          "action": "changeAttr",
+          "change_attr": [
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-devlbl",
+              "target_id": "text-vue-hpt2-devlbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-meter-panel-hpt2",
+              "target_id": "ah-meter-panel-hpt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-stack-light-hpt2",
+              "target_id": "ah-stack-light-hpt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-pulse-lbl",
+              "target_id": "text-vue-hpt2-pulse-lbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-trend-chart-hpt2",
+              "target_id": "ah-trend-chart-hpt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-l-power",
+              "target_id": "text-vue-hpt2-l-power",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-v-power",
+              "target_id": "text-vue-hpt2-v-power",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-l-pf",
+              "target_id": "text-vue-hpt2-l-pf",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-v-pf",
+              "target_id": "text-vue-hpt2-v-pf",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-l-frequency",
+              "target_id": "text-vue-hpt2-l-frequency",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-v-frequency",
+              "target_id": "text-vue-hpt2-v-frequency",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-l-energy",
+              "target_id": "text-vue-hpt2-l-energy",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-v-energy",
+              "target_id": "text-vue-hpt2-v-energy",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-l-today",
+              "target_id": "text-vue-hpt2-l-today",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-v-today",
+              "target_id": "text-vue-hpt2-v-today",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-l-status",
+              "target_id": "text-vue-hpt2-l-status",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hpt2-v-status",
+              "target_id": "text-vue-hpt2-v-status",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-devlbl",
+              "target_id": "text-vue-hpt1-devlbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-meter-panel-hpt1",
+              "target_id": "ah-meter-panel-hpt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-stack-light-hpt1",
+              "target_id": "ah-stack-light-hpt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-pulse-lbl",
+              "target_id": "text-vue-hpt1-pulse-lbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-trend-chart-hpt1",
+              "target_id": "ah-trend-chart-hpt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-l-power",
+              "target_id": "text-vue-hpt1-l-power",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-v-power",
+              "target_id": "text-vue-hpt1-v-power",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-l-pf",
+              "target_id": "text-vue-hpt1-l-pf",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-v-pf",
+              "target_id": "text-vue-hpt1-v-pf",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-l-frequency",
+              "target_id": "text-vue-hpt1-l-frequency",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-v-frequency",
+              "target_id": "text-vue-hpt1-v-frequency",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-l-energy",
+              "target_id": "text-vue-hpt1-l-energy",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-v-energy",
+              "target_id": "text-vue-hpt1-v-energy",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-l-today",
+              "target_id": "text-vue-hpt1-l-today",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-v-today",
+              "target_id": "text-vue-hpt1-v-today",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-l-status",
+              "target_id": "text-vue-hpt1-l-status",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hpt1-v-status",
+              "target_id": "text-vue-hpt1-v-status",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-self",
+              "target_id": "tab-btn-2",
+              "target_attr": "props.type.val",
+              "target_value": "primary"
+            },
+            {
+              "id": "ca-ev-tab-btn-2-other",
+              "target_id": "tab-btn-1",
+              "target_attr": "props.type.val",
+              "target_value": "info"
+            }
+          ],
+          "custom_code": "",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "2# 表",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-nav-1",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 600,
+        "top": 20,
+        "width": 90
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-nav-1",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, 'home-meter-water-tabs');",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "用水页签",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-nav-2",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 700,
+        "top": 20,
+        "width": 90
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-nav-2",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, 'home-meter-gas-tabs');",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "燃气页签",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-devlbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 20,
+        "top": 100,
+        "width": 360
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "1# 电表 home-meter-e1",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-meter-panel-hpt1",
+      "title": "电表面板",
+      "type": "vue",
+      "tag": "ah-meter-panel",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 240,
+        "left": 20,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#39d353",
+        "v": 0,
+        "i": 0,
+        "p": 0,
+        "pf": 0,
+        "freq": 0,
+        "pulse": false,
+        "status": 0
+      },
+      "binds": [
+        {
+          "id": "bd-ah-meter-panel-hpt1-v",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.voltage",
+          "bind_name": "voltage",
+          "bind_attr": "props.v.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt1-i",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.current",
+          "bind_name": "current",
+          "bind_attr": "props.i.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt1-p",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.power",
+          "bind_name": "power",
+          "bind_attr": "props.p.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt1-pf",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.pf",
+          "bind_name": "pf",
+          "bind_attr": "props.pf.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt1-freq",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.frequency",
+          "bind_name": "frequency",
+          "bind_attr": "props.freq.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt1-status",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.status",
+          "bind_name": "status",
+          "bind_attr": "props.status.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt1-pulse",
+          "pel_id": "ah-meter-panel-hpt1",
+          "bind_id": "home-meter-e1.pulse",
+          "bind_name": "pulse",
+          "bind_attr": "props.pulse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-meter-panel-hpt1-pulse-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-meter-panel-hpt1-pulse-on",
+                  "target_id": "ah-meter-panel-hpt1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-meter-panel-hpt1-pulse-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-meter-panel-hpt1-pulse-off",
+                  "target_id": "ah-meter-panel-hpt1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-stack-light-hpt1",
+      "title": "三色警示灯",
+      "type": "custom-svg",
+      "tag": "ah-stack-light",
+      "binfo": {
+        "angle": 0,
+        "width": 64,
+        "height": 120,
+        "left": 700,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#57606a",
+        "red": false,
+        "yellow": false,
+        "green": true
+      },
+      "binds": [
+        {
+          "id": "bd-ah-stack-light-hpt1-red",
+          "pel_id": "ah-stack-light-hpt1",
+          "bind_id": "home-meter-e1.pulse",
+          "bind_name": "pulse",
+          "bind_attr": "props.red.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-stack-light-hpt1-red-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hpt1-red-on",
+                  "target_id": "ah-stack-light-hpt1",
+                  "target_attr": "props.red.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-stack-light-hpt1-red-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hpt1-red-off",
+                  "target_id": "ah-stack-light-hpt1",
+                  "target_attr": "props.red.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-pulse-lbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 680,
+        "top": 280,
+        "width": 100
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "脉冲指示",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-hpt1",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 264,
+        "height": 180,
+        "left": 20,
+        "top": 400
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"home-meter-e1.power\\",\\"label\\":\\"1#有功\\",\\"unit\\":\\"kW\\",\\"color\\":\\"#f5a623\\"},{\\"field\\":\\"home-meter-e1.current\\",\\"label\\":\\"1#电流\\",\\"unit\\":\\"A\\",\\"color\\":\\"#58a6ff\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "kW/A"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-hpt1-tick0",
+          "pel_id": "ah-trend-chart-hpt1",
+          "bind_id": "home-meter-e1.power",
+          "bind_name": "power",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-trend-chart-hpt1-tick1",
+          "pel_id": "ah-trend-chart-hpt1",
+          "bind_id": "home-meter-e1.current",
+          "bind_name": "current",
+          "bind_attr": "props.tick1.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-l-power",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 140,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "有功(kW)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-v-power",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 140,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt1-v-power-text",
+          "pel_id": "text-vue-hpt1-v-power",
+          "bind_id": "home-meter-e1.power",
+          "bind_name": "power",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-l-pf",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 180,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "功率因数",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-v-pf",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 180,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt1-v-pf-text",
+          "pel_id": "text-vue-hpt1-v-pf",
+          "bind_id": "home-meter-e1.pf",
+          "bind_name": "pf",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-l-frequency",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 220,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "频率(Hz)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-v-frequency",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 220,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt1-v-frequency-text",
+          "pel_id": "text-vue-hpt1-v-frequency",
+          "bind_id": "home-meter-e1.frequency",
+          "bind_name": "frequency",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-l-energy",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 260,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "总电能(kWh)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-v-energy",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 260,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt1-v-energy-text",
+          "pel_id": "text-vue-hpt1-v-energy",
+          "bind_id": "home-meter-e1.energy",
+          "bind_name": "energy",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-l-today",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 300,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "今日(kWh)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-v-today",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 300,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt1-v-today-text",
+          "pel_id": "text-vue-hpt1-v-today",
+          "bind_id": "home-meter-e1.energy_today",
+          "bind_name": "energy_today",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-l-status",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 340,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "状态码",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt1-v-status",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 340,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt1-v-status-text",
+          "pel_id": "text-vue-hpt1-v-status",
+          "bind_id": "home-meter-e1.status",
+          "bind_name": "status",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-devlbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 20,
+        "top": 100,
+        "width": 360
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "2# 电表 home-meter-e2",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-meter-panel-hpt2",
+      "title": "电表面板",
+      "type": "vue",
+      "tag": "ah-meter-panel",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 240,
+        "left": 20,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#39d353",
+        "v": 0,
+        "i": 0,
+        "p": 0,
+        "pf": 0,
+        "freq": 0,
+        "pulse": false,
+        "status": 0
+      },
+      "binds": [
+        {
+          "id": "bd-ah-meter-panel-hpt2-v",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.voltage",
+          "bind_name": "voltage",
+          "bind_attr": "props.v.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt2-i",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.current",
+          "bind_name": "current",
+          "bind_attr": "props.i.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt2-p",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.power",
+          "bind_name": "power",
+          "bind_attr": "props.p.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt2-pf",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.pf",
+          "bind_name": "pf",
+          "bind_attr": "props.pf.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt2-freq",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.frequency",
+          "bind_name": "frequency",
+          "bind_attr": "props.freq.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt2-status",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.status",
+          "bind_name": "status",
+          "bind_attr": "props.status.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-hpt2-pulse",
+          "pel_id": "ah-meter-panel-hpt2",
+          "bind_id": "home-meter-e2.pulse",
+          "bind_name": "pulse",
+          "bind_attr": "props.pulse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-meter-panel-hpt2-pulse-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-meter-panel-hpt2-pulse-on",
+                  "target_id": "ah-meter-panel-hpt2",
+                  "target_attr": "props.pulse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-meter-panel-hpt2-pulse-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-meter-panel-hpt2-pulse-off",
+                  "target_id": "ah-meter-panel-hpt2",
+                  "target_attr": "props.pulse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-stack-light-hpt2",
+      "title": "三色警示灯",
+      "type": "custom-svg",
+      "tag": "ah-stack-light",
+      "binfo": {
+        "angle": 0,
+        "width": 64,
+        "height": 120,
+        "left": 700,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#57606a",
+        "red": false,
+        "yellow": false,
+        "green": true
+      },
+      "binds": [
+        {
+          "id": "bd-ah-stack-light-hpt2-red",
+          "pel_id": "ah-stack-light-hpt2",
+          "bind_id": "home-meter-e2.pulse",
+          "bind_name": "pulse",
+          "bind_attr": "props.red.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-stack-light-hpt2-red-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hpt2-red-on",
+                  "target_id": "ah-stack-light-hpt2",
+                  "target_attr": "props.red.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-stack-light-hpt2-red-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-hpt2-red-off",
+                  "target_id": "ah-stack-light-hpt2",
+                  "target_attr": "props.red.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-pulse-lbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 680,
+        "top": 280,
+        "width": 100
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "脉冲指示",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-hpt2",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 264,
+        "height": 180,
+        "left": 20,
+        "top": 400
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"home-meter-e2.power\\",\\"label\\":\\"2#有功\\",\\"unit\\":\\"kW\\",\\"color\\":\\"#f5a623\\"},{\\"field\\":\\"home-meter-e2.current\\",\\"label\\":\\"2#电流\\",\\"unit\\":\\"A\\",\\"color\\":\\"#58a6ff\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "kW/A"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-hpt2-tick0",
+          "pel_id": "ah-trend-chart-hpt2",
+          "bind_id": "home-meter-e2.power",
+          "bind_name": "power",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-trend-chart-hpt2-tick1",
+          "pel_id": "ah-trend-chart-hpt2",
+          "bind_id": "home-meter-e2.current",
+          "bind_name": "current",
+          "bind_attr": "props.tick1.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-l-power",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 140,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "有功(kW)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-v-power",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 140,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt2-v-power-text",
+          "pel_id": "text-vue-hpt2-v-power",
+          "bind_id": "home-meter-e2.power",
+          "bind_name": "power",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-l-pf",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 180,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "功率因数",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-v-pf",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 180,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt2-v-pf-text",
+          "pel_id": "text-vue-hpt2-v-pf",
+          "bind_id": "home-meter-e2.pf",
+          "bind_name": "pf",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-l-frequency",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 220,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "频率(Hz)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-v-frequency",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 220,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt2-v-frequency-text",
+          "pel_id": "text-vue-hpt2-v-frequency",
+          "bind_id": "home-meter-e2.frequency",
+          "bind_name": "frequency",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-l-energy",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 260,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "总电能(kWh)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-v-energy",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 260,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt2-v-energy-text",
+          "pel_id": "text-vue-hpt2-v-energy",
+          "bind_id": "home-meter-e2.energy",
+          "bind_name": "energy",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-l-today",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 300,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "今日(kWh)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-v-today",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 300,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt2-v-today-text",
+          "pel_id": "text-vue-hpt2-v-today",
+          "bind_id": "home-meter-e2.energy_today",
+          "bind_name": "energy_today",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-l-status",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 340,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "状态码",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hpt2-v-status",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 340,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hpt2-v-status-text",
+          "pel_id": "text-vue-hpt2-v-status",
+          "bind_id": "home-meter-e2.status",
+          "bind_name": "status",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    }
+  ],
+  "eventList": [],
+  "eventFlow": []
+}"
+`;
+
+exports[`home-tab-screens 页签三屏结构 > 全量快照（防漂移基线）：water 1`] = `
+"{
+  "name": "家庭用水·页签",
+  "group": "家庭三表演示",
+  "canvasCfg": {
+    "width": 800,
+    "height": 600,
+    "scale": 1,
+    "color": "#141414",
+    "img": "",
+    "guide": true,
+    "adsorp": true,
+    "adsorp_diff": 3,
+    "transform_origin": {
+      "x": 0,
+      "y": 0
+    },
+    "drag_offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "gridCfg": {
+    "enabled": true,
+    "align": true,
+    "size": 20
+  },
+  "json": [
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-tabs-title",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 36,
+        "left": 20,
+        "top": 20,
+        "width": 260
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "fontFamily": "黑体",
+        "fontSize": 24,
+        "text": "家庭用水·页签",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-btn-1",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 300,
+        "top": 20,
+        "width": 110
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-btn-1",
+          "type": "click",
+          "action": "changeAttr",
+          "change_attr": [
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-devlbl",
+              "target_id": "text-vue-hwt1-devlbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-water-meter-hwt1",
+              "target_id": "ah-water-meter-hwt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-ah-trend-chart-hwt1",
+              "target_id": "ah-trend-chart-hwt1",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-l-flow",
+              "target_id": "text-vue-hwt1-l-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-v-flow",
+              "target_id": "text-vue-hwt1-v-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-l-total",
+              "target_id": "text-vue-hwt1-l-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-v-total",
+              "target_id": "text-vue-hwt1-v-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-l-battery",
+              "target_id": "text-vue-hwt1-l-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-v-battery",
+              "target_id": "text-vue-hwt1-v-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-l-valve",
+              "target_id": "text-vue-hwt1-l-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-v-valve",
+              "target_id": "text-vue-hwt1-v-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-l-reverse",
+              "target_id": "text-vue-hwt1-l-reverse",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-s-text-vue-hwt1-v-reverse",
+              "target_id": "text-vue-hwt1-v-reverse",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-devlbl",
+              "target_id": "text-vue-hwt2-devlbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-water-meter-hwt2",
+              "target_id": "ah-water-meter-hwt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-ah-trend-chart-hwt2",
+              "target_id": "ah-trend-chart-hwt2",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-l-flow",
+              "target_id": "text-vue-hwt2-l-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-v-flow",
+              "target_id": "text-vue-hwt2-v-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-l-total",
+              "target_id": "text-vue-hwt2-l-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-v-total",
+              "target_id": "text-vue-hwt2-v-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-l-battery",
+              "target_id": "text-vue-hwt2-l-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-v-battery",
+              "target_id": "text-vue-hwt2-v-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-l-valve",
+              "target_id": "text-vue-hwt2-l-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-v-valve",
+              "target_id": "text-vue-hwt2-v-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-l-reverse",
+              "target_id": "text-vue-hwt2-l-reverse",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-h-text-vue-hwt2-v-reverse",
+              "target_id": "text-vue-hwt2-v-reverse",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-1-self",
+              "target_id": "tab-btn-1",
+              "target_attr": "props.type.val",
+              "target_value": "primary"
+            },
+            {
+              "id": "ca-ev-tab-btn-1-other",
+              "target_id": "tab-btn-2",
+              "target_attr": "props.type.val",
+              "target_value": "info"
+            }
+          ],
+          "custom_code": "",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "1# 表",
+        "type": "primary",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-btn-2",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 420,
+        "top": 20,
+        "width": 110
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-btn-2",
+          "type": "click",
+          "action": "changeAttr",
+          "change_attr": [
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-devlbl",
+              "target_id": "text-vue-hwt2-devlbl",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-water-meter-hwt2",
+              "target_id": "ah-water-meter-hwt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-ah-trend-chart-hwt2",
+              "target_id": "ah-trend-chart-hwt2",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-l-flow",
+              "target_id": "text-vue-hwt2-l-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-v-flow",
+              "target_id": "text-vue-hwt2-v-flow",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-l-total",
+              "target_id": "text-vue-hwt2-l-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-v-total",
+              "target_id": "text-vue-hwt2-v-total",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-l-battery",
+              "target_id": "text-vue-hwt2-l-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-v-battery",
+              "target_id": "text-vue-hwt2-v-battery",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-l-valve",
+              "target_id": "text-vue-hwt2-l-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-v-valve",
+              "target_id": "text-vue-hwt2-v-valve",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-l-reverse",
+              "target_id": "text-vue-hwt2-l-reverse",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-s-text-vue-hwt2-v-reverse",
+              "target_id": "text-vue-hwt2-v-reverse",
+              "target_attr": "hide",
+              "target_value": false
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-devlbl",
+              "target_id": "text-vue-hwt1-devlbl",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-water-meter-hwt1",
+              "target_id": "ah-water-meter-hwt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-ah-trend-chart-hwt1",
+              "target_id": "ah-trend-chart-hwt1",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-l-flow",
+              "target_id": "text-vue-hwt1-l-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-v-flow",
+              "target_id": "text-vue-hwt1-v-flow",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-l-total",
+              "target_id": "text-vue-hwt1-l-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-v-total",
+              "target_id": "text-vue-hwt1-v-total",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-l-battery",
+              "target_id": "text-vue-hwt1-l-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-v-battery",
+              "target_id": "text-vue-hwt1-v-battery",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-l-valve",
+              "target_id": "text-vue-hwt1-l-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-v-valve",
+              "target_id": "text-vue-hwt1-v-valve",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-l-reverse",
+              "target_id": "text-vue-hwt1-l-reverse",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-h-text-vue-hwt1-v-reverse",
+              "target_id": "text-vue-hwt1-v-reverse",
+              "target_attr": "hide",
+              "target_value": true
+            },
+            {
+              "id": "ca-ev-tab-btn-2-self",
+              "target_id": "tab-btn-2",
+              "target_attr": "props.type.val",
+              "target_value": "primary"
+            },
+            {
+              "id": "ca-ev-tab-btn-2-other",
+              "target_id": "tab-btn-1",
+              "target_attr": "props.type.val",
+              "target_value": "info"
+            }
+          ],
+          "custom_code": "",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "2# 表",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-nav-1",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 600,
+        "top": 20,
+        "width": 90
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-nav-1",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, 'home-meter-power-tabs');",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "用电页签",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "tab-nav-2",
+      "title": "按钮",
+      "type": "vue",
+      "tag": "sys-button-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 700,
+        "top": 20,
+        "width": 90
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-tab-nav-2",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, 'home-meter-gas-tabs');",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "text": "燃气页签",
+        "type": "info",
+        "round": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-devlbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 20,
+        "top": 100,
+        "width": 360
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "1# 水表 home-meter-w1",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-water-meter-hwt1",
+      "title": "水表盘",
+      "type": "custom-svg",
+      "tag": "ah-water-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 288,
+        "height": 224,
+        "left": 20,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "total": 0,
+        "flow": 0,
+        "reverse": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-water-meter-hwt1-total",
+          "pel_id": "ah-water-meter-hwt1",
+          "bind_id": "home-meter-w1.flow_total",
+          "bind_name": "flow_total",
+          "bind_attr": "props.total.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-water-meter-hwt1-flow",
+          "pel_id": "ah-water-meter-hwt1",
+          "bind_id": "home-meter-w1.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.flow.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-water-meter-hwt1-reverse",
+          "pel_id": "ah-water-meter-hwt1",
+          "bind_id": "home-meter-w1.reverse_flag",
+          "bind_name": "reverse_flag",
+          "bind_attr": "props.reverse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-water-meter-hwt1-reverse-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-water-meter-hwt1-reverse-on",
+                  "target_id": "ah-water-meter-hwt1",
+                  "target_attr": "props.reverse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-water-meter-hwt1-reverse-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-water-meter-hwt1-reverse-off",
+                  "target_id": "ah-water-meter-hwt1",
+                  "target_attr": "props.reverse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-hwt1",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 264,
+        "height": 180,
+        "left": 20,
+        "top": 400
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"home-meter-w1.flow_instant\\",\\"label\\":\\"1#瞬时流量\\",\\"unit\\":\\"m³/h\\",\\"color\\":\\"#58a6ff\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "m³/h"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-hwt1-tick0",
+          "pel_id": "ah-trend-chart-hwt1",
+          "bind_id": "home-meter-w1.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-l-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 140,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "瞬时流量(m³/h)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-v-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 140,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt1-v-flow-text",
+          "pel_id": "text-vue-hwt1-v-flow",
+          "bind_id": "home-meter-w1.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-l-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 180,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "累计(m³)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-v-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 180,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt1-v-total-text",
+          "pel_id": "text-vue-hwt1-v-total",
+          "bind_id": "home-meter-w1.flow_total",
+          "bind_name": "flow_total",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-l-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 220,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "电池(V)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-v-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 220,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt1-v-battery-text",
+          "pel_id": "text-vue-hwt1-v-battery",
+          "bind_id": "home-meter-w1.battery",
+          "bind_name": "battery",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-l-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 260,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "阀门",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-v-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 260,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt1-v-valve-text",
+          "pel_id": "text-vue-hwt1-v-valve",
+          "bind_id": "home-meter-w1.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hwt1-v-valve-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt1-v-valve-fill-on",
+                  "target_id": "text-vue-hwt1-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hwt1-v-valve-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt1-v-valve-fill-off",
+                  "target_id": "text-vue-hwt1-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-l-reverse",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 300,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "逆流标志",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt1-v-reverse",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 300,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt1-v-reverse-text",
+          "pel_id": "text-vue-hwt1-v-reverse",
+          "bind_id": "home-meter-w1.reverse_flag",
+          "bind_name": "reverse_flag",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hwt1-v-reverse-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt1-v-reverse-fill-on",
+                  "target_id": "text-vue-hwt1-v-reverse",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hwt1-v-reverse-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt1-v-reverse-fill-off",
+                  "target_id": "text-vue-hwt1-v-reverse",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-devlbl",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 24,
+        "left": 20,
+        "top": 100,
+        "width": 360
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 13,
+        "text": "2# 水表 home-meter-w2",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-water-meter-hwt2",
+      "title": "水表盘",
+      "type": "custom-svg",
+      "tag": "ah-water-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 288,
+        "height": 224,
+        "left": 20,
+        "top": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "total": 0,
+        "flow": 0,
+        "reverse": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-water-meter-hwt2-total",
+          "pel_id": "ah-water-meter-hwt2",
+          "bind_id": "home-meter-w2.flow_total",
+          "bind_name": "flow_total",
+          "bind_attr": "props.total.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-water-meter-hwt2-flow",
+          "pel_id": "ah-water-meter-hwt2",
+          "bind_id": "home-meter-w2.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.flow.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-water-meter-hwt2-reverse",
+          "pel_id": "ah-water-meter-hwt2",
+          "bind_id": "home-meter-w2.reverse_flag",
+          "bind_name": "reverse_flag",
+          "bind_attr": "props.reverse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-water-meter-hwt2-reverse-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-water-meter-hwt2-reverse-on",
+                  "target_id": "ah-water-meter-hwt2",
+                  "target_attr": "props.reverse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-water-meter-hwt2-reverse-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-water-meter-hwt2-reverse-off",
+                  "target_id": "ah-water-meter-hwt2",
+                  "target_attr": "props.reverse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-hwt2",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 264,
+        "height": 180,
+        "left": 20,
+        "top": 400
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"home-meter-w2.flow_instant\\",\\"label\\":\\"2#瞬时流量\\",\\"unit\\":\\"m³/h\\",\\"color\\":\\"#58a6ff\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "m³/h"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-hwt2-tick0",
+          "pel_id": "ah-trend-chart-hwt2",
+          "bind_id": "home-meter-w2.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-l-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 140,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "瞬时流量(m³/h)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-v-flow",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 140,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt2-v-flow-text",
+          "pel_id": "text-vue-hwt2-v-flow",
+          "bind_id": "home-meter-w2.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-l-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 180,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "累计(m³)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-v-total",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 180,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt2-v-total-text",
+          "pel_id": "text-vue-hwt2-v-total",
+          "bind_id": "home-meter-w2.flow_total",
+          "bind_name": "flow_total",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-l-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 220,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "电池(V)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-v-battery",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 220,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt2-v-battery-text",
+          "pel_id": "text-vue-hwt2-v-battery",
+          "bind_id": "home-meter-w2.battery",
+          "bind_name": "battery",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-l-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 260,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "阀门",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-v-valve",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 260,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt2-v-valve-text",
+          "pel_id": "text-vue-hwt2-v-valve",
+          "bind_id": "home-meter-w2.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hwt2-v-valve-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt2-v-valve-fill-on",
+                  "target_id": "text-vue-hwt2-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hwt2-v-valve-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt2-v-valve-fill-off",
+                  "target_id": "text-vue-hwt2-v-valve",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-l-reverse",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 28,
+        "left": 380,
+        "top": 300,
+        "width": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "逆流标志",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": true,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-hwt2-v-reverse",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 540,
+        "top": 300,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-hwt2-v-reverse-text",
+          "pel_id": "text-vue-hwt2-v-reverse",
+          "bind_id": "home-meter-w2.reverse_flag",
+          "bind_name": "reverse_flag",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "text-vue-hwt2-v-reverse-fill-on",
+              "rule": {
+                "operator": "=",
+                "value": true
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt2-v-reverse-fill-on",
+                  "target_id": "text-vue-hwt2-v-reverse",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "text-vue-hwt2-v-reverse-fill-off",
+              "rule": {
+                "operator": "=",
+                "value": false
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-text-vue-hwt2-v-reverse-fill-off",
+                  "target_id": "text-vue-hwt2-v-reverse",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "eventList": [],
+  "eventFlow": []
+}"
+`;

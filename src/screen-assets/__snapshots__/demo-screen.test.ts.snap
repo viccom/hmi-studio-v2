@@ -1,0 +1,4625 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基线） 1`] = `
+"{
+  "name": "图元陈列室",
+  "group": "水处理演示",
+  "canvasCfg": {
+    "width": 800,
+    "height": 4620,
+    "scale": 1,
+    "color": "#141414",
+    "img": "",
+    "guide": true,
+    "adsorp": true,
+    "adsorp_diff": 3,
+    "transform_origin": {
+      "x": 0,
+      "y": 0
+    },
+    "drag_offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "gridCfg": {
+    "enabled": true,
+    "align": true,
+    "size": 10
+  },
+  "json": [
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-title",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 34,
+        "left": 16,
+        "top": 8,
+        "width": 430
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "fontFamily": "黑体",
+        "fontSize": 24,
+        "text": "图元陈列室 · HMI 图元全目录",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-lbl-up",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 26,
+        "left": 452,
+        "top": 16,
+        "width": 108
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "运行时长(s)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-val-up",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 564,
+        "top": 12,
+        "width": 88
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-cat-val-up",
+          "pel_id": "text-vue-cat-val-up",
+          "bind_id": "rsiot.uptime_s",
+          "bind_name": "uptime_s",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-lbl-cpu",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 26,
+        "left": 660,
+        "top": 16,
+        "width": 66
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "CPU(%)",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-val-cpu",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 32,
+        "left": 730,
+        "top": 12,
+        "width": 56
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#FFF700",
+        "fontFamily": "黑体",
+        "fontSize": 18,
+        "text": "—",
+        "vertical": false
+      },
+      "binds": [
+        {
+          "id": "bd-text-vue-cat-val-cpu",
+          "pel_id": "text-vue-cat-val-cpu",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.text.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec1",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 16,
+        "top": 44,
+        "width": 180
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 工艺设备 ──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-pump-cat-1",
+      "title": "离心泵",
+      "type": "svg",
+      "tag": "ah-pump",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 83,
+        "left": 24,
+        "top": 66
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-pump-cat-1",
+          "pel_id": "ah-pump-cat-1",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.fill.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-pump-cat-1-hot",
+              "rule": {
+                "operator": ">",
+                "value": 80
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-pump-cat-1-hot",
+                  "target_id": "ah-pump-cat-1",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#f5222d"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-pump-cat-1-ok",
+              "rule": {
+                "operator": "<=",
+                "value": 80
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-pump-cat-1-ok",
+                  "target_id": "ah-pump-cat-1",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-gate-valve-cat-1",
+      "title": "闸阀",
+      "type": "svg",
+      "tag": "ah-gate-valve",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 52,
+        "left": 134,
+        "top": 82
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-butterfly-valve-cat-1",
+      "title": "蝶阀",
+      "type": "svg",
+      "tag": "ah-butterfly-valve",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 62,
+        "left": 244,
+        "top": 74
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-check-valve-cat-1",
+      "title": "止回阀",
+      "type": "svg",
+      "tag": "ah-check-valve",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 52,
+        "left": 354,
+        "top": 82
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-ball-valve-cat-1",
+      "title": "球阀",
+      "type": "svg",
+      "tag": "ah-ball-valve",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 73,
+        "left": 464,
+        "top": 70
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a",
+        "open": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-safety-valve-cat-1",
+      "title": "安全阀",
+      "type": "svg",
+      "tag": "ah-safety-valve",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 62,
+        "left": 574,
+        "top": 74
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 50,
+              "unit": "%"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-solenoid-valve-cat-1",
+      "title": "电磁阀",
+      "type": "svg",
+      "tag": "ah-solenoid-valve",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 62,
+        "left": 684,
+        "top": 74
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-tank-cat-1",
+      "title": "罐",
+      "type": "svg",
+      "tag": "ah-tank",
+      "binfo": {
+        "angle": 0,
+        "width": 60,
+        "height": 80,
+        "left": 24,
+        "top": 152
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftTop",
+          "offset": {
+            "x": {
+              "value": 50,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#1677ff",
+        "h": 50
+      },
+      "binds": [
+        {
+          "id": "bd-ah-tank-cat-1",
+          "pel_id": "ah-tank-cat-1",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.h.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-level-gauge-cat-1",
+      "title": "液位计",
+      "type": "svg",
+      "tag": "ah-level-gauge",
+      "binfo": {
+        "angle": 0,
+        "width": 35,
+        "height": 80,
+        "left": 100,
+        "top": 152
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#1677ff",
+        "h": 50
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-flow-meter-cat-1",
+      "title": "流量计",
+      "type": "svg",
+      "tag": "ah-flow-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 77,
+        "height": 77,
+        "left": 150,
+        "top": 158
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#1677ff"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-fan-cat-1",
+      "title": "风机",
+      "type": "svg",
+      "tag": "ah-fan",
+      "binfo": {
+        "angle": 0,
+        "width": 74,
+        "height": 74,
+        "left": 240,
+        "top": 158
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 50,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a",
+        "animation": true
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-agitator-cat-1",
+      "title": "搅拌器",
+      "type": "svg",
+      "tag": "ah-agitator",
+      "binfo": {
+        "angle": 0,
+        "width": 55,
+        "height": 74,
+        "left": 326,
+        "top": 158
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 10,
+              "unit": "px"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 50,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a",
+        "animation": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-motor-cat-1",
+      "title": "电机",
+      "type": "svg",
+      "tag": "ah-motor",
+      "binfo": {
+        "angle": 0,
+        "width": 77,
+        "height": 58,
+        "left": 398,
+        "top": 168
+      },
+      "common_animations": {
+        "val": "rotate360",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec2",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 16,
+        "top": 246,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 仪表 ──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-digital-display-cat-1",
+      "title": "数显面板",
+      "type": "vue",
+      "tag": "ah-digital-display",
+      "binfo": {
+        "angle": 0,
+        "width": 156,
+        "height": 83,
+        "left": 24,
+        "top": 300
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#39d353",
+        "label": "标签",
+        "value": 0,
+        "unit": "℃"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-digital-display-cat-1",
+          "pel_id": "ah-digital-display-cat-1",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.value.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-gauge-pressure-cat-1",
+      "title": "压力表盘",
+      "type": "custom-svg",
+      "tag": "ah-gauge-pressure",
+      "binfo": {
+        "angle": 0,
+        "width": 168,
+        "height": 134,
+        "left": 216,
+        "top": 272
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6b32a",
+        "value": 60,
+        "min": 0,
+        "max": 100,
+        "unit": "kPa",
+        "label": "压力",
+        "alarm": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-gauge-pressure-cat-1",
+          "pel_id": "ah-gauge-pressure-cat-1",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.value.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-thermometer-cat-1",
+      "title": "温度计",
+      "type": "custom-svg",
+      "tag": "ah-thermometer",
+      "binfo": {
+        "angle": 0,
+        "width": 70,
+        "height": 165,
+        "left": 432,
+        "top": 262
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5222d",
+        "value": 25,
+        "min": -40,
+        "max": 160,
+        "unit": "°C",
+        "label": "温度"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-stack-light-cat-1",
+      "title": "三色警示灯",
+      "type": "custom-svg",
+      "tag": "ah-stack-light",
+      "binfo": {
+        "angle": 0,
+        "width": 83,
+        "height": 156,
+        "left": 524,
+        "top": 262
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#57606a",
+        "red": false,
+        "yellow": false,
+        "green": true
+      },
+      "binds": [
+        {
+          "id": "bd-ah-stack-light-cat-1",
+          "pel_id": "ah-stack-light-cat-1",
+          "bind_id": "rsiot.alarm_active",
+          "bind_name": "alarm_active",
+          "bind_attr": "props.red.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-stack-light-cat-1-red-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-cat-1-red-on",
+                  "target_id": "ah-stack-light-cat-1",
+                  "target_attr": "props.red.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-stack-light-cat-1-red-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-stack-light-cat-1-red-off",
+                  "target_id": "ah-stack-light-cat-1",
+                  "target_attr": "props.red.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec3",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 16,
+        "top": 438,
+        "width": 140
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 操作 ──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-dis-switch-cat-1",
+      "title": "隔离开关",
+      "type": "svg",
+      "tag": "ah-dis-switch",
+      "binfo": {
+        "angle": 0,
+        "width": 96,
+        "height": 48,
+        "left": 24,
+        "top": 490
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#52c41a"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-dis-switch-cat-1",
+          "pel_id": "ah-dis-switch-cat-1",
+          "bind_id": "rsiot.alarm_active",
+          "bind_name": "alarm_active",
+          "bind_attr": "props.fill.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-dis-switch-cat-1-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-dis-switch-cat-1-on",
+                  "target_id": "ah-dis-switch-cat-1",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#8c8c8c"
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-dis-switch-cat-1-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-dis-switch-cat-1-off",
+                  "target_id": "ah-dis-switch-cat-1",
+                  "target_attr": "props.fill.val",
+                  "target_value": "#52c41a"
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-nav-button-cat-1",
+      "title": "跳转按钮",
+      "type": "svg",
+      "tag": "ah-nav-button",
+      "binfo": {
+        "angle": 0,
+        "width": 67,
+        "height": 45,
+        "left": 150,
+        "top": 498
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-nav",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$mtEventCallBack('nav', $item_info.id, $getItemAttrByID($item_info.id, 'props.target.val'));",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "fill": "#1677ff",
+        "target": "water-demo-m3"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-push-button-cat-1",
+      "title": "操作按钮",
+      "type": "vue",
+      "tag": "ah-push-button",
+      "binfo": {
+        "angle": 0,
+        "width": 96,
+        "height": 96,
+        "left": 240,
+        "top": 464
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [
+        {
+          "id": "ev-cmd",
+          "type": "click",
+          "action": "customCode",
+          "change_attr": [],
+          "custom_code": "$rsiot.send($getItemAttrByID($item_info.id, 'props.devid.val'), $getItemAttrByID($item_info.id, 'props.tag.val'), $getItemAttrByID($item_info.id, 'props.value.val'));",
+          "event_flow_ids": [],
+          "trigger_rule": {}
+        }
+      ],
+      "ports": [],
+      "props": {
+        "fill": "#1677ff",
+        "label": "启动",
+        "devid": "rsiot",
+        "tag": "uptime_s",
+        "value": 1
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-selector-switch-cat-1",
+      "title": "选择开关",
+      "type": "vue",
+      "tag": "ah-selector-switch",
+      "binfo": {
+        "angle": 0,
+        "width": 104,
+        "height": 125,
+        "left": 360,
+        "top": 456
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#faad14",
+        "value": 1,
+        "label": "模式"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec4",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 600,
+        "width": 200
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 三表与趋势（P2）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-trend-chart-cat-1",
+      "title": "趋势图表",
+      "type": "vue",
+      "tag": "ah-trend-chart",
+      "binfo": {
+        "angle": 0,
+        "width": 220,
+        "height": 150,
+        "left": 24,
+        "top": 624
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "points": "[{\\"field\\":\\"rsiot.cpu_percent\\",\\"label\\":\\"CPU\\",\\"unit\\":\\"%\\",\\"color\\":\\"#f5a623\\"}]",
+        "tick0": 0,
+        "tick1": 0,
+        "tick2": 0,
+        "windowSecs": 600,
+        "yUnit": "kW"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-trend-chart-cat-1",
+          "pel_id": "ah-trend-chart-cat-1",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.tick0.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-meter-panel-cat-1",
+      "title": "电表面板",
+      "type": "vue",
+      "tag": "ah-meter-panel",
+      "binfo": {
+        "angle": 0,
+        "width": 200,
+        "height": 150,
+        "left": 260,
+        "top": 624
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#39d353",
+        "v": 0,
+        "i": 0,
+        "p": 0,
+        "pf": 0,
+        "freq": 0,
+        "pulse": false,
+        "status": 0
+      },
+      "binds": [
+        {
+          "id": "bd-ah-meter-panel-cat-1",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.voltage",
+          "bind_name": "voltage",
+          "bind_attr": "props.v.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-cat-1i",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.current",
+          "bind_name": "current",
+          "bind_attr": "props.i.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-cat-1p",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.power",
+          "bind_name": "power",
+          "bind_attr": "props.p.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-cat-1pf",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.pf",
+          "bind_name": "pf",
+          "bind_attr": "props.pf.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-cat-1f",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.frequency",
+          "bind_name": "frequency",
+          "bind_attr": "props.freq.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-cat-1st",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.status",
+          "bind_name": "status",
+          "bind_attr": "props.status.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-meter-panel-cat-1",
+          "pel_id": "ah-meter-panel-cat-1",
+          "bind_id": "home-meter-e1.pulse",
+          "bind_name": "pulse",
+          "bind_attr": "props.pulse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-meter-panel-cat-1-pulse-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-meter-panel-cat-1-pulse-on",
+                  "target_id": "ah-meter-panel-cat-1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-meter-panel-cat-1-pulse-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-meter-panel-cat-1-pulse-off",
+                  "target_id": "ah-meter-panel-cat-1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-power-gauge-cat-1",
+      "title": "电表功率盘",
+      "type": "custom-svg",
+      "tag": "ah-power-gauge",
+      "binfo": {
+        "angle": 0,
+        "width": 180,
+        "height": 160,
+        "left": 480,
+        "top": 624
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6b32a",
+        "value": 0,
+        "pulse": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-power-gauge-cat-1",
+          "pel_id": "ah-power-gauge-cat-1",
+          "bind_id": "home-meter-e1.power",
+          "bind_name": "power",
+          "bind_attr": "props.value.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-power-gauge-cat-1",
+          "pel_id": "ah-power-gauge-cat-1",
+          "bind_id": "home-meter-e1.pulse",
+          "bind_name": "pulse",
+          "bind_attr": "props.pulse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-power-gauge-cat-1-pulse-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-power-gauge-cat-1-pulse-on",
+                  "target_id": "ah-power-gauge-cat-1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-power-gauge-cat-1-pulse-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-power-gauge-cat-1-pulse-off",
+                  "target_id": "ah-power-gauge-cat-1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-water-meter-cat-1",
+      "title": "水表盘",
+      "type": "custom-svg",
+      "tag": "ah-water-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 180,
+        "height": 140,
+        "left": 24,
+        "top": 790
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "total": 0,
+        "flow": 0,
+        "reverse": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-water-meter-cat-1",
+          "pel_id": "ah-water-meter-cat-1",
+          "bind_id": "home-meter-w1.flow_total",
+          "bind_name": "flow_total",
+          "bind_attr": "props.total.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-water-meter-cat-1f",
+          "pel_id": "ah-water-meter-cat-1",
+          "bind_id": "home-meter-w1.flow_instant",
+          "bind_name": "flow_instant",
+          "bind_attr": "props.flow.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-water-meter-cat-1",
+          "pel_id": "ah-water-meter-cat-1",
+          "bind_id": "home-meter-w1.reverse_flag",
+          "bind_name": "reverse_flag",
+          "bind_attr": "props.reverse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-water-meter-cat-1-reverse-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-water-meter-cat-1-reverse-on",
+                  "target_id": "ah-water-meter-cat-1",
+                  "target_attr": "props.reverse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-water-meter-cat-1-reverse-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-water-meter-cat-1-reverse-off",
+                  "target_id": "ah-water-meter-cat-1",
+                  "target_attr": "props.reverse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-gas-meter-cat-1",
+      "title": "燃气表盘",
+      "type": "custom-svg",
+      "tag": "ah-gas-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 180,
+        "height": 140,
+        "left": 220,
+        "top": 790
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e6f7ff",
+        "total": 0,
+        "balance": 0,
+        "valve": false,
+        "leak": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-gas-meter-cat-1",
+          "pel_id": "ah-gas-meter-cat-1",
+          "bind_id": "home-meter-g1.gas_total",
+          "bind_name": "gas_total",
+          "bind_attr": "props.total.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-gas-meter-cat-1b",
+          "pel_id": "ah-gas-meter-cat-1",
+          "bind_id": "home-meter-g1.balance",
+          "bind_name": "balance",
+          "bind_attr": "props.balance.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-gas-meter-cat-1",
+          "pel_id": "ah-gas-meter-cat-1",
+          "bind_id": "home-meter-g1.valve",
+          "bind_name": "valve",
+          "bind_attr": "props.valve.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-gas-meter-cat-1-valve-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-cat-1-valve-on",
+                  "target_id": "ah-gas-meter-cat-1",
+                  "target_attr": "props.valve.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-gas-meter-cat-1-valve-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-cat-1-valve-off",
+                  "target_id": "ah-gas-meter-cat-1",
+                  "target_attr": "props.valve.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        },
+        {
+          "id": "bd-ah-gas-meter-cat-1",
+          "pel_id": "ah-gas-meter-cat-1",
+          "bind_id": "rsiot.alarm_active",
+          "bind_name": "alarm_active",
+          "bind_attr": "props.leak.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-gas-meter-cat-1-leak-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-cat-1-leak-on",
+                  "target_id": "ah-gas-meter-cat-1",
+                  "target_attr": "props.leak.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-gas-meter-cat-1-leak-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-gas-meter-cat-1-leak-off",
+                  "target_id": "ah-gas-meter-cat-1",
+                  "target_attr": "props.leak.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-dev-selector-cat-1",
+      "title": "设备选择器",
+      "type": "vue",
+      "tag": "ah-dev-selector",
+      "binfo": {
+        "angle": 0,
+        "height": 40,
+        "left": 440,
+        "top": 800,
+        "width": 220
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "devices": "[{\\"id\\":\\"home-meter-e1\\",\\"label\\":\\"1# 电表\\"},{\\"id\\":\\"home-meter-e2\\",\\"label\\":\\"2# 电表\\"}]",
+        "value": ""
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec5",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 950,
+        "width": 240
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── BI 图表（P2 通道 B）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-kpi-cat-1",
+      "title": "BI-KPI 数字卡",
+      "type": "vue",
+      "tag": "ah-bi-kpi",
+      "binfo": {
+        "angle": 0,
+        "width": 200,
+        "height": 120,
+        "left": 24,
+        "top": 976
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "有功功率",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "aggregate",
+        "sum_series": false,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-rank-cat-1",
+      "title": "BI-排名条形",
+      "type": "vue",
+      "tag": "ah-bi-rank",
+      "binfo": {
+        "angle": 0,
+        "width": 280,
+        "height": 200,
+        "left": 244,
+        "top": 976
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "设备功率排名",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-pie-cat-1",
+      "title": "BI-占比环图",
+      "type": "vue",
+      "tag": "ah-bi-pie",
+      "binfo": {
+        "angle": 0,
+        "width": 220,
+        "height": 200,
+        "left": 544,
+        "top": 976
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "用量构成",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"电\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-g1\\",\\"tag\\":\\"gas_total\\",\\"label\\":\\"气\\",\\"unit\\":\\"m3\\",\\"mode\\":\\"cumulative\\"},{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_total\\",\\"label\\":\\"水\\",\\"unit\\":\\"m3\\",\\"mode\\":\\"cumulative\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-stack-cat-1",
+      "title": "BI 构成堆叠条",
+      "type": "vue",
+      "tag": "ah-bi-stack",
+      "binfo": {
+        "angle": 0,
+        "width": 240,
+        "height": 120,
+        "left": 24,
+        "top": 1190
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "三表累计构成",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"电\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"电2\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-g1\\",\\"tag\\":\\"gas_total\\",\\"label\\":\\"气\\",\\"unit\\":\\"m3\\",\\"mode\\":\\"cumulative\\"},{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_total\\",\\"label\\":\\"水\\",\\"unit\\":\\"m3\\",\\"mode\\":\\"cumulative\\"}]",
+        "agg": "avg",
+        "interval": 0,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-trend-cat-1",
+      "title": "BI 多序列趋势图",
+      "type": "vue",
+      "tag": "ah-bi-trend",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 200,
+        "left": 24,
+        "top": 1330
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "功率趋势",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-heat-cat-1",
+      "title": "BI 时段热力图",
+      "type": "vue",
+      "tag": "ah-bi-heat",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 220,
+        "left": 364,
+        "top": 1330
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "时段负荷热力",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 300,
+        "windowSecs": 86400,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-matrix-cat-1",
+      "title": "BI 设备×时间矩阵热力图",
+      "type": "vue",
+      "tag": "ah-bi-matrix",
+      "binfo": {
+        "angle": 0,
+        "width": 360,
+        "height": 220,
+        "left": 24,
+        "top": 1570
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "title": "设备 × 时间 矩阵热力",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 600,
+        "windowSecs": 86400,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-stack-area-cat-1",
+      "title": "BI 多设备堆叠面积图",
+      "type": "vue",
+      "tag": "ah-bi-stack-area",
+      "binfo": {
+        "angle": 0,
+        "width": 360,
+        "height": 220,
+        "left": 404,
+        "top": 1570
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "title": "多设备堆叠负荷",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 300,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-bars-cat-1",
+      "title": "BI 时间段柱状图",
+      "type": "vue",
+      "tag": "ah-bi-bars",
+      "binfo": {
+        "angle": 0,
+        "width": 360,
+        "height": 220,
+        "left": 24,
+        "top": 1810
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#58a6ff",
+        "title": "时段用量柱状",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 600,
+        "windowSecs": 86400,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-table-cat-1",
+      "title": "BI 明细数据表",
+      "type": "vue",
+      "tag": "ah-bi-table",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 200,
+        "left": 404,
+        "top": 1810
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "设备指标明细",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表 功率\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表 功率\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 0,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-spike-cat-1",
+      "title": "BI 尖峰柱图",
+      "type": "vue",
+      "tag": "ah-bi-spike",
+      "binfo": {
+        "angle": 0,
+        "width": 360,
+        "height": 220,
+        "left": 24,
+        "top": 2050
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "功率尖峰",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "spikeMode": "p90",
+        "spikeTimes": 2,
+        "spikeThreshold": 0,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-alarms-cat-1",
+      "title": "BI 告警统计",
+      "type": "vue",
+      "tag": "ah-bi-alarms",
+      "binfo": {
+        "angle": 0,
+        "width": 360,
+        "height": 220,
+        "left": 404,
+        "top": 2050
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f85149",
+        "title": "活动告警",
+        "maxRows": 6,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-window-cat-1",
+      "title": "BI 时间窗口切换器",
+      "type": "vue",
+      "tag": "ah-bi-window",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 48,
+        "left": 24,
+        "top": 2300
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "",
+        "options": "[{\\"label\\":\\"默认\\",\\"secs\\":0},{\\"label\\":\\"1时\\",\\"secs\\":3600},{\\"label\\":\\"24时\\",\\"secs\\":86400},{\\"label\\":\\"7天\\",\\"secs\\":604800}]",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-gauge-cat-1",
+      "title": "BI 仪表盘",
+      "type": "vue",
+      "tag": "ah-bi-gauge",
+      "binfo": {
+        "angle": 0,
+        "width": 280,
+        "height": 220,
+        "left": 24,
+        "top": 2380
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "实时表盘",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "aggregate",
+        "maxVal": 6,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-scatter-cat-1",
+      "title": "BI 相关性散点",
+      "type": "vue",
+      "tag": "ah-bi-scatter",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 220,
+        "left": 404,
+        "top": 2380
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "功率 × 电流",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"功率\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"current\\",\\"label\\":\\"电流\\",\\"unit\\":\\"A\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-radar-cat-1",
+      "title": "BI 多指标雷达",
+      "type": "vue",
+      "tag": "ah-bi-radar",
+      "binfo": {
+        "angle": 0,
+        "width": 300,
+        "height": 240,
+        "left": 24,
+        "top": 2620
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "两表负荷对比",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-w1\\",\\"tag\\":\\"flow_instant\\",\\"label\\":\\"1#水表\\",\\"unit\\":\\"m³/h\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-boxplot-cat-1",
+      "title": "BI 分布箱线",
+      "type": "vue",
+      "tag": "ah-bi-boxplot",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 220,
+        "left": 404,
+        "top": 2620
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "负荷分布",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-calendar-cat-1",
+      "title": "BI 日历热力",
+      "type": "vue",
+      "tag": "ah-bi-calendar",
+      "binfo": {
+        "angle": 0,
+        "width": 340,
+        "height": 220,
+        "left": 24,
+        "top": 2880
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "每日用电热力（30 天）",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"}]",
+        "agg": "last",
+        "interval": 86400,
+        "windowSecs": 2592000,
+        "shape": "series",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-progress-cat-1",
+      "title": "BI 利用率进度条",
+      "type": "vue",
+      "tag": "ah-bi-progress",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 180,
+        "left": 404,
+        "top": 2880
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "相对负荷条",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"power\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kW\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"power\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kW\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "aggregate",
+        "maxVal": 0,
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-bi-waterfall-cat-1",
+      "title": "BI 增量贡献瀑布",
+      "type": "vue",
+      "tag": "ah-bi-waterfall",
+      "binfo": {
+        "angle": 0,
+        "width": 340,
+        "height": 220,
+        "left": 24,
+        "top": 3120
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#f5a623",
+        "title": "两表用电构成",
+        "series": "[{\\"dev_id\\":\\"home-meter-e1\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"1#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"},{\\"dev_id\\":\\"home-meter-e2\\",\\"tag\\":\\"energy_today\\",\\"label\\":\\"2#电表\\",\\"unit\\":\\"kWh\\",\\"mode\\":\\"daily\\"}]",
+        "agg": "last",
+        "interval": 300,
+        "windowSecs": 86400,
+        "shape": "aggregate",
+        "data": "[]"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec9",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 3380,
+        "width": 260
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 工业功能件（HP-HMI）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-value-block-cat-1",
+      "title": "值块",
+      "type": "vue",
+      "tag": "ah-value-block",
+      "binfo": {
+        "angle": 0,
+        "width": 220,
+        "height": 110,
+        "left": 24,
+        "top": 3440
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#1F4E79",
+        "label": "瞬时流量",
+        "value": 0,
+        "unit": "m³/h",
+        "precision": 2,
+        "min": 0,
+        "max": 40,
+        "show_limits": true,
+        "ll": -99999,
+        "l": 10,
+        "h": 30,
+        "hh": 31.5,
+        "show_sp": false,
+        "sp": 0,
+        "prio": 0,
+        "quality": 0,
+        "compact": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-value-block-cat-1",
+          "pel_id": "ah-value-block-cat-1",
+          "bind_id": "dev_wm1.flow_rate",
+          "bind_name": "flow_rate",
+          "bind_attr": "props.value.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-sparkline-cat-1",
+      "title": "迷你趋势",
+      "type": "vue",
+      "tag": "ah-sparkline",
+      "binfo": {
+        "angle": 0,
+        "width": 260,
+        "height": 90,
+        "left": 264,
+        "top": 3440
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#1F4E79",
+        "label": "流量趋势",
+        "value": 0,
+        "min": 0,
+        "max": 40,
+        "show_limits": true,
+        "ll": -99999,
+        "l": 10,
+        "h": 30,
+        "hh": -99999,
+        "show_sp": false,
+        "sp": 0,
+        "window": 300
+      },
+      "binds": [
+        {
+          "id": "bd-ah-sparkline-cat-1",
+          "pel_id": "ah-sparkline-cat-1",
+          "bind_id": "dev_wm1.flow_rate",
+          "bind_name": "flow_rate",
+          "bind_attr": "props.value.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-status-badge-cat-1",
+      "title": "状态徽标",
+      "type": "vue",
+      "tag": "ah-status-badge",
+      "binfo": {
+        "angle": 0,
+        "width": 140,
+        "height": 30,
+        "left": 544,
+        "top": 3450
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#5B6570",
+        "state": 1,
+        "label": "阀门",
+        "texts": "关,开,故障,维护,离线"
+      },
+      "binds": [
+        {
+          "id": "bd-ah-status-badge-cat-1",
+          "pel_id": "ah-status-badge-cat-1",
+          "bind_id": "dev_wm1.valve_status",
+          "bind_name": "valve_status",
+          "bind_attr": "props.state.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-alarm-badge-cat-1",
+      "title": "报警徽标",
+      "type": "vue",
+      "tag": "ah-alarm-badge",
+      "binfo": {
+        "angle": 0,
+        "width": 140,
+        "height": 32,
+        "left": 544,
+        "top": 3490
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#9E9E9E",
+        "prio": 2,
+        "count": 1,
+        "label": "报警",
+        "blink": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-quality-badge-cat-1",
+      "title": "质量徽标",
+      "type": "vue",
+      "tag": "ah-quality-badge",
+      "binfo": {
+        "angle": 0,
+        "width": 130,
+        "height": 28,
+        "left": 544,
+        "top": 3530
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#5B6570",
+        "quality": 0,
+        "label": "通信"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-area-card-cat-1",
+      "title": "区域卡片",
+      "type": "vue",
+      "tag": "ah-area-card",
+      "binfo": {
+        "angle": 0,
+        "width": 560,
+        "height": 200,
+        "left": 24,
+        "top": 3580
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#1F4E79",
+        "title": "水系统",
+        "total": 3,
+        "alarms": 0,
+        "prio": 0,
+        "kpi1_label": "瞬时流量",
+        "kpi1_value": 0,
+        "kpi1_unit": "m³/h",
+        "kpi1_dec": 2,
+        "kpi2_label": "管网压力",
+        "kpi2_value": 0,
+        "kpi2_unit": "MPa",
+        "kpi2_dec": 2,
+        "quality": 0
+      },
+      "binds": [
+        {
+          "id": "bd-ah-area-card-cat-1",
+          "pel_id": "ah-area-card-cat-1",
+          "bind_id": "dev_wm1.flow_rate",
+          "bind_name": "flow_rate",
+          "bind_attr": "props.kpi1_value.val",
+          "bind_mapping": [],
+          "triggers": []
+        },
+        {
+          "id": "bd-ah-area-card-cat-1",
+          "pel_id": "ah-area-card-cat-1",
+          "bind_id": "dev_wm1.pressure",
+          "bind_name": "pressure",
+          "bind_attr": "props.kpi2_value.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-pipe-cat-1",
+      "title": "工艺管线",
+      "type": "svg",
+      "tag": "ah-pipe",
+      "binfo": {
+        "angle": 0,
+        "width": 160,
+        "height": 20,
+        "left": 620,
+        "top": 3660
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#5b6570"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-hist-trend-cat-1",
+      "title": "历史趋势",
+      "type": "vue",
+      "tag": "ah-hist-trend",
+      "binfo": {
+        "angle": 0,
+        "width": 460,
+        "height": 150,
+        "left": 24,
+        "top": 4460
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#1F4E79",
+        "title": "1# 水表流量历史（1h）",
+        "series": "[{\\"dev_id\\":\\"dev_wm1\\",\\"tag\\":\\"flow_rate\\",\\"label\\":\\"1#水表\\",\\"unit\\":\\"m³/h\\"}]",
+        "agg": "avg",
+        "interval": 60,
+        "windowSecs": 3600,
+        "shape": "series",
+        "data": "[]",
+        "min": 0,
+        "max": 0,
+        "line_width": 2
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-dev-faceplate-cat-1",
+      "title": "设备面板",
+      "type": "vue",
+      "tag": "ah-dev-faceplate",
+      "binfo": {
+        "angle": 0,
+        "width": 520,
+        "height": 620,
+        "left": 24,
+        "top": 3820
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#1F4E79",
+        "title": "WM-101 远传水表",
+        "dev": "dev_wm1",
+        "unit": "m³/h",
+        "pv": 0,
+        "precision": 2,
+        "min": 0,
+        "max": 40,
+        "show_limits": true,
+        "ll": -99999,
+        "l": 10,
+        "h": 30,
+        "hh": 31.5,
+        "show_sp": false,
+        "sp": 0,
+        "show_control": false,
+        "op": 0,
+        "mode": 1,
+        "status": 1,
+        "quality": 0,
+        "prio": 0,
+        "pv_prio": 0,
+        "alarms": 0,
+        "window": 300
+      },
+      "binds": [
+        {
+          "id": "bd-ah-dev-faceplate-cat-1",
+          "pel_id": "ah-dev-faceplate-cat-1",
+          "bind_id": "dev_wm1.flow_rate",
+          "bind_name": "flow_rate",
+          "bind_attr": "props.pv.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    }
+  ],
+  "eventList": [],
+  "eventFlow": []
+}"
+`;
+
+exports[`全量快照（防漂移基线） 1`] = `
+"{
+  "a": {
+    "name": "取水泵房（M3 演示）",
+    "group": "水处理演示",
+    "canvasCfg": {
+      "width": 800,
+      "height": 600,
+      "scale": 1,
+      "color": "#141414",
+      "img": "",
+      "guide": true,
+      "adsorp": true,
+      "adsorp_diff": 3,
+      "transform_origin": {
+        "x": 0,
+        "y": 0
+      },
+      "drag_offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "gridCfg": {
+      "enabled": true,
+      "align": true,
+      "size": 10
+    },
+    "json": [
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-title",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 34,
+          "left": 16,
+          "top": 8,
+          "width": 430
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#e6f7ff",
+          "fontFamily": "黑体",
+          "fontSize": 24,
+          "text": "取水泵房 · 水处理演示（M3）",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-lbl-up",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 26,
+          "left": 452,
+          "top": 16,
+          "width": 108
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#8fa3b8",
+          "fontFamily": "黑体",
+          "fontSize": 14,
+          "text": "运行时长(s)",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-val-up",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 32,
+          "left": 564,
+          "top": 12,
+          "width": 88
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#FFF700",
+          "fontFamily": "黑体",
+          "fontSize": 18,
+          "text": "—",
+          "vertical": false
+        },
+        "binds": [
+          {
+            "id": "bd-text-vue-wdm3a-val-up",
+            "pel_id": "text-vue-wdm3a-val-up",
+            "bind_id": "rsiot.uptime_s",
+            "bind_name": "uptime_s",
+            "bind_attr": "props.text.val",
+            "bind_mapping": [],
+            "triggers": []
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-lbl-cpu",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 26,
+          "left": 660,
+          "top": 16,
+          "width": 66
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#8fa3b8",
+          "fontFamily": "黑体",
+          "fontSize": 14,
+          "text": "CPU(%)",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-val-cpu",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 32,
+          "left": 730,
+          "top": 12,
+          "width": 56
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#FFF700",
+          "fontFamily": "黑体",
+          "fontSize": 18,
+          "text": "—",
+          "vertical": false
+        },
+        "binds": [
+          {
+            "id": "bd-text-vue-wdm3a-val-cpu",
+            "pel_id": "text-vue-wdm3a-val-cpu",
+            "bind_id": "rsiot.cpu_percent",
+            "bind_name": "cpu_percent",
+            "bind_attr": "props.text.val",
+            "bind_mapping": [],
+            "triggers": []
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-tank-wdm3a-1",
+        "title": "罐",
+        "type": "svg",
+        "tag": "ah-tank",
+        "binfo": {
+          "angle": 0,
+          "width": 96,
+          "height": 128,
+          "left": 60,
+          "top": 170
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftTop",
+            "offset": {
+              "x": {
+                "value": 50,
+                "unit": "%"
+              },
+              "y": {
+                "value": 0,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 100,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#1677ff",
+          "h": 50
+        },
+        "binds": [
+          {
+            "id": "bd-ah-tank-wdm3a-1",
+            "pel_id": "ah-tank-wdm3a-1",
+            "bind_id": "rsiot.cpu_percent",
+            "bind_name": "cpu_percent",
+            "bind_attr": "props.h.val",
+            "bind_mapping": [],
+            "triggers": []
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-level-gauge-wdm3a-1",
+        "title": "液位计",
+        "type": "svg",
+        "tag": "ah-level-gauge",
+        "binfo": {
+          "angle": 0,
+          "width": 49,
+          "height": 112,
+          "left": 176,
+          "top": 178
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#1677ff",
+          "h": 50
+        },
+        "binds": [
+          {
+            "id": "bd-ah-level-gauge-wdm3a-1",
+            "pel_id": "ah-level-gauge-wdm3a-1",
+            "bind_id": "rsiot.cpu_percent",
+            "bind_name": "cpu_percent",
+            "bind_attr": "props.h.val",
+            "bind_mapping": [],
+            "triggers": []
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-pump-wdm3a-1",
+        "title": "离心泵",
+        "type": "svg",
+        "tag": "ah-pump",
+        "binfo": {
+          "angle": 0,
+          "width": 128,
+          "height": 128,
+          "left": 300,
+          "top": 150
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#52c41a",
+          "animation": true
+        },
+        "binds": [
+          {
+            "id": "bd-ah-pump-wdm3a-1",
+            "pel_id": "ah-pump-wdm3a-1",
+            "bind_id": "rsiot.cpu_percent",
+            "bind_name": "cpu_percent",
+            "bind_attr": "props.fill.val",
+            "bind_mapping": [],
+            "triggers": [
+              {
+                "id": "ah-pump-wdm3a-1-hot",
+                "rule": {
+                  "operator": ">",
+                  "value": 80
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-pump-wdm3a-1-hot",
+                    "target_id": "ah-pump-wdm3a-1",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#f5222d"
+                  }
+                ],
+                "custom_code": ""
+              },
+              {
+                "id": "ah-pump-wdm3a-1-ok",
+                "rule": {
+                  "operator": "<=",
+                  "value": 80
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-pump-wdm3a-1-ok",
+                    "target_id": "ah-pump-wdm3a-1",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#52c41a"
+                  }
+                ],
+                "custom_code": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-pump-wdm3a-2",
+        "title": "离心泵",
+        "type": "svg",
+        "tag": "ah-pump",
+        "binfo": {
+          "angle": 0,
+          "width": 128,
+          "height": 128,
+          "left": 300,
+          "top": 330
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#52c41a",
+          "animation": false
+        },
+        "binds": [
+          {
+            "id": "bd-ah-pump-wdm3a-2",
+            "pel_id": "ah-pump-wdm3a-2",
+            "bind_id": "rsiot.cpu_percent",
+            "bind_name": "cpu_percent",
+            "bind_attr": "props.fill.val",
+            "bind_mapping": [],
+            "triggers": [
+              {
+                "id": "ah-pump-wdm3a-2-hot",
+                "rule": {
+                  "operator": ">",
+                  "value": 80
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-pump-wdm3a-2-hot",
+                    "target_id": "ah-pump-wdm3a-2",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#f5222d"
+                  }
+                ],
+                "custom_code": ""
+              },
+              {
+                "id": "ah-pump-wdm3a-2-ok",
+                "rule": {
+                  "operator": "<=",
+                  "value": 80
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-pump-wdm3a-2-ok",
+                    "target_id": "ah-pump-wdm3a-2",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#52c41a"
+                  }
+                ],
+                "custom_code": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-gate-valve-wdm3a-1",
+        "title": "闸阀",
+        "type": "svg",
+        "tag": "ah-gate-valve",
+        "binfo": {
+          "angle": 0,
+          "width": 128,
+          "height": 80,
+          "left": 460,
+          "top": 186
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#52c41a"
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-butterfly-valve-wdm3a-1",
+        "title": "蝶阀",
+        "type": "svg",
+        "tag": "ah-butterfly-valve",
+        "binfo": {
+          "angle": 0,
+          "width": 128,
+          "height": 96,
+          "left": 460,
+          "top": 350
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#52c41a"
+        },
+        "binds": [
+          {
+            "id": "bd-ah-butterfly-valve-wdm3a-1",
+            "pel_id": "ah-butterfly-valve-wdm3a-1",
+            "bind_id": "rsiot.alarm_active",
+            "bind_name": "alarm_active",
+            "bind_attr": "props.fill.val",
+            "bind_mapping": [],
+            "triggers": [
+              {
+                "id": "ah-butterfly-valve-wdm3a-1-on",
+                "rule": {
+                  "operator": "=",
+                  "value": 1
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-butterfly-valve-wdm3a-1-on",
+                    "target_id": "ah-butterfly-valve-wdm3a-1",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#faad14"
+                  }
+                ],
+                "custom_code": ""
+              },
+              {
+                "id": "ah-butterfly-valve-wdm3a-1-off",
+                "rule": {
+                  "operator": "=",
+                  "value": 0
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-butterfly-valve-wdm3a-1-off",
+                    "target_id": "ah-butterfly-valve-wdm3a-1",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#52c41a"
+                  }
+                ],
+                "custom_code": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-flow-meter-wdm3a-1",
+        "title": "流量计",
+        "type": "svg",
+        "tag": "ah-flow-meter",
+        "binfo": {
+          "angle": 0,
+          "width": 112,
+          "height": 112,
+          "left": 620,
+          "top": 220
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#1677ff"
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-motor-wdm3a-1",
+        "title": "电机",
+        "type": "svg",
+        "tag": "ah-motor",
+        "binfo": {
+          "angle": 0,
+          "width": 160,
+          "height": 120,
+          "left": 80,
+          "top": 430
+        },
+        "common_animations": {
+          "val": "rotate360",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#52c41a"
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-dis-switch-wdm3a-1",
+        "title": "隔离开关",
+        "type": "svg",
+        "tag": "ah-dis-switch",
+        "binfo": {
+          "angle": 0,
+          "width": 128,
+          "height": 64,
+          "left": 470,
+          "top": 460
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftBottom",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#52c41a"
+        },
+        "binds": [
+          {
+            "id": "bd-ah-dis-switch-wdm3a-1",
+            "pel_id": "ah-dis-switch-wdm3a-1",
+            "bind_id": "rsiot.alarm_active",
+            "bind_name": "alarm_active",
+            "bind_attr": "props.fill.val",
+            "bind_mapping": [],
+            "triggers": [
+              {
+                "id": "ah-dis-switch-wdm3a-1-on",
+                "rule": {
+                  "operator": "=",
+                  "value": 1
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-dis-switch-wdm3a-1-on",
+                    "target_id": "ah-dis-switch-wdm3a-1",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#8c8c8c"
+                  }
+                ],
+                "custom_code": ""
+              },
+              {
+                "id": "ah-dis-switch-wdm3a-1-off",
+                "rule": {
+                  "operator": "=",
+                  "value": 0
+                },
+                "action": "changeAttr",
+                "change_attr": [
+                  {
+                    "id": "ca-ah-dis-switch-wdm3a-1-off",
+                    "target_id": "ah-dis-switch-wdm3a-1",
+                    "target_attr": "props.fill.val",
+                    "target_value": "#52c41a"
+                  }
+                ],
+                "custom_code": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-nav-button-wdm3a-1",
+        "title": "跳转按钮",
+        "type": "svg",
+        "tag": "ah-nav-button",
+        "binfo": {
+          "angle": 0,
+          "width": 120,
+          "height": 80,
+          "left": 630,
+          "top": 470
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [
+          {
+            "id": "ev-nav",
+            "type": "click",
+            "action": "customCode",
+            "change_attr": [],
+            "custom_code": "$mtEventCallBack('nav', $item_info.id, $getItemAttrByID($item_info.id, 'props.target.val'));",
+            "event_flow_ids": [],
+            "trigger_rule": {}
+          }
+        ],
+        "ports": [],
+        "props": {
+          "fill": "#1677ff",
+          "target": "water-demo-m3-b"
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-lbl-p1",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 24,
+          "left": 310,
+          "top": 282,
+          "width": 108
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#8fa3b8",
+          "fontFamily": "黑体",
+          "fontSize": 13,
+          "text": "1#泵 运行",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-lbl-p2",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 24,
+          "left": 310,
+          "top": 462,
+          "width": 108
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#8fa3b8",
+          "fontFamily": "黑体",
+          "fontSize": 13,
+          "text": "2#泵 备用",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3a-lbl-nav",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 24,
+          "left": 622,
+          "top": 442,
+          "width": 136
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#8fa3b8",
+          "fontFamily": "黑体",
+          "fontSize": 13,
+          "text": "工艺画面 B →",
+          "vertical": false
+        },
+        "binds": []
+      }
+    ],
+    "eventList": [],
+    "eventFlow": []
+  },
+  "b": {
+    "name": "清水池 B（M3 互跳）",
+    "group": "水处理演示",
+    "canvasCfg": {
+      "width": 800,
+      "height": 600,
+      "scale": 1,
+      "color": "#141414",
+      "img": "",
+      "guide": true,
+      "adsorp": true,
+      "adsorp_diff": 3,
+      "transform_origin": {
+        "x": 0,
+        "y": 0
+      },
+      "drag_offset": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "gridCfg": {
+      "enabled": true,
+      "align": true,
+      "size": 10
+    },
+    "json": [
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3b-title",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 34,
+          "left": 16,
+          "top": 8,
+          "width": 420
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#e6f7ff",
+          "fontFamily": "黑体",
+          "fontSize": 24,
+          "text": "清水池画面 B（M3 互跳演示）",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3b-val-up",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 40,
+          "left": 320,
+          "top": 260,
+          "width": 160
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#FFF700",
+          "fontFamily": "黑体",
+          "fontSize": 22,
+          "text": "—",
+          "vertical": false
+        },
+        "binds": [
+          {
+            "id": "bd-text-vue-wdm3b-val-up",
+            "pel_id": "text-vue-wdm3b-val-up",
+            "bind_id": "rsiot.uptime_s",
+            "bind_name": "uptime_s",
+            "bind_attr": "props.text.val",
+            "bind_mapping": [],
+            "triggers": []
+          }
+        ]
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "text-vue-wdm3b-lbl-back",
+        "title": "文字",
+        "type": "vue",
+        "tag": "text-vue",
+        "binfo": {
+          "angle": 0,
+          "height": 24,
+          "left": 320,
+          "top": 330,
+          "width": 170
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [],
+        "props": {
+          "fill": "#8fa3b8",
+          "fontFamily": "黑体",
+          "fontSize": 14,
+          "text": "← 返回取水泵房",
+          "vertical": false
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-nav-button-wdm3b-1",
+        "title": "跳转按钮",
+        "type": "svg",
+        "tag": "ah-nav-button",
+        "binfo": {
+          "angle": 0,
+          "width": 120,
+          "height": 80,
+          "left": 340,
+          "top": 360
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [
+          {
+            "id": "ev-nav",
+            "type": "click",
+            "action": "customCode",
+            "change_attr": [],
+            "custom_code": "$mtEventCallBack('nav', $item_info.id, $getItemAttrByID($item_info.id, 'props.target.val'));",
+            "event_flow_ids": [],
+            "trigger_rule": {}
+          }
+        ],
+        "ports": [],
+        "props": {
+          "fill": "#1677ff",
+          "target": "water-demo-m3"
+        },
+        "binds": []
+      }
+    ],
+    "eventList": [],
+    "eventFlow": []
+  }
+}"
+`;
