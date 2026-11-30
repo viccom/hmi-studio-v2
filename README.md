@@ -17,16 +17,17 @@
 | `npm run typecheck` | ✅ 0 错误 |
 | `npm test`（49 文件） | ✅ **823 passed** |
 | `npm run build` | ✅ |
-| `npm run e2e`（13 项） | ✅ **13 passed** |
+| `npm run e2e`（20 项） | ✅ **20 passed** |
 
 **已复刻的功能**（与 hmi-studio 2D 一比一）：
 登录/守卫、画面列表（卡片墙/缩略图/新建/删除/分组）、编辑器（MtEdit 全功能：拖入/选中/组合/撤销/属性面板/绑定面板/
 存为符号/我的符号/版本面板/插件加载）、运行页（MtPreview + SSE 数据桥 + 合成点位 + 告警横幅/抽屉 +
 命令桥 `$rsiot` + 画面互跳 + 自适应缩放 + BI 通道 B）。
 
-**e2e 覆盖**（13 项，`e2e/`）：
+**e2e 覆盖**（20 项，`e2e/`）：
 `smoke` 登录守卫+列表 / `edit-roundtrip` 拖入→保存→刷新保真 / `bind-flow` 绑定落库+SSE 直写+阈值变色 /
-`editor-shell` DOM 锚点+7 图元组+footer+主题+工具栏 / `reg-combin` 我的符号拖入展开。
+`editor-shell` DOM 锚点+7 图元组+footer+主题+工具栏 / `reg-combin` 我的符号拖入展开 /
+`hmi-core-batch1` hmi-core 批次 1 新能力（值映射 + 页级事件） / `event-types` 事件类型 8 种下拉。
 
 ---
 
@@ -83,7 +84,7 @@ src/
 ├── symbols/       56 图元 TS + 41 Vue 组件 + registry/groups/my-symbols/plugin-*/…
 ├── screen-assets/ 7 画面生成器 + iot-catalog + protected + 6 个快照基线
 └── styles/        screen-list.css / theme-bridge.css
-e2e/               helpers（e2e-v2- 隔离）+ 5 个 spec
+e2e/               helpers（e2e-v2- 隔离）+ 7 个 spec
 ```
 
 ---

@@ -21,7 +21,7 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.1.0`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.2.0`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`，本仓唯一 git 依赖是私有 hmi-core） |
 | 全仓 import | `from 'maotu'` → `from '@iotgit/hmi-core'`；`import('maotu')` 同理 |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css`；删 pinia |
@@ -43,7 +43,7 @@ npm install                         # 自动拉 github:viccom/hmi-core#v0.1.0（
 npm run typecheck                   # 0 错误
 npm test                            # 823（49 文件，含 6 个生成器快照）
 npm run build
-npm run e2e                         # 13 项（需 rs-iot 存活）
+npm run e2e                         # 20 项（需 rs-iot 存活）
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
 
