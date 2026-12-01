@@ -17,19 +17,20 @@
 | `npm run typecheck` | ✅ 0 错误 |
 | `npm test`（49 文件） | ✅ **823 passed** |
 | `npm run build` | ✅ |
-| `npm run e2e`（30 项） | ✅ **30 passed** |
+| `npm run e2e`（31 项） | ✅ **31 passed** |
 
 **已复刻的功能**（与 hmi-studio 2D 一比一）：
 登录/守卫、画面列表（卡片墙/缩略图/新建/删除/分组）、编辑器（MtEdit 全功能：拖入/选中/组合/撤销/属性面板/绑定面板/
 存为符号/我的符号/版本面板/插件加载）、运行页（MtPreview + SSE 数据桥 + 合成点位 + 告警横幅/抽屉 +
 命令桥 `$rsiot` + 画面互跳 + 自适应缩放 + BI 通道 B）。
 
-**e2e 覆盖**（30 项，`e2e/`）：
+**e2e 覆盖**（31 项，`e2e/`）：
 `smoke` 登录守卫+列表 / `edit-roundtrip` 拖入→保存→刷新保真 / `bind-flow` 绑定落库+SSE 直写+阈值变色 /
 `editor-shell` DOM 锚点+7 图元组+footer+主题+工具栏 / `reg-combin` 我的符号拖入展开 /
 `hmi-core-batch1` 值映射 + 页级事件 / `event-types` 事件类型 8 种 / `actions` 动作表端到端（navigate/setProps/emit） /
 `batch-f` 图元包（左面板/拖入渲染/重载不降级/属性面板改色/运行页像素断言）/
-`lifecycle` 生命周期（定时器不跨画面存活、列表页缩略图不执行画面脚本）。
+`lifecycle` 生命周期（定时器不跨画面存活、列表页缩略图不执行画面脚本）/
+`panel-layout` 属性面板布局（超长标题不压行、输入框不被截断）。
 
 ---
 
@@ -37,7 +38,7 @@
 
 ```bash
 cd hmi-studio-v2
-npm install          # 自动拉 github:viccom/hmi-core#v0.7.0（dist 随该仓入库，无需本地构建）
+npm install          # 自动拉 github:viccom/hmi-core#v0.7.1（dist 随该仓入库，无需本地构建）
 npm run dev          # http://127.0.0.1:5274  → admin/admin
 npm run typecheck && npm test && npm run build
 npm run e2e          # 需 rs-iot 存活；自动起 5294
