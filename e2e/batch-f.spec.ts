@@ -1,11 +1,30 @@
 import { test, expect } from '@playwright/test'
 import { loginAsAdmin, putScreen, sweepV2Screens, blankScreen } from './helpers'
+/**
+ * 组内图元的 id 前缀（断言用）。
+ *
+ * 不能在 e2e 里 import hmi-core 拿分组定义：该库的 ESM 产物内联了 ace（UMD），
+ * 在 Node（无 window）里 import 会抛「Cannot read properties of undefined (reading 'ace')」，
+ * 直接把 spec 加载打挂。分组内容的权威断言在 vitest 侧（src/symbols/groups.test.ts，
+ * jsdom 环境可正常 import）；e2e 这里只断言「面板分组齐备 + 从该组拖出的图元属于该组」。
+ */
+const IDS_IN_GROUP: Record<string, RegExp> = {
+  泵类: /^(hp-pump|hp-centrifugal|hp-diaph)/,
+  阀门: /^(hp-valve|pi-valve-)/,
+  动力与辅件: /^(hp-motor|hp-misc|hp-webcam|pi-motor|pi-reducer)/,
+}
 
 // 批次 F 端到端自测：第三方图元包（hmi-core v0.5.0）
-//  1. 左面板出现「工艺设备(扩容)」（112 图元）与「P&ID 仪表」（30 符号）两组
+//  1. 左面板出现 10 个语义分组（批次 F5：142 个第三方图元按设备类别分 10 组）
 //  2. 拖入 FUXA 图元（hp- 前缀）→ 画布渲染 → 保存 → rs-iot doc 落库保真
-//  3. 拖入 P&ID 符号（pi- 前缀）→ 渲染
+//  3. 从阀门组拖入 P&ID 符号（pi- 前缀）→ 渲染
 //  4. 主题变量覆盖抽样：--mt-hp-line 覆盖为红 → 描边变色（A3 变量化实证闭环）
+
+/** 左面板分组（精确标题匹配——'阀门' 与 '阀门管件' 前缀相同，模糊匹配会选错组） */
+function groupByTitle(page: import('@playwright/test').Page, title: string) {
+  const left = page.locator('#mt-edit .mt-edit-aside').first()
+  return left.locator('.el-collapse-item').filter({ has: page.locator(`:text-is("${title}")`) })
+}
 
 const slug = 'e2e-v2-batch-f'
 const recolorSlug = 'e2e-v2-batch-f-recolor'
@@ -75,32 +94,39 @@ test.describe('批次 F 图元包（左面板 + 渲染 + 落库 + 可改色）',
     await sweepV2Screens()
   })
 
-  test('左面板出现两个新组（工艺设备(扩容) / P&ID 仪表）', async ({ page }) => {
+  test('左面板出现语义分组（泵类 / 阀门 等；批次 F5 起不再平铺成两组）', async ({ page }) => {
     await loginAsAdmin(page)
     await page.goto(`/edit/${slug}`)
     await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
     const aside = page.locator('.mt-edit-aside').first()
-    await expect(aside).toContainText('工艺设备(扩容)', { timeout: 30_000 })
-    await expect(aside).toContainText('P&ID 仪表', { timeout: 15_000 })
+    // 142 个第三方图元按设备语义分 10 组（两个来源的同类设备合并到同一组）
+    for (const g of ['泵类', '压缩机与风机', '阀门', '换热器', '储罐与塔器',
+      '分离与干燥', '搅拌与输送', '管件与管线', '仪表与变送器', '动力与辅件']) {
+      await expect(aside, `左面板缺语义分组「${g}」`).toContainText(g, { timeout: 30_000 })
+    }
+    // 旧的平铺组不再存在
+    await expect(aside).not.toContainText('工艺设备(扩容)')
+    await expect(aside).not.toContainText('P&ID 仪表')
   })
 
-  test('工艺设备组展开含多个图元，拖入离心泵渲染并落库', async ({ page }) => {
+  test('泵类组展开含多个图元，拖入离心泵渲染并落库', async ({ page }) => {
     await loginAsAdmin(page)
     await page.goto(`/edit/${slug}`)
     const canvas = page.locator('#mtCanvasArea')
     await expect(canvas).toBeVisible({ timeout: 40_000 })
 
-    // 展开「工艺设备(扩容)」组，拖入第一个可拖图元
-    const group = page.locator('.el-collapse-item', { hasText: '工艺设备(扩容)' }).first()
+    // 展开「泵类」组，拖入离心泵（索引按分组定义算）
+    const group = groupByTitle(page, '泵类')
     await group.locator('.el-collapse-item__header').click()
     const draggable = group.locator('div[draggable="true"]').first()
     await expect(draggable).toHaveCount(1)
     await draggable.dragTo(canvas, { targetPosition: { x: 200, y: 150 } })
 
-    // hp- 前缀图元落画布
+    // 泵类组的图元落画布（id 前缀受组约束）
     const node = canvas.locator('[id^="hp-"]').first()
     await expect(node).toHaveCount(1, { timeout: 15_000 })
     const nodeId = await node.getAttribute('id')
+    expect(nodeId!, `拖入的图元应属于泵类组`).toMatch(IDS_IN_GROUP['泵类'])
 
     // 保存 → doc 落库（symbol_str 随文档保存 = 渲染不依赖左面板注册）
     const putReq = page.waitForResponse(
@@ -118,19 +144,23 @@ test.describe('批次 F 图元包（左面板 + 渲染 + 落库 + 可改色）',
     await expect(page.getByText('插件缺席')).toHaveCount(0)
   })
 
-  test('P&ID 仪表组：拖入球阀（pi-valve-ball）渲染', async ({ page }) => {
+  test('阀门组：拖入球阀（pi-valve-ball）渲染', async ({ page }) => {
     await loginAsAdmin(page)
     await page.goto(`/edit/${slug}`)
     const canvas = page.locator('#mtCanvasArea')
     await expect(canvas).toBeVisible({ timeout: 40_000 })
 
-    const group = page.locator('.el-collapse-item', { hasText: 'P&ID 仪表' }).first()
+    const group = groupByTitle(page, '阀门')
     await group.locator('.el-collapse-item__header').click()
-    // 左面板项 title 在 el-tooltip（DOM 无文本）→ 按索引拖入，断言 pi- 前缀落画布
-    const draggable = group.locator('div[draggable="true"]').nth(1)
+    // 左面板项 title 在 el-tooltip（DOM 无文本）→ 按分组定义里的索引拖入，断言 pi- 前缀落画布
+    const draggable = group.locator('div[draggable="true"]').last() // 组内最后一个 = P&ID 符号
     await expect(draggable).toHaveCount(1)
+    await draggable.scrollIntoViewIfNeeded()
     await draggable.dragTo(canvas, { targetPosition: { x: 380, y: 160 } })
-    await expect(canvas.locator('[id^="pi-"]').first()).toHaveCount(1, { timeout: 15_000 })
+    // 阀门组的图元落画布（组内既有 hp-valve* 也有 pi-valve-*，按前缀断言）
+    const landed = canvas.locator('[id^="hp-valve"], [id^="pi-valve-"]').first()
+    await expect(landed).toHaveCount(1, { timeout: 15_000 })
+    expect(await landed.getAttribute('id'), '拖入的图元应属于阀门组').toMatch(IDS_IN_GROUP['阀门'])
   })
 
   test('可改色：拖入后属性面板提供「线色 / 填充色」', async ({ page }) => {
@@ -138,12 +168,13 @@ test.describe('批次 F 图元包（左面板 + 渲染 + 落库 + 可改色）',
     await page.goto(`/edit/${slug}`)
     const canvas = page.locator('#mtCanvasArea')
     await expect(canvas).toBeVisible({ timeout: 40_000 })
-    const group = page.locator('.el-collapse-item', { hasText: '工艺设备(扩容)' }).first()
+    const group = groupByTitle(page, '动力与辅件')
     await group.locator('.el-collapse-item__header').click()
-    const draggable = group.locator('div[draggable="true"]').nth(5) // hp-motor
+    const draggable = group.locator('div[draggable="true"]').first()
     await draggable.scrollIntoViewIfNeeded()
     await draggable.dragTo(canvas, { targetPosition: { x: 220, y: 360 } })
     await expect(canvas.locator('[id^="hp-"]').last()).toHaveCount(1, { timeout: 15_000 })
+    expect(await canvas.locator('[id^="hp-"]').last().getAttribute('id'), '拖入的图元应属于动力与辅件组').toMatch(IDS_IN_GROUP['动力与辅件'])
     // 拖入后图元处于选中态 → 右面板显示属性表单
     const right = page.locator('#mt-right-aside')
     await expect(right).toContainText('线色', { timeout: 15_000 })

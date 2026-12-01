@@ -43,7 +43,7 @@ npm install                         # 自动拉 github:viccom/hmi-core#v0.1.0（
 npm run typecheck                   # 0 错误
 npm test                            # 823（49 文件，含 6 个生成器快照）
 npm run build
-npm run e2e                         # 31 项（需 rs-iot 存活）
+npm run e2e                         # 32 项（需 rs-iot 存活）
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
 

@@ -10,6 +10,8 @@ import { allSymbols } from './registry'
 import { registerSymbols } from './index'
 import { SYMBOL_GROUP_DEFS } from './groups'
 import { leftAsideStore } from '@iotgit/hmi-core'
+import { SYMBOL_PACK_GROUP_DEFS } from './pack-symbols'
+import { procEquipmentPackItems, pidInstrumentPackItems } from './pack-symbols'
 
 const ALL_IDS = allSymbols().map((s) => s.id)
 
@@ -51,5 +53,46 @@ describe('图元目录分组（SYMBOL_GROUP_DEFS）', () => {
     const before = leftAsideStore.config.size
     registerSymbols() // 幂等：二次调用不新增
     expect(leftAsideStore.config.size).toBe(before)
+  })
+})
+
+/** 批次 F5（2026-12-01 用户反馈：第三方图元全平铺在一组，无法按类别查找）：
+ *  第三方图元包按**设备语义**分组注册（hmi-core 的 SYMBOL_PACK_GROUP_DEFS，142 个图元分 10 组）。 */
+describe('第三方图元包的语义分组（批次 F5）', () => {
+  it('注册的是语义分组，旧的平铺组不再存在', () => {
+    registerSymbols()
+    expect(leftAsideStore.config.has('工艺设备(扩容)')).toBe(false)
+    expect(leftAsideStore.config.has('P&ID 仪表')).toBe(false)
+    for (const g of SYMBOL_PACK_GROUP_DEFS) {
+      expect(leftAsideStore.config.has(g.title), `缺组「${g.title}」`).toBe(true)
+      expect(leftAsideStore.config.get(g.title)).toHaveLength(g.ids.length)
+    }
+  })
+
+  it('142 个第三方图元恰好出现在一个组里（漏注册 = 编辑器里找不到）', () => {
+    registerSymbols()
+    const packIds = new Set([
+      ...procEquipmentPackItems().map((i) => i.id),
+      ...pidInstrumentPackItems().map((i) => i.id),
+    ])
+    expect(packIds.size).toBe(142)
+    const seen = new Map<string, string>()
+    for (const [title, items] of leftAsideStore.config) {
+      for (const it of items) {
+        if (!packIds.has(it.id)) continue
+        expect(seen.has(it.id), `图元 ${it.id} 同时出现在「${seen.get(it.id)}」与「${title}」`).toBe(false)
+        seen.set(it.id, title)
+      }
+    }
+    const missing = [...packIds].filter((id) => !seen.has(id))
+    expect(missing, `未注册的第三方图元：${missing.join(', ')}`).toEqual([])
+  })
+
+  it('没有超大的平铺组（单组 ≤25）', () => {
+    registerSymbols()
+    for (const [title, items] of leftAsideStore.config) {
+      if (!SYMBOL_PACK_GROUP_DEFS.some((g) => g.title === title)) continue
+      expect(items.length, `组「${title}」过大`).toBeLessThanOrEqual(25)
+    }
   })
 })

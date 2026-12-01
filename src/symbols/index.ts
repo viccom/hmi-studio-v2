@@ -15,7 +15,7 @@
 import type { App, Component } from 'vue'
 import { leftAsideStore } from '@iotgit/hmi-core'
 // 批次 F：第三方图元包（hmi-core v0.4+）
-import { procEquipmentPackItems, pidInstrumentPackItems } from './pack-symbols'
+import { procEquipmentPackItems, pidInstrumentPackItems, symbolPackGroupedItems } from './pack-symbols'
 import { allSymbols } from './registry'
 import AhDigitalDisplay from './AhDigitalDisplay.vue'
 import AhGaugePressure from './AhGaugePressure.vue'
@@ -139,9 +139,13 @@ export function registerSymbols(): void {
     leftAsideStore.registerConfig(g.title, items)
   }
   // 批次 F：第三方图元包（hmi-core 导出，MIT 来源见 hmi-core CHANGES.md）——
-  // 数据自包含（svg 随包），不进 SYMBOL_GROUP_DEFS（无组件/tag 依赖）
-  leftAsideStore.registerConfig('工艺设备(扩容)', procEquipmentPackItems())
-  leftAsideStore.registerConfig('P&ID 仪表', pidInstrumentPackItems())
+  // 数据自包含（svg 随包），不进 SYMBOL_GROUP_DEFS（无组件/tag 依赖）。
+  // 批次 F5：按**设备语义**分组注册（142 个图元分 10 组：泵类/压缩机与风机/阀门/换热器/
+  // 储罐与塔器/分离与干燥/搅拌与输送/管件与管线/仪表与变送器/动力与辅件）——
+  // 此前 112 个 FUXA 图元平铺进一个「工艺设备(扩容)」组，用户反馈无法按类别查找。
+  for (const g of symbolPackGroupedItems()) {
+    leftAsideStore.registerConfig(g.title, g.items)
+  }
 }
 
 // W9：跳转按钮目标画面下拉。options 存活于 nav-button.ts 模块态（注册项描述符引用同一数组），
