@@ -237,7 +237,8 @@ export class RsIotSceneAdapter implements SceneStoreAdapter {
       return { ok: true, version: r.version }
     } catch (e) {
       const status = (e as { status?: number }).status
-      if (status === 409) return { ok: false, reason: 'conflict', currentVersion: 0 }
+      const cur = Number((e as { body?: { current_version?: number } }).body?.current_version ?? 0)
+      if (status === 409) return { ok: false, reason: 'conflict', currentVersion: cur }
       return { ok: false, reason: 'invalid', message: (e as Error).message ?? String(e) }
     }
   }

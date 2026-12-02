@@ -14,17 +14,17 @@ import Scene3DRunView from './Scene3DRunView.vue'
 
 const route = useRoute()
 const kind = ref<'v1' | 'v2' | null>(null)
+const loadError = ref('')
 const sceneId = computed(() => String(route.params.id ?? ''))
 
 onMounted(async () => {
   try {
     const { doc } = await sceneStore().get(sceneId.value)
-    // v2 = 有 objects 数组（编辑器产出）；否则按 v1 处理（含加载失败时回退到 v1 的内置 demo）
-    kind.value = Array.isArray(doc.objects) && doc.objects.length >= 0 && doc.objects !== undefined
-      ? 'v2'
-      : 'v1'
-  } catch {
-    kind.value = 'v1' // 读取失败交给 v1 页面自行回退内置 demo（保持既有行为）
+    // v2 = 有 objects 数组（编辑器产出）；否则按 v1 处理
+    kind.value = Array.isArray(doc.objects) ? 'v2' : 'v1'
+  } catch (e) {
+    // 审查 A8（2026-12-02）：读失败显式报错，不再静默落到 v1 视图触发二次失败请求
+    loadError.value = `场景加载失败：${(e as Error)?.message ?? String(e)}`
   }
 })
 </script>
@@ -32,4 +32,21 @@ onMounted(async () => {
 <template>
   <Scene3DRunView v-if="kind === 'v2'" />
   <Scene3DView v-else-if="kind === 'v1'" />
+  <div v-else-if="loadError" class="scene3d-host-error">
+    <p>{{ loadError }}</p>
+    <router-link to="/screens3d">返回 3D 场景列表</router-link>
+  </div>
 </template>
+
+<style scoped>
+.scene3d-host-error {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color);
+}
+</style>
