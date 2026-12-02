@@ -1,63 +1,111 @@
 # AGENTS.md —— hmi-studio-v2 工作区约定
 
-用自研 [`@iotgit/hmi-core`](../hmi-core) 复刻 hmi-studio 的 **2D** 组态编辑/浏览。
-代码主体复制自 hmi-studio（MIT），唯一改写是组态内核 import 源。
+**定位：基于自研内核 [`@iotgit/hmi-core`](../hmi-core) 的 SCADA 应用仓**——负责后端
+对接（rs-iot）、行业资产、页面壳与部署；组态编辑/查看能力全部来自内核。
+当前 = hmi-studio 的 2D 复刻（代码主体复制自 hmi-studio，MIT，唯一改写是内核 import 源）；
+规划 = 3D 组态（消费内核 `./3d` 子入口，见 `docs/plans/2026-12-02-3d-2d-visual-coherence.md` 里程碑 B）。
+
+**职责边界**（与 hmi-core 的分工，改错层 = 架构回退）：
+
+| 属于本仓（应用层） | 属于 hmi-core（内核层，本仓不改） |
+|---|---|
+| rs-iot API/SSE/命令桥/告警聚合 | 绑定求值、动作表、动画、事件解释器 |
+| 行业图元资产（`symbols/`、`screen-assets/`） | 图元注册**契约**与通用内置控件 |
+| 页面壳（顶栏/列表/路由/导航） | `MtEdit`/`MtPreview` 组件本体 |
+| 品牌色板（`--hmi-*` 覆盖，theme-bridge.css） | `--hmi-*` token 定义与默认值 |
+| 存储实现（screens API、本地图库后端） | 存储注入**接口**（如 `localFileStorage`） |
+
+内核能力缺口 → 提需求给 hmi-core（走五问判定），**不在本仓 hack 绕过**。
 
 ---
 
 ## 1. 不可协商的底线
 
 1. **不改 hmi-studio**：它是只读参考源；任何改进都落在本仓或 hmi-core。
-2. **不碰长期资产**：rs-iot 上的 27 个 protected 画面（`water-demo-m3` / `iot-*` / `bi-station` 等）
-   只读不写；e2e 只用 `e2e-v2-*` 命名空间并自行清理。
+2. **不碰长期资产**：rs-iot 上的 protected 画面（`water-demo-m3` / `iot-*` / `bi-station` 等 28 张，
+   清单见 `screen-assets/protected.ts`）只读不写；e2e 只用 `e2e-v2-*` 命名空间并在 finally 清理。
+   任何 e2e 跑完后核对：`/api/v1/screens` 无 `e2e-v2-*` 残留、protected 数量不变。
 3. **后端地址**：rs-iot = `127.0.0.1:20000`（**不是 8790**，那是 safebot-agentd）。
 4. **不谎报**：门禁没跑不说通过；跳过/失败/不可达要说明。
+5. **主题链不双源**：本仓用自有主题链（`webhmi_theme` + `html.dark`），MtEdit 传
+   `use-theme-toggle="false"` + `data-hmi-theme="host"`；不得再引入第二个主题事实源。
+6. **CSS 加载顺序**：`hmi-core/dist/style.css` 先、`theme-bridge.css` 最后——`--hmi-*` 品牌覆盖
+   靠后者胜出（内核默认值兜底）；动 `main.ts` import 顺序前先理解这条。
 
 ---
 
-## 2. 唯一改写面
+## 2. 唯一改写面（相对 hmi-studio）
 
 源码与 hmi-studio 的差异只允许出现在：
 
 | 位置 | 改动 |
 |---|---|
 | `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.9.4`） |
-| `.npmrc` | `allow-git=root`（npm 12 默认 `none`，本仓唯一 git 依赖是私有 hmi-core）。**升级 tag 的坑**：`package-lock.json` 里旧 tag 解析成 `git+ssh://…#<commit>`，直接改 `package.json` 再 `npm install` 会报 `EALLOWGIT: non-root packages`——需一次性 `npm_config_allow_git=all npm install` 刷新 lock（仅本次、不改全局），之后 `allow-git=root` 恢复可用（2026-12-02 升 v0.8.3 实测） |
+| `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
+| `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余全仓仍走默认出口） |
 | 全仓 import | `from 'maotu'` → `from '@iotgit/hmi-core'`；`import('maotu')` 同理 |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css`；删 pinia |
 | `src/App.vue` | 删 `AiDrawerHost` |
 | `src/router.ts` | 删 `optionalRoutes` 与 `/dev/*` |
 | `src/views/ScreenListView.vue` | 删 `optionalNav` |
+| `src/views/EditView.vue` | MtEdit 加 `data-hmi-theme="host"`（停用内核内置 EP 深色覆盖） |
+| `src/styles/theme-bridge.css` | 增补 `--hmi-*` → 控制台色板映射（**必须位于文件末尾**，保证覆盖优先级） |
 | `vite.config.ts` | 端口 5274；proxy → 20000；`optimizeDeps.exclude: ['@iotgit/hmi-core']` |
 
 **`optimizeDeps.exclude` 不可删**：否则 vite 预打包副本与 dist 原件形成双 leftAsideStore
 （注册表不共享 → 左面板只剩内置图元）。
+
+**改内核消费面后的强制验证**：typecheck + 全量单测 + build + **e2e**（尤其 `symbol-groups`/
+`reg-combin`——它们最吃注册表单例与图元包数据）。
 
 ---
 
 ## 3. 门禁
 
 ```bash
-cd ../hmi-studio-v2
-npm install                         # 自动拉 github:viccom/hmi-core#v0.9.4（dist 随仓入库，无需先构建）
+npm install                         # 拉 github:viccom/hmi-core#v0.9.4（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 823（49 文件，含 6 个生成器快照）
+npm test                            # 829（49 文件，含生成器快照）
 npm run build
-npm run e2e                         # 34 项（需 rs-iot 存活）
+npm run e2e                         # 34 项（需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
+
+**视觉相关改动**（主题/样式/内核 chrome 升级）：额外出双主题截图
+（`docs/plans/assets/baseline-*`，light+dark × 列表/编辑/运行）+ 像素采样
+（chrome 底色须等于 `--el-bg-color` 系；dark 下编辑器 = `#0e1a2b`、footer = `#040b16`）。
 
 ---
 
 ## 4. 与 hmi-studio 的能力差异（已知边界）
 
-不支持：事件流执行器（`eventFlow`）、页级 `eventList`、group 子图元事件、`bind_mapping` 值映射、`model` 图元。
-理由：hmi-studio 现有 16 张工业画面 + 7 生成器均不消费这些能力；hmi-core 的 P1 待补。
+不支持：事件流执行器（`eventFlow`）、group 子图元事件、`model` 图元。
+理由：hmi-studio 现有 16 张工业画面 + 7 生成器均不消费这些能力；hmi-core 待补。
+（`eventList`/`bind_mapping` 已由 hmi-core 批次 1 补齐并回归。）
+
+**主题差异（A6 后的反向优势）**：hmi-studio 的 maotu 内核跟随**操作系统**深浅色
+（`useDark` 默认 auto），系统浅色 + 宿主深色时编辑器会被切错；本仓经 `data-hmi-theme="host"`
+严格跟随宿主主题链——这是复刻之外的行为改进。
 
 ---
 
 ## 5. 复制自 hmi-studio 的部分
 
 `src/lib` / `src/symbols` / `src/screen-assets` / 4 个 views / 6 个 components / 2 个 CSS
-—— 全部原样复制（改 import 除外）。hmi-studio 自有代码为 MIT，本仓沿用；
+—— 原样复制（改 import 除外）。hmi-studio 自有代码为 MIT，本仓沿用；
 `screen-assets/protected.ts` 的 slug 清单是长期资产保护表，不得删减。
+
+**同步规则**：hmi-studio 里 2D 相关的缺陷修复**择优回迁**本仓（先查 hmi-core 是否已修——
+内核修了直接升级依赖即可）；本仓发现内核缺陷 → 提给 hmi-core，不在本仓 monkey-patch。
+
+---
+
+## 6. 部署与联调
+
+- dev：`npm run dev`（:5274，proxy → rs-iot 20000）；e2e 用 5294。
+- 内核升级三步：改 `package.json` → 一次性 `npm_config_allow_git=all npm install` →
+  **核对 lock resolved commit** → 全量门禁 → 提交（含 lock）推送。
+- 排查视觉残留先看两个时间戳：`dist/assets/*.css`（本仓 build 时间）vs
+  `node_modules/@iotgit/hmi-core/dist/`（依赖安装时间）——后者新就必须重 build。
+- rs-iot 侧要求：历史查询（BI 大屏）依赖 rs-iot 以 `--features history` 构建运行
+  （2026-12-02 事故记录见 `~/iot-git/docs/warden-guide.md` 与 `AGENTS.md` 数据采集面节）。
