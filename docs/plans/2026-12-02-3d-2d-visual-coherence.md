@@ -197,9 +197,18 @@ hmi-core + v2 同步回归               core 为主，v2 接入                
   旧中文保留名归一兼容；CHANGES R10；336 单测 + gate/UMD 绿）。
   v2 `#v0.9.1`：typecheck 0 / 829 单测 / build / **e2e 34/34（含左面板注册链 symbol-groups）**——
   A2 向后兼容实证。v2 暂未使用 `groupLabels`（无改名需求时保持默认 zh-CN）。
-- [ ] **A3**（localFileStorage 注入）、**A4**（exposeGlobals/registerBuiltins）、
-  **A5**（core-purity 门禁脚本）、**A6**（`--hmi-*` token + 深色底跟 `--el-bg-color`）未开工——
-  A6 是消除 2D/3D 最大色差的钥匙，建议下一批 A3+A5 合做、A6 单独一批（视觉变更需双主题截图评审）。
+- [x] **A3/A4/A5 已发布**：core `v0.9.2`（localFileStorage 注入 / exposeGlobals+registerBuiltins /
+  core-purity 五问门禁入 gate §0，probe 变异校验过）；v2 `#v0.9.2`，e2e 34/34。
+- [x] **A6 已发布**：core `v0.9.3`（`--hmi-*` 语义 token 层 + `#mt-edit.dark` EP 覆盖加
+  `:not([data-hmi-theme=host])` 停用开关 + 边框/网格 token 化；**实施事故记录**：首改 uno.config
+  的脚本断言失败被跳过、tag 打在未改状态——像素采样发现后补正 commit e863c33 并 force-move tag）。
+  v2 `#v0.9.3`：theme-bridge 注入 `--hmi-*`、EditView 打 host 标记；重 build 后（旧 dist 是
+  色差残留源）像素验证：**dark 下编辑器 topbar/左栏/右栏 = #0e1a2b、footer = #040b16**，
+  与 3D/控制台同源；light 正常。截图 `docs/plans/assets/baseline-a6-*.png`（6 页面 × 2 主题）。
+
+**里程碑 A 关账（A1–A6 全部发布）**。教训沉淀：① 改 uno.config 这类「构建配置」后必须
+grep dist 验证编译产物，不能只信脚本改写成功；② v2 排查视觉残留先查 **dist 构建时间戳 vs
+依赖安装时间戳**；③ dev server 端口复用时先确认旧进程已死（--force 不重启已运行实例）。
 - [ ] 里程碑 B / C 依赖 A 关账
 
 初版方案（3D 作 v2 可选模块）作废理由：与「core=2D+3D 内核」定位冲突，且会把
