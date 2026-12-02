@@ -206,7 +206,21 @@ hmi-core + v2 同步回归               core 为主，v2 接入                
   色差残留源）像素验证：**dark 下编辑器 topbar/左栏/右栏 = #0e1a2b、footer = #040b16**，
   与 3D/控制台同源；light 正常。截图 `docs/plans/assets/baseline-a6-*.png`（6 页面 × 2 主题）。
 
-**里程碑 A 关账（A1–A6 全部发布）**。教训沉淀：① 改 uno.config 这类「构建配置」后必须
+**里程碑 A 关账（A1–A6 全部发布）**。
+
+**深度审查追加（同日）**：对 A1–A6 全部代码（±920 行）做了逐文件审查 + 21 项探针，
+发现并修复 3 项（BUG-1 label 解析链漂移【已实证】/ BUG-2 exposeGlobals 静默失效无提示 /
+BUG-3 死 token），发布 core **v0.9.4**（+2 回归用例，347 测试）；v2 `#v0.9.4` 回归
+829 单测 / e2e 34/34。记录级边界 R-1～R-6 登记如下，不修：
+
+| # | 边界 | 说明 |
+|---|---|---|
+| R-1 | `localFileStorage` prop 仅 setup 时 resolve | 运行中动态更换实现不生效；需要时重新挂载组件 |
+| R-2 | 本地图库无多标签合并 | `lastGood` 快照语义，后写覆盖（旧版同，非回归） |
+| R-3 | `./packs/industry` 为 ESM-only | UMD `<script>` 消费者不可用；文档待补一句 |
+| R-4 | `--hmi-*` 宿主覆盖靠 CSS 加载顺序 | v2 已保证 theme-bridge 最后加载；其它宿主需遵守（契约待写入 docs/architecture.md） |
+| R-5 | `color-mix` 浏览器基线 Chrome 111+/Safari 16.2+ | 老浏览器网格派生色失效（不影响功能） |
+| R-6 | 非宿主裸场景（无 EP dark css）的 fallback 无自动化 | 双兜底字面量保证，e2e 覆盖 v2 场景 |教训沉淀：① 改 uno.config 这类「构建配置」后必须
 grep dist 验证编译产物，不能只信脚本改写成功；② v2 排查视觉残留先查 **dist 构建时间戳 vs
 依赖安装时间戳**；③ dev server 端口复用时先确认旧进程已死（--force 不重启已运行实例）。
 - [ ] 里程碑 B / C 依赖 A 关账
