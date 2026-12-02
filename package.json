@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "3d-tiles-renderer": "^0.4.28",
-    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.10.4",
+    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.10.5",
     "@tweenjs/tween.js": "^25.0.0",
     "@types/three": "0.187.0",
     "@vueuse/core": "^10.6.1",

@@ -236,7 +236,25 @@ hmi-studio-v2：3D e2e 11 项移植全绿；2D e2e 34 不回归；
   实施中发现并修复 2 个内核缺口（v0.10.3 注入适配器 init 兜底、v0.10.4
   SceneStoreAdapter→上游 DBManager 形状桥 + v0.10.2 deviceTree 透传/补 vendor core 导出）。
 
-**里程碑 B 关账（v0.10.0–v0.10.4 全部发布）**。剩余：C1–C5 视觉收尾（→ v0.10.5+）。
+**里程碑 B 关账（v0.10.0–v0.10.4 全部发布）**。
+
+- [x] **C1 已发布**（core v0.10.5）：MtSceneEditor 底栏 40px 收纳 vendor Toolbar；左 200/右 260（B2）。
+- [x] **C2 已发布**（core v0.10.5）：vendor 覆盖契约补齐（.section/.divider/.toolbar/.mode-status/
+  switch/select/滚动条/空态 + sidebar-controls `--control-*` 接 token；语义色不参与）。
+- [x] **C3 已发布**（core v0.10.5，PATCH-07）：SceneManager 背景/网格读 `--hmi-workspace-bg`/
+  `--hmi-grid-minor`（回退原色）+ `readThemeColor/setViewportTheme`；MtSceneEditor 观察
+  `html.dark` 切换重算。
+- [x] **C4 已完成**：pattern-grid token 化在 A6（v0.9.3）。
+- [x] **C4' visual-coherence e2e 6 项**（e2e/visual-coherence.spec.ts，全量 51/51）：
+  深色 2D chrome=#0e1a2b（控制台色板）+ 3D 壳层同 token + 度量（header 45/左右 200,260+1px 边框/
+  3D 底栏 40/hostbar 45-46）+ 主题切换视口重算（V5）+ 浅色无深色残留（V6）。
+  断言校准记录：aside 透明是设计（底色由根透出）；宽度含 1px 边框（border-box）；
+  2D el-footer 在 1600×900 视口下被 el-container 折叠为 0（布局事实，不作基准——header 45 替代）。
+- [x] **C5 文档收口**：core `docs/architecture.md` + CHANGES R15/R16 + 本节。
+- [x] **v2 CSS import 修复**（实施发现）：内核 3D 组件 scoped css 打进 `dist/hmi-core.css`
+  （独立于 style.css），v2 main.ts 补 import——否则 3D 壳层无底色样式。
+
+**里程碑 C 关账（v0.10.5 + v2 #v0.10.5）——方案全部完成**。
 
 ### 执行规则（/goal 自主迭代）
 
