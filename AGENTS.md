@@ -40,7 +40,7 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.9.4`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.10.1`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
 | `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余全仓仍走默认出口） |
 | 全仓 import | `from 'maotu'` → `from '@iotgit/hmi-core'`；`import('maotu')` 同理 |
@@ -63,7 +63,7 @@
 ## 3. 门禁
 
 ```bash
-npm install                         # 拉 github:viccom/hmi-core#v0.9.4（dist 随仓入库，无需先构建）
+npm install                         # 拉 github:viccom/hmi-core#v0.10.1（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
 npm test                            # 829（49 文件，含生成器快照）
 npm run build

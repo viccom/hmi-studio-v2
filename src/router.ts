@@ -8,6 +8,10 @@ const routes = [
   { path: '/', component: () => import('./views/ScreenListView.vue') },
   { path: '/view/:id', component: () => import('./views/ViewView.vue') },
   { path: '/edit/:id', component: () => import('./views/EditView.vue') },
+  // 3D 组态（里程碑 B3）：页面壳在本仓，编辑/运行组件来自内核 ./3d
+  { path: '/screens3d', component: () => import('./modules3d/views/ScreenList3DView.vue') },
+  { path: '/view3d/:id', component: () => import('./modules3d/views/Scene3DHost.vue') },
+  { path: '/edit3d/:id', component: () => import('./views/Scene3DEditHost.vue') },
 ]
 
 // BASE_URL 随部署形态：dev '/'；build '/hmi/'（gateway hmi_dist 前缀——T18 vite.config）

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "hmi-studio 的 2D HMI 复刻（自研 @iotgit/hmi-core 驱动，替代闭源 maotu）",
+  "description": "hmi-studio \u7684 2D HMI \u590d\u523b\uff08\u81ea\u7814 @iotgit/hmi-core \u9a71\u52a8\uff0c\u66ff\u4ee3\u95ed\u6e90 maotu\uff09",
   "scripts": {
     "dev": "vite",
     "build": "VITE_API_BASE=/api/rsiot VITE_LOGIN_PATH=/api/gw/login vite build",
@@ -13,10 +13,17 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.9.4",
+    "3d-tiles-renderer": "^0.4.28",
+    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.10.4",
+    "@tweenjs/tween.js": "^25.0.0",
+    "@types/three": "0.187.0",
     "@vueuse/core": "^10.6.1",
     "echarts": "^5.4.3",
     "element-plus": "^2.8.0",
+    "mitt": "^3.0.1",
+    "pinia": "^4.1.0",
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.9.10",
     "vue": "^3.5.13",
     "vue-echarts": "^6.6.5",
     "vue-router": "^4.2.5"

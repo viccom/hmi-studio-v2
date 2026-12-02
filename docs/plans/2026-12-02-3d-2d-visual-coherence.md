@@ -216,10 +216,22 @@ hmi-studio-v2：3D e2e 11 项移植全绿；2D e2e 34 不回归；
 - [x] 五问审计（§1）→ 里程碑 A 全部关账（v0.9.0–v0.9.4，含深度审查修复）
 - [x] 两仓 AGENTS.md 按新定位重写（core b392311 / v2 511ac2b）
 - [x] B0 源码事实基线（§3 开头，已实测核对）
-- [ ] **B1 契约先行** ← 下一步（产出：`src/scene3d/{scene-doc,store-adapter,asset-library,runtime}.ts` + 单测 + strict include）
-- [ ] B2 组件内核化（`./3d` 子入口 + 去 `window.__hmi3d`/router + gate 扩展）→ v0.10.0
-- [ ] B3 v2 接入（3 路由 + 适配器/资产实现）→ 3D e2e 11 项
-- [ ] C1–C5 视觉收尾 → v0.10.1
+- [x] **B1 已发布**（v0.10.0 内，commit 018afa9）：`src/scene3d/{scene-doc,store-adapter,
+  asset-library,runtime}.ts` + 27 单测 + strict include。
+- [x] **B2 已发布**（core v0.10.0–v0.10.4）：vendor 迁入（唯一副本）、`window.__hmi3d`×3 与
+  vue-router×1 全部改 `SceneRuntimeContext` 注入、`SceneStoreAdapter→上游 DBManager` 形状桥
+  （vendor loadScene/saveScene 需要完整上游面，v0.10.4）、`MtSceneEditor/MtSceneViewer`、
+  `exports['./3d']` + optional peers（three/pinia/3d-tiles-renderer/three-mesh-bvh@^0.9.10——
+  0.10 移除 MeshBVHHelper，实测）、gate §3.6（主 bundle 零 three 指纹 + 3D 外置面 + 预算）。
+  **可选性证明**：内核主 ES/UMD 零 `THREE.WebGLRenderer`（gate 断言）；v2 侧 three 只进
+  `store-*.js` 3D chunk，主 chunk 零 three。
+- [x] **B3 已接入**：v2 3 路由（/screens3d、/edit3d/:id 挂内核 MtSceneEditor、/view3d/:id 挂
+  Scene3DHost）+ `RsIotSceneAdapter`（实现 SceneStoreAdapter）+ 行业资产 AssetLibrary +
+  deviceTree 注入 + pinia 回归（vendor editorStore 需要，main.ts 恢复）。
+  2D e2e 34 不回归；真实浏览器冒烟：3D 编辑页 canvas/场景树/物料库/属性面板全渲染
+  （iot-plant-3d 101 tree-items），3D 运行页 canvas 正常。
+- [ ] **3D e2e 11 项移植**（scene3d.spec → e2e-v2-3d-* 隔离）——B 剩余项，可与 C 并行
+- [ ] C1–C5 视觉收尾 → v0.10.5+
 
 ### 执行规则（/goal 自主迭代）
 

@@ -31,5 +31,6 @@ const app = createApp(App)
 registerSymbolComponents(app)
 // 插件宿主（P3b）：app.component 续注的持有者（loader 注册 vue 型插件组件用）
 setPluginHost(app)
-app.use(router).use(ElementPlus).mount('#app')
+import { createPinia } from 'pinia'
+app.use(router).use(ElementPlus).use(createPinia()).mount('#app')
 
