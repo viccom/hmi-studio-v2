@@ -191,7 +191,15 @@ hmi-core + v2 同步回归               core 为主，v2 接入                
 ## 7. 当前状态
 
 - [x] 五问审计完成（本文件 §1）
-- [~] **里程碑 A · A1 已实施并本地全绿（待提交/发版）**：symbol-packs→`src/packs/industry` + 子入口 `./packs/industry` + 默认出口移除 5 符号 + gate §3.5 入口分离 + v2 触点改子入口 import。core 329 测试/gate/UMD 绿；v2 typecheck 0/829 单测/build/e2e 34 全绿（file: 装 0.9.0 等价验证）。**剩：commit+tag v0.9.0+push core → v2 依赖落 `#v0.9.0`+push**。A2–A5 未开工。
+- [x] **A1 已发布**：core `v0.9.0`（packs/industry 子入口 + 默认出口零行业符号 + gate §3.5），
+  v2 `#v0.9.0`，真实 git 依赖下 829 单测 / e2e 34/34。
+- [x] **A2 已发布**：core `v0.9.1`（分组逻辑键 `@sys`/`@local` + `groupLabels` 注入 +
+  旧中文保留名归一兼容；CHANGES R10；336 单测 + gate/UMD 绿）。
+  v2 `#v0.9.1`：typecheck 0 / 829 单测 / build / **e2e 34/34（含左面板注册链 symbol-groups）**——
+  A2 向后兼容实证。v2 暂未使用 `groupLabels`（无改名需求时保持默认 zh-CN）。
+- [ ] **A3**（localFileStorage 注入）、**A4**（exposeGlobals/registerBuiltins）、
+  **A5**（core-purity 门禁脚本）、**A6**（`--hmi-*` token + 深色底跟 `--el-bg-color`）未开工——
+  A6 是消除 2D/3D 最大色差的钥匙，建议下一批 A3+A5 合做、A6 单独一批（视觉变更需双主题截图评审）。
 - [ ] 里程碑 B / C 依赖 A 关账
 
 初版方案（3D 作 v2 可选模块）作废理由：与「core=2D+3D 内核」定位冲突，且会把
