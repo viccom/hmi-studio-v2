@@ -333,10 +333,12 @@ async function onRollbackDone(): Promise<void> {
          :key=slug：切换画面时强制重挂（undo 栈/选中态随之重置，见 watch 注释）。
          #deviceBind（插槽名以 d.ts 为准，F15 教训）：绑定 tab 整面板替换为 BindPanel，
          item 为 store 响应式对象，直改驱动保存链路（见 BindPanel 头注释） -->
+    <!-- A6：data-hmi-theme=host 停用 hmi-core 内置 EP 深色覆盖，chrome 色走本仓 theme-bridge -->
     <MtEdit
       ref="editRef"
       :key="slug"
       class="edit-body"
+      data-hmi-theme="host"
       :device-info="deviceInfo"
       :use-theme-toggle="false"
       @on-save-click="(payload: IExportJson) => save(payload)"

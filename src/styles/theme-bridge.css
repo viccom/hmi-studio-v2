@@ -121,3 +121,32 @@ html.dark {
   --el-border-color-lighter: rgba(146, 176, 218, 0.12);
   --el-border-color-extra-light: rgba(146, 176, 218, 0.08);
 }
+
+/* ── hmi-core 语义 token（五问 A6）────────────────────────────────────
+ * hmi-core 的编辑器 chrome（底色/边框/网格/文字）全部经 --hmi-* 语义变量读取
+ * （css-vars.css 定义了 --el-* 双兜底）。这里把 --hmi-* 直接接到控制台色板
+ * （经上方 --el-* 映射，无需新色值）——2D 编辑器与 3D 面板同源，双主题自动跟随。
+ * 不覆盖时 hmi-core 回退其内置深色（#141414 系），不受影响。
+ */
+:root,
+#mt-edit {
+  --hmi-chrome-bg: var(--el-bg-color);
+  --hmi-workspace-bg: var(--el-bg-color-page);
+  --hmi-panel-bg: var(--el-fill-color-light);
+  --hmi-border: var(--el-border-color-light);
+  --hmi-border-strong: var(--el-border-color);
+  --hmi-text-1: var(--el-text-color-primary);
+  --hmi-text-2: var(--el-text-color-regular);
+  --hmi-text-3: var(--el-text-color-secondary);
+  --hmi-accent: var(--el-color-primary);
+  --hmi-grid-minor: var(--el-border-color-light);
+  --hmi-grid-major: color-mix(in srgb, var(--el-border-color) 55%, var(--el-bg-color-page));
+}
+/* A6：受控主题模式（useThemeToggle=false）下，2D 编辑器 chrome 以宿主（本文件）色板为准，
+ * 不再叠加 hmi-core 内置的 #141414 系 EP 深色覆盖。 */
+#mt-edit[data-hmi-theme='host'] {
+  /* 标记位本身即开关：css-vars.css 的 #mt-edit.dark:not([data-hmi-theme="host"]) 因此失效 */
+}
+html.dark #mt-edit[data-hmi-theme='host'] {
+  color-scheme: dark;
+}
