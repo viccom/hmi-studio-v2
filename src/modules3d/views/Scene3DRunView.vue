@@ -19,15 +19,19 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { SceneManager, PersistenceManager } from '@iotgit/hmi-core/3d'
+import {
+  SceneManager,
+  PersistenceManager,
+  docToUpstream,
+  boundDevsOf,
+  resolveEventAction,
+  type SceneDoc,
+} from '@iotgit/hmi-core/3d'
 import { sceneStore } from '../store'
-import { docToUpstream } from '../adapter/store-adapter'
-import { applyAlarms, applyPointToBindings, boundDevsOf, prioToColor } from '../adapter/bindings'
+import { applyAlarms, applyPointToBindings, prioToColor } from '../adapter/bindings'
 import { resolvePanelDevice, type PanelDevice } from '../adapter/device-panel'
 import DevicePanel from '../components/DevicePanel.vue'
 import { DEVICE_BY_ID } from '../../screen-assets/iot-catalog'
-import { resolveEventAction } from '../adapter/events'
-import type { SceneDoc } from '@iotgit/hmi-core/3d'
 import { createRtdataStream } from '../../lib/sse'
 import { AlarmStore, createAlarmStream } from '../../lib/alarms'
 import { aggregateAlarms, qualityOfStream } from '../../lib/synthetic'

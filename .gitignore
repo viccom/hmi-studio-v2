@@ -8,3 +8,4 @@ dist-next/
 *~
 playwright-report/
 test-results/
+*.tmp.mjs

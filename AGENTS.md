@@ -1,19 +1,20 @@
 # AGENTS.md —— hmi-studio-v2 工作区约定
 
 **定位：基于自研内核 [`@iotgit/hmi-core`](../hmi-core) 的 SCADA 应用仓**——负责后端
-对接（rs-iot）、行业资产、页面壳与部署；组态编辑/查看能力全部来自内核。
-当前 = hmi-studio 的 2D 复刻（代码主体复制自 hmi-studio，MIT，唯一改写是内核 import 源）；
-规划 = 3D 组态（消费内核 `./3d` 子入口，见 `docs/plans/2026-12-02-3d-2d-visual-coherence.md` 里程碑 B）。
+对接（rs-iot）、行业资产、页面壳与部署；2D 与 3D 的组态编辑/查看能力来自内核。
+- **2D**：hmi-studio 的 2D 复刻（代码主体复制自 hmi-studio，MIT，消费内核默认出口与 `./packs/industry`）。
+- **3D**：消费内核 `./3d` 子入口（`MtSceneEditor`、引擎面、绑定/事件求值与落地、文档装配；
+  里程碑 B/C 已落地，路由 `/screens3d`、`/edit3d/:id`、`/view3d/:id`）。
 
 **职责边界**（与 hmi-core 的分工，改错层 = 架构回退）：
 
 | 属于本仓（应用层） | 属于 hmi-core（内核层，本仓不改） |
 |---|---|
-| rs-iot API/SSE/命令桥/告警聚合 | 绑定求值、动作表、动画、事件解释器 |
-| 行业图元资产（`symbols/`、`screen-assets/`） | 图元注册**契约**与通用内置控件 |
-| 页面壳（顶栏/列表/路由/导航） | `MtEdit`/`MtPreview` 组件本体 |
+| rs-iot API/SSE/命令桥/告警聚合与 5 档告警色板 | 2D/3D 绑定求值与落地、动作表、动画、事件解释器 |
+| 行业图元资产（2D `symbols/`、`screen-assets/`；3D `modules3d/adapter/industrial-parts.ts`） | 图元/3D 资产注册**契约**与通用内置控件 |
+| 页面壳（顶栏/列表/路由/导航：`EditView`/`ViewView`/`Scene3DEditHost`/`Scene3DHost`） | `MtEdit`/`MtPreview`/`MtSceneEditor`/`MtSceneViewer` 组件本体与 vendor 唯一副本 |
 | 品牌色板（`--hmi-*` 覆盖，theme-bridge.css） | `--hmi-*` token 定义与默认值 |
-| 存储实现（screens API、本地图库后端） | 存储注入**接口**（如 `localFileStorage`） |
+| 存储实现（screens API、本地图库后端、3D `RsIotSceneAdapter`） | 存储注入**接口**（`localFileStorage`、`SceneStoreAdapter`）与 3D 文档装配（`docToUpstream`/`mergeSceneDoc`） |
 
 内核能力缺口 → 提需求给 hmi-core（走五问判定），**不在本仓 hack 绕过**。
 
@@ -40,13 +41,13 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.10.1`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.11.1`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
-| `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余全仓仍走默认出口） |
-| 全仓 import | `from 'maotu'` → `from '@iotgit/hmi-core'`；`import('maotu')` 同理 |
-| `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css`；删 pinia |
+| `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
+| 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
+| `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css` + `@iotgit/hmi-core/dist/hmi-core.css`（3D 样式，位于 `theme-bridge.css` 之前）；挂载 `createPinia()`（供 3D vendor `useEditorStore` 使用） |
 | `src/App.vue` | 删 `AiDrawerHost` |
-| `src/router.ts` | 删 `optionalRoutes` 与 `/dev/*` |
+| `src/router.ts` | 删 `/dev/*`；3D 路由直接注册 `/screens3d`、`/view3d/:id`、`/edit3d/:id` |
 | `src/views/ScreenListView.vue` | 删 `optionalNav` |
 | `src/views/EditView.vue` | MtEdit 加 `data-hmi-theme="host"`（停用内核内置 EP 深色覆盖） |
 | `src/styles/theme-bridge.css` | 增补 `--hmi-*` → 控制台色板映射（**必须位于文件末尾**，保证覆盖优先级） |
@@ -63,11 +64,11 @@
 ## 3. 门禁
 
 ```bash
-npm install                         # 拉 github:viccom/hmi-core#v0.10.1（dist 随仓入库，无需先构建）
+npm install                         # 拉 github:viccom/hmi-core#v0.11.1（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 829（49 文件，含生成器快照）
+npm test                            # 832（51 文件，含生成器快照与 3D 适配器单测）
 npm run build
-npm run e2e                         # 34 项（需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+npm run e2e                         # 58 项（2D + 3D + 视觉一致性；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
 
