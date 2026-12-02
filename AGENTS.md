@@ -21,7 +21,7 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.8.4`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.9.0`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`，本仓唯一 git 依赖是私有 hmi-core）。**升级 tag 的坑**：`package-lock.json` 里旧 tag 解析成 `git+ssh://…#<commit>`，直接改 `package.json` 再 `npm install` 会报 `EALLOWGIT: non-root packages`——需一次性 `npm_config_allow_git=all npm install` 刷新 lock（仅本次、不改全局），之后 `allow-git=root` 恢复可用（2026-12-02 升 v0.8.3 实测） |
 | 全仓 import | `from 'maotu'` → `from '@iotgit/hmi-core'`；`import('maotu')` 同理 |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css`；删 pinia |
@@ -39,7 +39,7 @@
 
 ```bash
 cd ../hmi-studio-v2
-npm install                         # 自动拉 github:viccom/hmi-core#v0.8.4（dist 随仓入库，无需先构建）
+npm install                         # 自动拉 github:viccom/hmi-core#v0.9.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
 npm test                            # 823（49 文件，含 6 个生成器快照）
 npm run build
