@@ -230,8 +230,13 @@ hmi-studio-v2：3D e2e 11 项移植全绿；2D e2e 34 不回归；
   deviceTree 注入 + pinia 回归（vendor editorStore 需要，main.ts 恢复）。
   2D e2e 34 不回归；真实浏览器冒烟：3D 编辑页 canvas/场景树/物料库/属性面板全渲染
   （iot-plant-3d 101 tree-items），3D 运行页 canvas 正常。
-- [ ] **3D e2e 11 项移植**（scene3d.spec → e2e-v2-3d-* 隔离）——B 剩余项，可与 C 并行
-- [ ] C1–C5 视觉收尾 → v0.10.5+
+- [x] **3D e2e 11 项**（e2e/scene3d.spec.ts，e2e-v2-3d-* 隔离 + afterAll 清理）：
+  列表/编辑挂载/场景树节点/物料库/运行页 canvas+零未捕获异常/调试出口/新建-编辑-运行闭环/
+  2D↔3D 导航/绑定事件 tab。**全量 e2e 45/45（2D 34 + 3D 11）**。
+  实施中发现并修复 2 个内核缺口（v0.10.3 注入适配器 init 兜底、v0.10.4
+  SceneStoreAdapter→上游 DBManager 形状桥 + v0.10.2 deviceTree 透传/补 vendor core 导出）。
+
+**里程碑 B 关账（v0.10.0–v0.10.4 全部发布）**。剩余：C1–C5 视觉收尾（→ v0.10.5+）。
 
 ### 执行规则（/goal 自主迭代）
 
