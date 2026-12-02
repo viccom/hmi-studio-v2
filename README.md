@@ -40,7 +40,7 @@
 
 ```bash
 cd hmi-studio-v2
-npm install          # 自动拉 github:viccom/hmi-core#v0.8.2（dist 随该仓入库，无需本地构建）
+npm install          # 自动拉 github:viccom/hmi-core#v0.8.3（dist 随该仓入库，无需本地构建）
 npm run dev          # http://127.0.0.1:5274  → admin/admin
 npm run typecheck && npm test && npm run build
 npm run e2e          # 需 rs-iot 存活；自动起 5294
@@ -48,7 +48,7 @@ npm run e2e          # 需 rs-iot 存活；自动起 5294
 
 ### 依赖获取（重要）
 
-`@iotgit/hmi-core` 走 **git 依赖** `github:viccom/hmi-core#v0.8.2`（私有仓，需本机 git 对
+`@iotgit/hmi-core` 走 **git 依赖** `github:viccom/hmi-core#v0.8.3`（私有仓，需本机 git 对
 github 有凭据；本机 `gh auth git-credential` 已配置）。hmi-core 的 `dist/` **故意入库**，
 所以 clone 后无需先构建依赖库。
 
@@ -103,5 +103,5 @@ v2 只用 `e2e-v2-*` 前缀播种并在 `afterAll` 清理；长期资产只 GET 
 
 ## 依赖
 
-`@iotgit/hmi-core`（`github:viccom/hmi-core#v0.8.2`）、vue 3.5、vue-router 4、element-plus 2.8、@vueuse/core 10、echarts 5、vue-echarts 6。
+`@iotgit/hmi-core`（`github:viccom/hmi-core#v0.8.3`）、vue 3.5、vue-router 4、element-plus 2.8、@vueuse/core 10、echarts 5、vue-echarts 6。
 **不装** maotu / pinia（AI 专用）/ 3D 依赖；**不配** UnoCSS/svg-icons（hmi-core 产物已含）。
