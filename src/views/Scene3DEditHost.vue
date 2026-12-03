@@ -14,7 +14,8 @@ import { RsIotSceneAdapter } from '../modules3d/adapter/store-adapter'
 import { INDUSTRIAL_PARTS, type IndustrialPart } from '../modules3d/adapter/industrial-parts'
 import { fetchDeviceTreeRich } from '../lib/device-tree'
 import type { RichDeviceNode } from '@iotgit/hmi-core/3d'
-import { onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { setAgentPageScreenInfo, setAgentPageSelection } from '../lib/agent-context'
 
 const route = useRoute()
 const router = useRouter()
@@ -48,7 +49,15 @@ const deviceTree = async (): Promise<RichDeviceNode[]> => {
 function back(): void {
   void router.push('/screens3d')
 }
-onBeforeUnmount(() => { /* 占位：卸载钩子在内核组件内 */ })
+// AI 页面上下文：场景级（名称/分组）+ 选中对象（内核 v0.15.0 的 onSelectionChange）
+onMounted(() => setAgentPageScreenInfo({ name: sceneId.value, group: '3D 空间（编辑）' }))
+onBeforeUnmount(() => {
+  setAgentPageScreenInfo(undefined)
+  setAgentPageSelection(undefined)
+})
+function onSceneSelectionChange(bid: string): void {
+  setAgentPageSelection(bid ? { selectedWidgetId: bid } : undefined)
+}
 </script>
 
 <template>
@@ -65,6 +74,7 @@ onBeforeUnmount(() => { /* 占位：卸载钩子在内核组件内 */ })
         :asset-library="assetLibrary"
         :device-tree="deviceTree"
         :auto-save-ms="15000"
+        @on-selection-change="onSceneSelectionChange"
       />
     </div>
   </div>

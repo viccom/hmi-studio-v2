@@ -22,8 +22,9 @@ export default defineConfig(({ mode }) => ({
     host: true,
     proxy: {
       // 声明顺序：具体前缀必须在通配 /api 之前
-      // /api/agent：AI 助手（gateway 反代到 reasonix serve；生产同源，dev 走 gateway）
-      '/api/agent': { target: 'http://127.0.0.1:18080', changeOrigin: true },
+      // /api/agent：AI 助手（生产经 gateway 反代到 reasonix serve）。
+      // AGENT_BASE 仅本机联调用：可指向 warden 的 token 注入桥（见 warden/reasonix-rsiot/agent-bridge.mjs）。
+      '/api/agent': { target: process.env.AGENT_BASE ?? 'http://127.0.0.1:18080', changeOrigin: true },
       '/api/gw': { target: 'http://127.0.0.1:18080', changeOrigin: true },
       '/api': { target: process.env.RSIOT_BASE ?? 'http://127.0.0.1:20000', changeOrigin: true },
     },

@@ -31,6 +31,14 @@ describe('parseHmiLocation', () => {
     expect(parseHmiLocation()?.slug).toBe('home-meter-power')
   })
 
+  it('parses 3D routes（view3d / edit3d，且不被 2D 分支抢匹配）', () => {
+    jsdomPush('/view3d/iot-plant-3d')
+    expect(parseHmiLocation()).toEqual({ mode: 'view3d', slug: 'iot-plant-3d', path: '/view3d/iot-plant-3d' })
+    jsdomPush('/hmi/edit3d/scene-a')
+    expect(parseHmiLocation()?.mode).toBe('edit3d')
+    expect(parseHmiLocation()?.slug).toBe('scene-a')
+  })
+
   it('returns null off screen pages', () => {
     jsdomPush('/')
     expect(parseHmiLocation()).toBeNull()

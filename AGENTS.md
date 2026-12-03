@@ -41,7 +41,7 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.14.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`）与 AI 依赖（`@incremark/vue`、`dompurify`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.15.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`）与 AI 依赖（`@incremark/vue`、`dompurify`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
 | `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
 | 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
@@ -68,9 +68,9 @@
 ```bash
 npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 868（53 文件，含生成器快照、3D 适配器与 AI store 单测）
+npm test                            # 869（53 文件，含生成器快照、3D 适配器与 AI store 单测）
 npm run build
-npm run e2e                         # 67 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+npm run e2e                         # 69 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
                                     #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
                                     #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 git -C ../hmi-studio status --porcelain   # 必须为空
@@ -92,7 +92,7 @@ git -C ../hmi-studio status --porcelain   # 必须为空
 **AI 助手**：面板已移入本仓（对话/思考折叠/工具卡/审批/结构化提问/供应商/会话/附件/工作区，
 `/api/agent/*` 经 gateway 到 reasonix）。**未移入**的是 `mcp/` 工具服务（2048 行，直接 import
 hmi-studio 的图元注册表）——它在归档仓继续运行；不迁则 AI 可对话、不能真正读写画面。
-3D 页上下文只到场景级（`setAgentPageScreenInfo` 已注入），编辑器选中对象待 hmi-core 加 3D 出口。
+3D 页上下文已完整：场景级（名称/分组）+ 选中对象（hmi-core v0.15.0 `MtSceneEditor.onSelectionChange`，运行页与编辑页都已接）。
 
 **主题差异（A6 后的反向优势）**：hmi-studio 的 maotu 内核跟随**操作系统**深浅色
 （`useDark` 默认 auto），系统浅色 + 宿主深色时编辑器会被切错；本仓经 `data-hmi-theme="host"`

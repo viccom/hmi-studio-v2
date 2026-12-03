@@ -16,7 +16,7 @@
  * 性能纪律（本仓踩过的坑）：不在 per-point 回调里强制 render——上游 SceneManager
  * 自带 rAF 循环；本页只在数据变化后标记脏，由循环驱动。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -37,7 +37,7 @@ import { createRtdataStream } from '../../lib/sse'
 import { AlarmStore, createAlarmStream } from '../../lib/alarms'
 import { aggregateAlarms, qualityOfStream } from '../../lib/synthetic'
 import { installBridge } from '../../lib/bridge'
-import { setAgentPageScreenInfo } from '../../lib/agent-context'
+import { setAgentPageScreenInfo, setAgentPageSelection } from '../../lib/agent-context'
 import { api } from '../../lib/api'
 
 const props = withDefaults(defineProps<{
@@ -55,6 +55,8 @@ const objectCount = ref(0)
 const hoverName = ref('')
 /** 详情面板：点中的对象 bid（v1 契约——点设备出同页详情，不跳页） */
 const selectedBid = ref('')
+// AI 上下文：选中对象变化即写入（空串 = 未选中）
+watch(selectedBid, (bid) => setAgentPageSelection(bid ? { selectedWidgetId: bid } : undefined))
 /**
  * 实时值缓存（field → 最新值）——面板要显示实时值，不能只把值涂到材质上。
  *
@@ -317,7 +319,7 @@ function onViewerError(msg: string): void {
 }
 
 onMounted(() => {
-  // ⑤ AI 页面上下文（与 2D 同构）
+  // ⑤ AI 页面上下文（与 2D 同构）：场景级 + 选中对象
   setAgentPageScreenInfo({ name: sceneId.value, group: '空间层' })
   window.addEventListener('keydown', onKeyDown)
 })
@@ -329,6 +331,7 @@ onBeforeUnmount(() => {
   bridge?.uninstall(); bridge = null
   ro?.disconnect(); ro = null
   setAgentPageScreenInfo(undefined)
+  setAgentPageSelection(undefined)
   if (sm) {
     sm.off('scene-click', onSceneClick)
     sm.dispose()

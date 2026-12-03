@@ -39,8 +39,8 @@ export function setAgentPageScreenInfo(info: AgentPageScreenInfo | undefined): v
 }
 
 export interface HmiLocationInfo {
-  /** 'view' | 'edit'（仅这两类页面返回非 null） */
-  mode: 'view' | 'edit'
+  /** 画面/场景页模式（2D：view|edit；3D：view3d|edit3d）；其余页面返回 null */
+  mode: 'view' | 'edit' | 'view3d' | 'edit3d'
   /** 画面 slug（路由参数） */
   slug: string
   /** 原始 pathname（gateway /hmi 前缀已含） */
@@ -48,18 +48,21 @@ export interface HmiLocationInfo {
 }
 
 /**
- * 从 location.pathname 解析画面页上下文。兼容 dev（/view/:id）与 gateway
- * 部署（/hmi/view/:id）两种 base；其余路径（/、/login、/dev/*）返回 null。
+ * 从 location.pathname 解析画面/场景页上下文。兼容 dev（/view/:id、/view3d/:id）与 gateway
+ * 部署（/hmi/...）两种 base；其余路径（/、/login）返回 null。
+ *
+ * 3D（v0.15.0 配套）：`/view3d/:id`、`/edit3d/:id` 与 2D 同构参与上下文——
+ * 交替式里 `view3d|edit3d` 必须排在 `view|edit` 之前（左优先匹配）。
  */
 export function parseHmiLocation(): HmiLocationInfo | null {
   const path = window.location.pathname
-  const m = /\/(view|edit)\/([^/?#]+)/.exec(path)
+  const m = /\/(view3d|edit3d|view|edit)\/([^/?#]+)/.exec(path)
   if (!m) return null
-  return { mode: m[1] as 'view' | 'edit', slug: decodeURIComponent(m[2]), path }
+  return { mode: m[1] as HmiLocationInfo['mode'], slug: decodeURIComponent(m[2]), path }
 }
 
 export interface AgentContextInput {
-  mode?: 'view' | 'edit'
+  mode?: HmiLocationInfo['mode']
   slug?: string
   path?: string
 }
