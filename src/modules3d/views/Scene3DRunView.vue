@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * 3D 场景运行页（v2，`scene3d/2` 文档）——P1。
+ * 3D 场景运行页（v2，`scene3d/2` 文档）——P1；P2-1 起消费内核 `MtSceneViewer` 作为唯一运行壳。
  *
  * 与 v1（`Scene3DView.vue`）的分工：v1 渲染程序化语义节点（`nodes/links`），
  * v2 渲染上游 Meteor 的 `objects`（编辑器产出的节点图）。运行页按文档形态分派，
  * 两版并存不转换（方案 §4.1）。
  *
  * **5 条数据通路**（与 2D 运行页 `ViewView.vue` 同构，见方案 §5.5）：
- *   ① 实时值   createRtdataStream(boundDevsOf) → applyPointToBindings
+ *   ① 实时值   createRtdataStream(boundDevsOf) → viewer.setObjectField（内核统一落地）
  *   ② 告警     createAlarmStream → AlarmStore → aggregateAlarms → prioMap → applyAlarms
  *   ③ 合成点   __sys.quality 等 → 状态徽标（本页用顶栏 status 呈现）
  *   ④ 命令     installBridge({mode:'view'})；事件 command 动作下发
@@ -22,13 +22,14 @@ import { ElMessage } from 'element-plus'
 import {
   SceneManager,
   PersistenceManager,
+  MtSceneViewer,
   docToUpstream,
   boundDevsOf,
   resolveEventAction,
   type SceneDoc,
 } from '@iotgit/hmi-core/3d'
-import { sceneStore } from '../store'
-import { applyAlarms, applyPointToBindings, prioToColor } from '../adapter/bindings'
+import { applyAlarms, prioToColor, type RuntimeSceneManager } from '../adapter/bindings'
+import { RsIotSceneAdapter } from '../adapter/store-adapter'
 import { resolvePanelDevice, type PanelDevice } from '../adapter/device-panel'
 import DevicePanel from '../components/DevicePanel.vue'
 import { DEVICE_BY_ID } from '../../screen-assets/iot-catalog'
@@ -38,6 +39,11 @@ import { aggregateAlarms, qualityOfStream } from '../../lib/synthetic'
 import { installBridge } from '../../lib/bridge'
 import { setAgentPageScreenInfo } from '../../lib/agent-context'
 import { api } from '../../lib/api'
+
+const props = withDefaults(defineProps<{
+  /** 分派页已取回的文档（提供后运行壳不再 GET） */
+  initialDoc?: SceneDoc | null
+}>(), { initialDoc: null })
 
 const route = useRoute()
 const router = useRouter()
@@ -60,24 +66,32 @@ const values = reactive(new Map<string, number>())
 /** 设备报警优先级（devId → prio）——面板按设备显示状态徽标 */
 const prioByDev = ref(new Map<string, number>())
 const loadError = ref('')
+/** 文档（由 MtSceneViewer 的 loaded 事件带回——本页**不再自己 GET**，单一加载通道） */
+const doc = ref<SceneDoc | null>(null)
+/** 宿主存储实现（MtSceneViewer 用它加载场景） */
+const adapter = new RsIotSceneAdapter()
+
+/** 内核运行壳的宿主面（`defineExpose` 的结构化声明，避免对 SFC 实例做类型体操） */
+type ViewerFace = {
+  setObjectField(field: string, value: number): number
+  registerSceneManager(sm: RuntimeSceneManager): void
+  getDoc(): SceneDoc | null
+}
+const viewer = ref<ViewerFace | null>(null)
 
 // 上游实例（类型放宽：vendor 是 JS）
 type OrbitControlsFace = { minPolarAngle: number; maxPolarAngle: number }
-type AnySM = {
+type AnySM = RuntimeSceneManager & {
   objects: unknown[]
   camera: unknown
   scene: unknown
   renderer: { domElement: HTMLCanvasElement }
   /** 相机控制器聚合层（`controls: Map<'orbit'|'ghost', …>`）——用于从外部设极角限位 */
   controlManager?: { controls?: Map<string, { getOrbitControls?: () => OrbitControlsFace }> }
-  findObjectByBid(bid: string): unknown
   on(ev: string, cb: (d: unknown) => void): void
   off(ev: string, cb: (d: unknown) => void): void
   setView(o: Record<string, unknown>): void
   focusObject(bid: string, o?: Record<string, unknown>): void
-  highlightManager?: Parameters<typeof applyAlarms>[0]['highlightManager']
-  labelManager?: Parameters<typeof applyAlarms>[0]['labelManager']
-  animationManager?: Parameters<typeof applyAlarms>[0]['animationManager']
   dispose(): void
   onWindowResize(w?: number, h?: number): void
 }
@@ -90,14 +104,14 @@ let bridge: { uninstall(): void } | null = null
 type RsiotFace = { send: (devid: string, tag: string, value: unknown) => Promise<void> }
 const rsiot = (): RsiotFace | undefined => (window as unknown as { $rsiot?: RsiotFace }).$rsiot
 let ro: ResizeObserver | null = null
-let doc: SceneDoc | null = null
 
 const prio = ref(0)
 
 /** ①+② 数据通路；③ 合成点用于顶栏状态 */
 function connectData(): void {
-  if (!doc || !sm) return
-  const devs = boundDevsOf(doc)
+  const d = doc.value
+  if (!d) return
+  const devs = boundDevsOf(d)
   if (!devs.length) {
     status.value = '无绑定'
     return
@@ -106,11 +120,10 @@ function connectData(): void {
     devs,
     interval: 1000,
     onPoint: (p) => {
-      if (!doc || !sm) return
       const v = typeof p.value === 'number' ? p.value : Number(p.value)
       if (!Number.isFinite(v)) return
       values.set(p.field, v) // 面板的实时值（同时驱动材质）
-      applyPointToBindings(sm, doc, p.field, v)
+      viewer.value?.setObjectField(p.field, v)
     },
     onState: (s) => { status.value = s === 'online' ? '实时' : s === 'offline' ? '离线' : '重连中…' },
   })
@@ -130,12 +143,13 @@ function connectData(): void {
 }
 
 function applyAlarmState(): void {
-  if (!sm || !doc) return
+  const d = doc.value
+  if (!sm || !d) return
   const agg = aggregateAlarms(alarmStore.active())
   const prioBy = new Map<string, number>()
   for (const [devid, a] of agg.byDev) prioBy.set(devid, a.prio)
   prioByDev.value = prioBy
-  applyAlarms(sm, doc, prioBy)
+  applyAlarms(sm, d, prioBy)
   prio.value = agg.prio
 }
 
@@ -149,12 +163,13 @@ function applyAlarmState(): void {
  */
 const panelDevice = computed<PanelDevice | null>(() => {
   const bid = selectedBid.value
-  if (!bid || !doc || !sm) return null
+  const d = doc.value
+  if (!bid || !d || !sm) return null
   const objects = (sm.objects as Array<{ userData?: { bid?: string }; name?: string }>).map((o) => ({
     bid: o.userData?.bid ?? '',
     name: o.name ?? '',
   }))
-  return resolvePanelDevice(bid, objects, doc.bindings ?? [], doc.events ?? [])
+  return resolvePanelDevice(bid, objects, d.bindings ?? [], d.events ?? [])
 })
 
 /** 区域中文名（与 2D L1 区域卡一致） */
@@ -181,7 +196,8 @@ const panelView = computed(() => {
 
 /** ④ 事件：点击对象 → 求值 → 执行 */
 function onSceneClick(payload: unknown): void {
-  if (!sm || !doc) return
+  const d = doc.value
+  if (!sm || !d) return
   const hit = (payload as { object?: { userData?: { bid?: string }; name?: string } })?.object
   const bid = hit?.userData?.bid
   hoverName.value = hit?.name ?? ''
@@ -189,7 +205,7 @@ function onSceneClick(payload: unknown): void {
   // **同页详情，不跳页**（v1 DEMO 的契约）：点设备 → 右上角出设备详情面板；
   // 「进入 2D 设备面板」是面板里的按钮动作，不是点击本身的动作。
   selectedBid.value = bid
-  const action = resolveEventAction(doc.events, bid)
+  const action = resolveEventAction(d.events, bid)
   // 无规则 = 只出详情，不动镜头（v1 行为：点设备看详情，不把相机怼到设备跟前——
   // focusObject 会把设备顶满屏，总览视角就没了）
   if (!action) return
@@ -204,7 +220,7 @@ function onSceneClick(payload: unknown): void {
       sm.setView({ position: action.view.position, target: action.view.target, duration: 800 })
       break
     case 'command': {
-      const devId = (doc.bindings ?? []).find((b) => b.targetBid === action.targetBid)?.devId
+      const devId = (d.bindings ?? []).find((b) => b.targetBid === action.targetBid)?.devId
       const face = rsiot()
       if (!devId || !face) { ElMessage.warning('该对象未绑定设备，无法下发命令'); break }
       void face.send(devId, action.cmd, action.params)
@@ -248,19 +264,11 @@ function onKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape') closePanel()
 }
 
-onMounted(async () => {
-  // ⑤ AI 页面上下文（与 2D 同构）
-  setAgentPageScreenInfo({ name: sceneId.value, group: '空间层' })
-
-  try {
-    const { doc: d } = await sceneStore().get(sceneId.value)
-    doc = d
-  } catch (e) {
-    loadError.value = (e as Error).message
-    status.value = '加载失败'
-    return
-  }
-  objectCount.value = doc.objects?.length ?? 0
+/** 文档就绪（MtSceneViewer 的 loaded 事件）：装配 3D 引擎并接数据通路 */
+async function onViewerLoaded(d: SceneDoc): Promise<void> {
+  if (doc.value) return // 同一实例只装配一次（重复 loaded 不重建引擎）
+  doc.value = d
+  objectCount.value = d.objects?.length ?? 0
   if (!host.value) return
 
   // 上游渲染器：无 store（运行页不需要编辑态 store）
@@ -270,18 +278,20 @@ onMounted(async () => {
   host.value.appendChild(canvas)
   sm = new SceneManager(canvas) as unknown as AnySM
   applyCameraLimits(sm)
+  // [P2-1] 注册到内核运行壳：点位落地统一走 viewer.setObjectField（不再有宿主副本）
+  viewer.value?.registerSceneManager(sm)
 
   // 运行页不传 editorStore / dbManager（上游两者均可选；渲染不依赖它们）
   const PM = PersistenceManager as unknown as new (sm: unknown, store?: unknown, db?: unknown) => unknown
   const pm = new PM(sm)
-  const { objects, metadata } = docToUpstream(doc)
+  const { objects, metadata } = docToUpstream(d)
   const result = await (pm as unknown as {
     restoreScene(d: unknown, o?: unknown): Promise<{ complete?: boolean; successCount?: number; totalCount?: number }>
   }).restoreScene({ objects, metadata }, { syncEditorStore: false, notifyFailures: false })
   if (!result?.complete) status.value = `部分加载（${result?.successCount}/${result?.totalCount}）`
 
   // 初始视角（文档里存过就用，否则自动取景）
-  const iv = (doc.scene as { initialView?: { position: unknown; target: unknown } } | undefined)?.initialView
+  const iv = (d.scene as { initialView?: { position: unknown; target: unknown } } | undefined)?.initialView
   if (iv) sm.setView({ position: iv.position, target: iv.target, duration: 0 })
   else (sm as unknown as { fitCameraToScene?: () => void }).fitCameraToScene?.()
 
@@ -295,9 +305,20 @@ onMounted(async () => {
   ro.observe(host.value)
 
   // 调试出口：控制台/自动化可查运行时（对齐 v1 运行页的 window.__scene3d 惯例）
-  ;(window as unknown as { __run3d?: unknown }).__run3d = { sm, doc }
+  ;(window as unknown as { __run3d?: unknown }).__run3d = { sm, doc: d }
 
   connectData()
+}
+
+/** MtSceneViewer 加载失败（不吞错：状态与提示都可见） */
+function onViewerError(msg: string): void {
+  loadError.value = msg
+  status.value = '加载失败'
+}
+
+onMounted(() => {
+  // ⑤ AI 页面上下文（与 2D 同构）
+  setAgentPageScreenInfo({ name: sceneId.value, group: '空间层' })
   window.addEventListener('keydown', onKeyDown)
 })
 
@@ -333,7 +354,17 @@ const prioColor = computed(() => `#${prioToColor(prio.value).toString(16).padSta
       </span>
     </header>
 
-    <div ref="host" class="run3d-stage">
+    <!-- [P2-1] 内核唯一运行壳：装文档 + 点位求值/落地；宿主只喂数据与宿主语义（告警色板/面板） -->
+    <MtSceneViewer
+      ref="viewer"
+      class="run3d-stage"
+      :scene-id="sceneId"
+      :store-adapter="adapter"
+      :doc="props.initialDoc"
+      @loaded="onViewerLoaded"
+      @load-error="onViewerError"
+    >
+      <div ref="host" class="run3d-canvas" />
       <div v-if="loadError" class="run3d-error">场景加载失败：{{ loadError }}</div>
       <!-- 设备详情面板（点设备出同页详情，不跳页；跳 2D 由面板按钮触发） -->
       <DevicePanel
@@ -350,7 +381,7 @@ const prioColor = computed(() => `#${prioToColor(prio.value).toString(16).padSta
         @close="closePanel"
         @enter="enterFaceplate"
       />
-    </div>
+    </MtSceneViewer>
 
     <footer class="run3d-hint">
       <b>左键拖动</b> 旋转 · <b>右键拖动</b> 平移 · <b>滚轮</b> 缩放 · <b>单击设备</b> 查看详情（不跳页）
@@ -368,6 +399,7 @@ const prioColor = computed(() => `#${prioToColor(prio.value).toString(16).padSta
 .run3d-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--el-text-color-primary); }
 .run3d-badges { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
 .run3d-stage { flex: 1; min-height: 0; position: relative; }
+.run3d-canvas { position: absolute; inset: 0; }
 .run3d-error {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   color: var(--el-color-danger); font-size: 14px;

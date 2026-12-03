@@ -21,8 +21,14 @@ export class RsIotSceneAdapter implements SceneStoreAdapter {
   constructor(private client: ReturnType<typeof sceneStore> = sceneStore()) {}
 
   async load(id: string): Promise<SceneLoadResult | null> {
-    const r = await this.client.get(id)
-    return { doc: r.doc, version: r.version }
+    try {
+      const r = await this.client.get(id)
+      return { doc: r.doc, version: r.version }
+    } catch (e) {
+      // 契约（SceneStoreAdapter.load）：不存在返回 null（404），其它错误照常抛
+      if ((e as { status?: number }).status === 404) return null
+      throw e
+    }
   }
 
   async save(id: string, doc: SceneDoc, expectedVersion?: number): Promise<SceneSaveResult> {

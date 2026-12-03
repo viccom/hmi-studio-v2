@@ -41,7 +41,7 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.11.1`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.12.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
 | `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
 | 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
@@ -64,9 +64,9 @@
 ## 3. 门禁
 
 ```bash
-npm install                         # 拉 github:viccom/hmi-core#v0.11.1（dist 随仓入库，无需先构建）
+npm install                         # 拉 github:viccom/hmi-core#v0.12.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 832（51 文件，含生成器快照与 3D 适配器单测）
+npm test                            # 834（51 文件，含生成器快照与 3D 适配器单测）
 npm run build
 npm run e2e                         # 58 项（2D + 3D + 视觉一致性；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
 git -C ../hmi-studio status --porcelain   # 必须为空
