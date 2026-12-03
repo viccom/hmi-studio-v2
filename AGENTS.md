@@ -41,7 +41,7 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.12.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.13.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
 | `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
 | 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
@@ -64,11 +64,13 @@
 ## 3. 门禁
 
 ```bash
-npm install                         # 拉 github:viccom/hmi-core#v0.12.0（dist 随仓入库，无需先构建）
+npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
 npm test                            # 834（51 文件，含生成器快照与 3D 适配器单测）
 npm run build
-npm run e2e                         # 58 项（2D + 3D + 视觉一致性；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+npm run e2e                         # 60 项（2D + 3D + 视觉一致性 + R-P2 面板；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+                                    #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
+                                    #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
 
@@ -80,9 +82,10 @@ git -C ../hmi-studio status --porcelain   # 必须为空
 
 ## 4. 与 hmi-studio 的能力差异（已知边界）
 
-不支持：事件流执行器（`eventFlow`）、group 子图元事件、`model` 图元。
+不支持：事件流执行器（`eventFlow`）、group 子图元事件。
 理由：hmi-studio 现有 16 张工业画面 + 7 生成器均不消费这些能力；hmi-core 待补。
-（`eventList`/`bind_mapping` 已由 hmi-core 批次 1 补齐并回归。）
+（`eventList`/`bind_mapping` 已由 hmi-core 批次 1 补齐；`model` 图元、帧动画、timer 动作表
+已由 hmi-core R-P2（v0.13.0）补齐编辑器入口，存量画面仍未使用。）
 
 **主题差异（A6 后的反向优势）**：hmi-studio 的 maotu 内核跟随**操作系统**深浅色
 （`useDark` 默认 auto），系统浅色 + 宿主深色时编辑器会被切错；本仓经 `data-hmi-theme="host"`
