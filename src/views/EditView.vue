@@ -11,7 +11,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { MtEdit } from '@iotgit/hmi-core'
 import type { IExportJson, IDoneJson } from '@iotgit/hmi-core'
 import { screensApi, unwrapDoc, wrapDoc } from '../lib/screens'
-import { setAgentPageScreenInfo } from '../lib/agent-context'
+import { setAgentPageScreenInfo, setAgentPageSelection } from '../lib/agent-context'
 import { ApiError } from '../lib/api'
 import { sanitizeBiProps } from '../lib/bi-sanitize'
 import { loadScreenCards, groupSections, type ScreenCard } from '../lib/screen-list'
@@ -50,7 +50,16 @@ const bridge = installBridge({ mode: 'edit', router })
 onUnmounted(() => {
   bridge.uninstall()
   setAgentPageScreenInfo(undefined) // 离开编辑页：不把旧画面元数据带进下一次提问
+  setAgentPageSelection(undefined) // 同理：不把旧选中图元带进下一次提问
 })
+
+/**
+ * AI 上下文：把编辑器当前选中图元带给面板（v0.14.0 新增的 onSelectionChange）。
+ * 多选取主选中（面板只需知道「用户在改哪个」）；空选清除。
+ */
+function onEditorSelectionChange(ids: string[]): void {
+  setAgentPageSelection(ids.length ? { selectedWidgetId: ids[0] } : undefined)
+}
 
 const loadFailed = ref(false)
 /** 保存三态锁（P1）：加载成功才放开保存。loadFailed 只覆盖"加载失败"，
@@ -344,6 +353,7 @@ async function onRollbackDone(): Promise<void> {
       @on-save-click="(payload: IExportJson) => save(payload)"
       @on-return-click="router.replace('/')"
       @on-preview-click="openPreview"
+      @on-selection-change="onEditorSelectionChange"
     >
       <template #deviceBind="{ item }">
         <BindPanel :item="item" @save-symbol="onSaveSymbol" />

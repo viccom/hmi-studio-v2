@@ -41,17 +41,19 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.13.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.14.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`）与 AI 依赖（`@incremark/vue`、`dompurify`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
 | `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
 | 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css` + `@iotgit/hmi-core/dist/hmi-core.css`（3D 样式，位于 `theme-bridge.css` 之前）；挂载 `createPinia()`（供 3D vendor `useEditorStore` 使用） |
-| `src/App.vue` | 删 `AiDrawerHost` |
+| `src/App.vue` | **挂 `AiDrawerHost`**（AI 助手：全局悬浮入口 + 右侧抽屉；v2 无 `/dev` 路由，可见性只判 `/login`） |
+| `src/components/chat/**`（新） | AI 面板从 hmi-studio 移植。**v2 版差异（视觉重塑）**：外壳 `el-drawer`（`:modal="false"` 非模态，选中图元时可同时看画布）、四个弹窗 `el-dialog`、`chat-theme.css` 改为 `--el-*` 单源别名（不抄色值，随 theme-bridge 自动变深浅、去渐变）、入口只判 `/login` |
+| `src/lib/sanitizeMarkdown*`（新） | AI 输出 Markdown 的 DOMPurify 消毒（同 hmi-studio 移植） |
 | `src/router.ts` | 删 `/dev/*`；3D 路由直接注册 `/screens3d`、`/view3d/:id`、`/edit3d/:id` |
 | `src/views/ScreenListView.vue` | 删 `optionalNav` |
-| `src/views/EditView.vue` | MtEdit 加 `data-hmi-theme="host"`（停用内核内置 EP 深色覆盖） |
+| `src/views/EditView.vue` | MtEdit 加 `data-hmi-theme="host"`（停用内核内置 EP 深色覆盖）；`@on-selection-change` → `setAgentPageSelection`（AI 上下文知道选中的图元，hmi-core v0.14.0 出口） |
 | `src/styles/theme-bridge.css` | 增补 `--hmi-*` → 控制台色板映射（**必须位于文件末尾**，保证覆盖优先级） |
-| `vite.config.ts` | 端口 5274；proxy → 20000；`optimizeDeps.exclude: ['@iotgit/hmi-core']` |
+| `vite.config.ts` | 端口 5274；proxy：`/api/agent` 与 `/api/gw` → 18080、其余 `/api` → 20000（**具体前缀必须声明在通配 `/api` 之前**）；`optimizeDeps.exclude: ['@iotgit/hmi-core']` |
 
 **`optimizeDeps.exclude` 不可删**：否则 vite 预打包副本与 dist 原件形成双 leftAsideStore
 （注册表不共享 → 左面板只剩内置图元）。
@@ -66,9 +68,9 @@
 ```bash
 npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 834（51 文件，含生成器快照与 3D 适配器单测）
+npm test                            # 868（53 文件，含生成器快照、3D 适配器与 AI store 单测）
 npm run build
-npm run e2e                         # 60 项（2D + 3D + 视觉一致性 + R-P2 面板；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+npm run e2e                         # 67 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
                                     #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
                                     #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 git -C ../hmi-studio status --porcelain   # 必须为空
@@ -86,6 +88,11 @@ git -C ../hmi-studio status --porcelain   # 必须为空
 理由：hmi-studio 现有 16 张工业画面 + 7 生成器均不消费这些能力；hmi-core 待补。
 （`eventList`/`bind_mapping` 已由 hmi-core 批次 1 补齐；`model` 图元、帧动画、timer 动作表
 已由 hmi-core R-P2（v0.13.0）补齐编辑器入口，存量画面仍未使用。）
+
+**AI 助手**：面板已移入本仓（对话/思考折叠/工具卡/审批/结构化提问/供应商/会话/附件/工作区，
+`/api/agent/*` 经 gateway 到 reasonix）。**未移入**的是 `mcp/` 工具服务（2048 行，直接 import
+hmi-studio 的图元注册表）——它在归档仓继续运行；不迁则 AI 可对话、不能真正读写画面。
+3D 页上下文只到场景级（`setAgentPageScreenInfo` 已注入），编辑器选中对象待 hmi-core 加 3D 出口。
 
 **主题差异（A6 后的反向优势）**：hmi-studio 的 maotu 内核跟随**操作系统**深浅色
 （`useDark` 默认 auto），系统浅色 + 宿主深色时编辑器会被切错；本仓经 `data-hmi-theme="host"`

@@ -4,7 +4,7 @@ import { tokenStore } from './lib/api'
 // /dev/* 是研究资产（spike/probe），不进导航不进守卫
 const routes = [
   { path: '/login', component: () => import('./views/LoginView.vue') },
-  // 2D 画面：列表 / 运行；3D 场景的路由由可选模块（src/modules3d）贡献
+  // 2D 画面：列表 / 运行（3D 与 AI 均已是静态注册/全局挂载，不再有可选模块贡献路由）
   { path: '/', component: () => import('./views/ScreenListView.vue') },
   { path: '/view/:id', component: () => import('./views/ViewView.vue') },
   { path: '/edit/:id', component: () => import('./views/EditView.vue') },

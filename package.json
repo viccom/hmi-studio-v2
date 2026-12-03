@@ -14,10 +14,12 @@
   },
   "dependencies": {
     "3d-tiles-renderer": "^0.4.28",
-    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.13.0",
+    "@incremark/vue": "^1.0.2",
+    "@iotgit/hmi-core": "github:viccom/hmi-core#v0.14.0",
     "@tweenjs/tween.js": "^25.0.0",
     "@types/three": "0.187.0",
     "@vueuse/core": "^10.6.1",
+    "dompurify": "^3.4.17",
     "echarts": "^5.4.3",
     "element-plus": "^2.8.0",
     "mitt": "^3.0.1",

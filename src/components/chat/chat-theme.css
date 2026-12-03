@@ -1,0 +1,57 @@
+/*
+ * AI 面板主题变量（v2 版：**单源别名**，不再手抄色值）。
+ *
+ * hmi-studio 原版把控制台 main.css 的 30 个 --color-* 硬编码抄了一份，并登记「控制台改色要手工同步」。
+ * v2 的 theme-bridge.css 已经把同一套控制台色板映射进 --el-*（浅/深两套），所以这里只做别名：
+ * 面板与弹窗跟随 --el-* 自动变深浅，控制台换色仅改 theme-bridge 一处。
+ *
+ * 作用域：抽屉根 .agent-drawer 与弹窗根 .agent-dialog（弹窗 teleport 到 body 后仍匹配）。
+ * 渐变/高光一律去掉——v2 的面板是平色面（对齐 AlarmDrawer / 控制台卡片）。
+ */
+.agent-drawer,
+.agent-dialog {
+  /* 主色 */
+  --color-primary: var(--el-color-primary);
+  --color-primary-strong: var(--el-color-primary-dark-2);
+  --color-primary-hover: var(--el-color-primary-light-3);
+
+  /* 面：页面底 / 抬升面 / 悬停 / 选中 */
+  --color-surface: var(--el-bg-color-page);
+  --color-surface-raised: var(--el-bg-color-overlay);
+  --color-surface-hover: var(--el-fill-color-light);
+  --color-surface-active: var(--el-fill-color-dark);
+
+  /* 分隔线 */
+  --color-divider: var(--el-border-color-lighter);
+  --color-divider-strong: var(--el-border-color);
+
+  /* 文字四级 */
+  --color-ink: var(--el-text-color-primary);
+  --color-ink-secondary: var(--el-text-color-regular);
+  --color-ink-muted: var(--el-text-color-secondary);
+  --color-ink-dim: var(--el-text-color-placeholder);
+
+  /* 语义色 */
+  --color-warning: var(--el-color-warning);
+  --color-danger: var(--el-color-danger);
+
+  /* 面板/卡片（平色面，无渐变） */
+  --shadow-soft: var(--el-box-shadow-light);
+  --page-bg: var(--el-bg-color-page);
+  --panel-bg: var(--el-bg-color);
+  --panel-border: var(--el-border-color-lighter);
+  --panel-highlight: transparent;
+  --card-bg: var(--el-fill-color-lighter);
+  --card-border: var(--el-border-color-lighter);
+
+  /* 徽标/胶囊 */
+  --chip-bg: var(--el-color-primary-light-9);
+  --chip-border: var(--el-color-primary-light-8);
+  --chip-ink: var(--el-color-primary);
+  --soft-overlay: var(--el-fill-color-lighter);
+
+  /* 兼容 hmi-studio 模板里用到的两个别名（原 main.css 未定义，这里补映射） */
+  --color-ink-primary: var(--color-ink);
+  --color-ink-tertiary: var(--color-ink-dim);
+  --shell-theme-active-ink: var(--el-color-white);
+}

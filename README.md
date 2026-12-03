@@ -1,7 +1,7 @@
 # hmi-studio-v2 —— 2D HMI 组态复刻（自研 hmi-core 驱动）
 
 用**自研库 [`@iotgit/hmi-core`](../hmi-core) 替代闭源 maotu**，1:1 复刻 hmi-studio 的 2D 组态
-编辑/浏览功能。**只含 2D**（无 3D 场景、无 AI 面板）。
+编辑/浏览功能，并已接入 3D 组态与 AI 助手面板（hmi-studio 归档后，本仓接管对外入口）。
 
 - 代码来源：hmi-studio 的 2D 部分（`src/lib` / `src/symbols` / `src/screen-assets` / 4 页 / 6 组件）**原样复制**，
   唯一改写是 `from 'maotu'` → `from '@iotgit/hmi-core'`（29 处 + inline type + CSS）。
@@ -82,7 +82,7 @@ npm 12 默认 `allow-git=none`（供应链保护），本仓 `.npmrc` 已设 `al
 
 ```
 src/
-├── main.ts / router.ts / App.vue     入口（已去 pinia / 3D 路由 / AI 面板）
+├── main.ts / router.ts / App.vue     入口（pinia 供 3D + AI store；3D 与 AI 面板已接入）
 ├── views/         LoginView / ScreenListView / EditView / ViewView
 ├── components/    BindPanel / ScreenThumb / AlarmBanner / AlarmDrawer / ThemeToggle / VersionPanel
 ├── lib/           27 个纯逻辑模块（api/screens/binds/sse/alarms/bridge/command/nav/synthetic/bi-*/device-*/…）
@@ -104,4 +104,5 @@ v2 只用 `e2e-v2-*` 前缀播种并在 `afterAll` 清理；长期资产只 GET 
 ## 依赖
 
 `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.10.1`）、vue 3.5、vue-router 4、element-plus 2.8、@vueuse/core 10、echarts 5、vue-echarts 6。
-**不装** maotu / pinia（AI 专用）/ 3D 依赖；**不配** UnoCSS/svg-icons（hmi-core 产物已含）。
+**不装** maotu；3D 依赖（three/pinia 等）与 AI 依赖（`@incremark/vue`、`dompurify`）**已装**；
+**不配** UnoCSS/svg-icons（hmi-core 产物已含）。

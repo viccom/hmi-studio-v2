@@ -21,7 +21,9 @@ export default defineConfig(({ mode }) => ({
     port: 5274,
     host: true,
     proxy: {
-      // 声明顺序：/api/gw 必须在通配 /api 之前
+      // 声明顺序：具体前缀必须在通配 /api 之前
+      // /api/agent：AI 助手（gateway 反代到 reasonix serve；生产同源，dev 走 gateway）
+      '/api/agent': { target: 'http://127.0.0.1:18080', changeOrigin: true },
       '/api/gw': { target: 'http://127.0.0.1:18080', changeOrigin: true },
       '/api': { target: process.env.RSIOT_BASE ?? 'http://127.0.0.1:20000', changeOrigin: true },
     },
