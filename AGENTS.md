@@ -70,7 +70,7 @@ npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 
 npm run typecheck                   # 0 错误
 npm test                            # 869（53 文件，含生成器快照、3D 适配器与 AI store 单测）
 npm run build
-npm run e2e                         # 69 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+npm run e2e                         # 70 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D + 3D 布局契约；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
                                     #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
                                     #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 git -C ../hmi-studio status --porcelain   # 必须为空

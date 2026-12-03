@@ -367,6 +367,9 @@ const prioColor = computed(() => `#${prioToColor(prio.value).toString(16).padSta
       @loaded="onViewerLoaded"
       @load-error="onViewerError"
     >
+      <!-- 与 hmi-studio v1 同构：宿主容器保持在流内、尺寸 100%×100%（高度由 flex 决定）。
+           vendor LabelManager 会给它写内联 position:relative——流内元素不受影响；
+           若改成 position:absolute;inset:0，内联样式会顶掉它，容器随画布长高（2026-12-03 回归）。 -->
       <div ref="host" class="run3d-canvas" />
       <div v-if="loadError" class="run3d-error">场景加载失败：{{ loadError }}</div>
       <!-- 设备详情面板（点设备出同页详情，不跳页；跳 2D 由面板按钮触发） -->
@@ -402,7 +405,8 @@ const prioColor = computed(() => `#${prioToColor(prio.value).toString(16).padSta
 .run3d-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--el-text-color-primary); }
 .run3d-badges { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
 .run3d-stage { flex: 1; min-height: 0; position: relative; }
-.run3d-canvas { position: absolute; inset: 0; }
+/* 引擎容器（= v1 的 .run3d-stage）：流内、占满 stage；高度来自 flex 而非内容 */
+.run3d-canvas { position: relative; width: 100%; height: 100%; overflow: hidden; }
 .run3d-error {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   color: var(--el-color-danger); font-size: 14px;
