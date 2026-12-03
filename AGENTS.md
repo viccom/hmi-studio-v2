@@ -52,6 +52,7 @@
 | `src/router.ts` | 删 `/dev/*`；3D 路由直接注册 `/screens3d`、`/view3d/:id`、`/edit3d/:id` |
 | `src/views/ScreenListView.vue` | 删 `optionalNav` |
 | `src/views/EditView.vue` | MtEdit 加 `data-hmi-theme="host"`（停用内核内置 EP 深色覆盖）；`@on-selection-change` → `setAgentPageSelection`（AI 上下文知道选中的图元，hmi-core v0.14.0 出口） |
+| `public/models/` + `src/modules3d/asset-urls.ts` | 3D GLTF 资产入库（2026-12-03，来源 = 当年调研资产服务器的上传件，**许可未记录**——私有仓内部使用，对外发布前需确认）：`asset-urls.ts` 在两个文档入口（`store.get` / `store-adapter.load`）把 v1 制作期的遗留绝对 URL（meteor3d-server :3002，已退役）重写到同源 `BASE_URL + models/<文件名>`，白名单 origin 之外的 URL 一律不动；编辑器再保存会落重映射后的同源 URL——数据自愈 |
 | `src/styles/theme-bridge.css` | 增补 `--hmi-*` → 控制台色板映射（**必须位于文件末尾**，保证覆盖优先级） |
 | `vite.config.ts` | 端口 5274；proxy：`/api/agent` 与 `/api/gw` → 18080、其余 `/api` → 20000（**具体前缀必须声明在通配 `/api` 之前**）；`optimizeDeps.exclude: ['@iotgit/hmi-core']` |
 
@@ -68,9 +69,9 @@
 ```bash
 npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 869（53 文件，含生成器快照、3D 适配器与 AI store 单测）
+npm test                            # 873（54 文件，含生成器快照、3D 适配器、AI store 与资产 URL 重映射单测）
 npm run build
-npm run e2e                         # 70 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D + 3D 布局契约；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
+npm run e2e                         # 72 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D + 3D 布局契约 + 资产 origin；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
                                     #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
                                     #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 git -C ../hmi-studio status --porcelain   # 必须为空

@@ -16,6 +16,7 @@ import type {
   SceneVersionMeta,
 } from '@iotgit/hmi-core/3d'
 import { sceneStore } from '../store'
+import { remapLegacyAssetUrls } from '../asset-urls'
 
 export class RsIotSceneAdapter implements SceneStoreAdapter {
   constructor(private client: ReturnType<typeof sceneStore> = sceneStore()) {}
@@ -23,7 +24,7 @@ export class RsIotSceneAdapter implements SceneStoreAdapter {
   async load(id: string): Promise<SceneLoadResult | null> {
     try {
       const r = await this.client.get(id)
-      return { doc: r.doc, version: r.version }
+      return { doc: remapLegacyAssetUrls(r.doc), version: r.version }
     } catch (e) {
       // 契约（SceneStoreAdapter.load）：不存在返回 null（404），其它错误照常抛
       if ((e as { status?: number }).status === 404) return null

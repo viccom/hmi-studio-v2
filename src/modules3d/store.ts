@@ -14,6 +14,7 @@
 import { api } from '../lib/api'
 import type { ScreenVersionDoc, ScreenVersionMeta } from '../lib/screens'
 import type { SceneDoc } from '@iotgit/hmi-core/3d'
+import { remapLegacyAssetUrls } from './asset-urls'
 
 /** 与 lib/screens 的 ApiClient 同一物（api() 的返回类型） */
 type HttpClient = ReturnType<typeof api>
@@ -34,7 +35,7 @@ export function sceneStore(client: HttpClient = api()) {
     /** 收窄取回：非 3D 文档直接抛错（调用方已按类型分流时用） */
     get: async (id: string): Promise<{ id: string; doc: SceneDoc; version: number }> => {
       const r = await client.get(`${BASE}/${id}`) as { id: string; doc: unknown; version: number }
-      const doc = r.doc as SceneDoc
+      const doc = remapLegacyAssetUrls(r.doc as SceneDoc)
       if (doc?.$schema !== 'agent-hmi.scene3d/1') throw new Error(`getScene: ${id} 不是 3D 场景文档`)
       return { id: r.id, doc, version: r.version }
     },
