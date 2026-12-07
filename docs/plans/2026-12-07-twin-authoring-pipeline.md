@@ -634,3 +634,16 @@ K3 没有归位。已重排（§4）。
 | E4 编辑器投影报告 | v2 `16a2a96` | `src/twin/report.ts` + 3 条单测（统计/建议/hidden 不计阻塞）；e2e：零缺漏文案 + 角标；未接端点 + 未知图元 → 角标 2、两条建议（"端点小圆点"/"没有孪生语义"） | 运行页浮层报告未改文案（用内核原有文案） |
 | T2 指引按实际 UI 复核 | v2 `16a2a96` | 指引改为「六步」，新增 3D 属性页签表格、演示数据说明、清空覆写 | — |
 | 阶段 2 全量门禁 | — | v2 `npm run typecheck` exit=0；`npm test` **62 文件 / 958 passed**；`npm run build --script-shell=bash` exit=0；e2e:sim 新增 7 项（authoring 5 + twin-editor 4，共 21 项）全绿；内核 Node 22 **84 文件 / 829 passed**、`npm run gate` **79 项全绿** | `npm run e2e`（真后端）仍未执行：rs-iot 20000 未监听 |
+
+### 阶段 3（结构与覆盖）
+
+| # | 提交 | 验证证据 | 未覆盖点 |
+|---|---|---|---|
+| K6 投影提示通道 | 内核 `91dbeb3`（R53） | `TwinLayout.notes` + `TwinItem.modelSource`；`tests/twin-model-registry.test.ts` 4/4（builtin/registry/generic/failure 四路来源、`twin3d.model` 覆写参与判定）；viewer 报告面板单列"兜底 / 模型提示"（`tests/twin-viewer.test.ts` +1） | `modelSource: 'host'` 留给 scene 层的 `TwinSceneOptions.buildModel`，投影阶段不产生该值（文档已注明） |
+| K4 模型注册表 | 内核 `91dbeb3`（R53） | `registerTwinModel`/`getTwinModel`/`hasTwinModel`/`isBuiltinModelKey`；`buildModel` = 注册表 → 内置 11 键 → generic；5/5 用例（注册/注销/覆盖内置/未知键落灰盒/11 键表） | 同名覆盖策略=后装胜（与 registerConfig 一致），未写多包冲突检测 |
+| S5 兜底判定 | v2 `cb15681` | `classify.test.ts`：未知 tag（含 hp-*）→ `model:'generic'` 兜底、无 tag 媒体 → skip；28 份存量基线**逐字段不变**（未判定本来就是 0） | 兜底规则给 0.2/0.2/0.6 m 下限（退化盒子），与内核 box 预设略有出入 |
+| S2 语义跟图元走 | v2 `cb15681` | 18 个设备图元各带 `twin` 节（用例锁）；`classifyTwin` 改 `makeRegistryClassify`（覆盖表 → 注册项 → 兜底）；`createTwinClassify(lookup)` 合成索引用例证明"新图元只写 twin 节即可投影"；覆盖表与 twin 节语义一致性用例 | **18 个 ah-\* 都仍留在覆盖表**（预设表达不了 0 尺寸兜底/站杆），注册表通路目前由合成索引用例与 S3 的 pi-\*（覆盖表里由 `twinRuleOf` 展开）承担——逐条迁出覆盖表属于后续清理 |
+| S3 行业包语义 | v2 `cb15681` | 30 个 pi-*：24 设备语义 + 6 显式 skip（4 位号气泡 + 2 条 2D 线型）；hp-* 112 个全部落 S5 兜底；`classify.test.ts` 3/3（全部非 null / 24+6 分类 / hp 全 generic） | 覆盖表写在 v2（方案 §7-F 定案），未进 `packs/industry` |
+| K4 v2 接线（compressor） | v2 `cb15681` | `src/twin/custom-models.ts` 用 `./twin` 的 `mesh`/`MAT` 搭形状并 `registerTwinModel('compressor')`；`pi-compressor` 语义指向该键；单测 3/3 + e2e：运行页 3 台设备、质量角标只对 hp-* 兜底计数 1 | 形状是示意螺杆机（机体+分离罐+联轴器罩），不是工程级模型 |
+| E6 运行页质量角标 | v2 `cb15681` | 状态栏「3D 质量」popover：有阻塞项着色 + 数字；e2e：兜底画面角标=1 且点开见"兜底灰盒"；模板画面无数字不着色 | 只在运行页；3D 编辑器页（Scene3D）不涉及 |
+| 阶段 3 全量门禁 | — | 内核 Node 22 **85 文件 / 839 passed**、typecheck exit=0、`npm run gate` **79 项全绿**；v2 typecheck exit=0、`npm test` **63 文件 / 970 passed**、build exit=0、e2e:sim **23/23** | `npm run e2e`（真后端）仍未执行：rs-iot 20000 未监听 |
