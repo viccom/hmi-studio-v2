@@ -2,7 +2,9 @@
 // W8 绑定面板（deviceBind 官方插槽）：MtEdit 绑定 tab 内插槽替换默认面板——
 // bundle 实证：item = store.done_json[n] 的响应式对象（IDoneJson），插槽内容直接变异
 // item（item.binds = [...]）即驱动 UI 与保存链路（onSaveClick 全量 PUT 读同一 store）。
-// 已知代价（评估已交代，见面板底部注释）：不提供 bind_mapping 映射规则；绑定变更不进 maotu 撤销历史。
+// 已知代价（评估已交代，见面板底部注释）：不提供 bind_mapping 映射规则。
+// 撤销历史：每次改绑定/触发器后调 `commit`（宿主传 MtEdit.commitHistory）——不提交的话，
+// 下一次任何编辑的撤销会按"影子快照 vs 当前文档"求差，**连带抹掉绑定**（R53 前后浏览器实测，阶段 0.5②）。
 // bind/trigger 形状唯一真相 = e2e/fixtures.ts 实证种子 + maotu IDoneJsonBindList（store/types.d.ts）。
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -10,8 +12,14 @@ import type { CompareOperator, IDoneJson, IDoneJsonBindList } from '@iotgit/hmi-
 import { fetchDeviceTreeRich, type RichDeviceNode, type RichTagNode } from '../lib/device-tree'
 import { uid } from '../lib/uid'
 import { normalizeTriggerValue } from '../lib/trigger-value'
+import { bindOptionsFor, guessBindPath, isColorWrite, type BindPropOption } from './bind-options'
 
-const props = defineProps<{ item: IDoneJson }>()
+const props = defineProps<{ item: IDoneJson; commit?: () => void }>()
+
+/** 面板改动落定后记入撤销栈（宿主传 MtEdit 的 commitHistory；缺失时静默降级） */
+function afterChange(): void {
+  props.commit?.()
+}
 
 // P3a「存为符号」：仅组合项（group）出现入口；载荷构造与 REST 落库在 EditView
 // （components 层不得依赖 symbols 层——check-layers ALLOWED.components 无 symbols）。
@@ -43,24 +51,13 @@ function onNodeClick(data: RichDeviceNode | RichTagNode) {
 }
 
 // —— 属性选择（运行时 props 是描述符表：{title,type,val}，见规范 §2.2/F12）——
-interface PropOption { key: string; path: string; title: string }
-const propOptions = computed<PropOption[]>(() => {
-  const p = props.item.props as Record<string, unknown> | undefined
-  return Object.keys(p ?? {}).map((k) => {
-    const d = p?.[k]
-    const title = d && typeof d === 'object' && typeof (d as { title?: unknown }).title === 'string'
-      ? (d as { title: string }).title
-      : k
-    return { key: k, path: `props.${k}.val`, title }
-  })
-})
+// E1：下拉 = 图元已有属性 ∪ 孪生角色路径（运行位/液位/读数）；图元没有该属性也列出（仅 3D）。
+const propOptions = computed<BindPropOption[]>(() => bindOptionsFor(props.item))
 
-// 默认智能猜：有 fill 选 fill、有 text 选 text、否则首个
+// 默认选中：设备图元选运行位载体（不再猜 fill——fill 被布尔/数值点位直写会让 2D 主体变黑）；
+// 非设备图元保持旧行为 fill → text → 首个。
 function guessAttr(): string {
-  const keys = propOptions.value.map((o) => o.key)
-  if (keys.includes('fill')) return 'props.fill.val'
-  if (keys.includes('text')) return 'props.text.val'
-  return propOptions.value[0]?.path ?? ''
+  return guessBindPath(props.item)
 }
 const attrPath = ref(guessAttr())
 watch(() => props.item.id, () => { // 切换选中图元 → 重置选择
@@ -68,6 +65,12 @@ watch(() => props.item.id, () => { // 切换选中图元 → 重置选择
   expanded.value = null
   attrPath.value = guessAttr()
 })
+
+/** 当前选中项（面板据此显示"仅 3D"与"颜色属性"提示） */
+const currentOption = computed<BindPropOption | undefined>(
+  () => propOptions.value.find((o) => o.path === attrPath.value),
+)
+const colorWarn = computed<boolean>(() => !!attrPath.value && isColorWrite(props.item, attrPath.value))
 
 const binds = computed<IDoneJsonBindList[]>(() => props.item.binds ?? [])
 
@@ -93,10 +96,11 @@ function addBind() {
     triggers: [],
   }
   // W8-A 落锤取舍：插槽 item = maotu store 的 done_json[n] 响应式对象，直改 binds
-  // 即驱动 onSaveClick 全量 PUT（无 bind_mapping、不进 undo——面板底部已注明）。eslint
-  // 按惯例禁改 props，此处为官方插槽协议的唯一写入通道，属有意豁免。
+  // 即驱动 onSaveClick 全量 PUT。eslint 按惯例禁改 props，此处为官方插槽协议的唯一写入通道，
+  // 属有意豁免。直改之后必须 commit（撤销栈按影子快照求差，不提交就会被下一次撤销抹掉）。
   // eslint-disable-next-line vue/no-mutating-props
   props.item.binds = [...binds.value, nb] // 整组重赋值触发响应式（直改 store 对象）
+  afterChange()
   selectedPoint.value = null
 }
 function removeBind(i: number) {
@@ -104,6 +108,7 @@ function removeBind(i: number) {
   arr.splice(i, 1)
   // eslint-disable-next-line vue/no-mutating-props -- 同上：官方插槽直写通道
   props.item.binds = arr
+  afterChange()
 }
 
 // —— 触发器（每绑定可展开；形状照抄 demo-screen trig()：rule+changeAttr+change_attr）——
@@ -138,16 +143,19 @@ function addTrigger(b: IDoneJsonBindList) {
   b.triggers = [...(b.triggers ?? []), t]
   draft.value = ''
   draft.target_value = ''
+  afterChange()
 }
 function removeTrigger(b: IDoneJsonBindList, i: number) {
   const arr = [...(b.triggers ?? [])]
   arr.splice(i, 1)
   b.triggers = arr
+  afterChange()
 }
 /** 高级模式切换：action 在 changeAttr/customCode 间切换；customCode 态直编 custom_code */
 function toggleCustom(t: IDoneJsonBindList['triggers'][number]) {
   t.action = t.action === 'customCode' ? 'changeAttr' : 'customCode'
   if (t.action === 'changeAttr') t.custom_code = ''
+  afterChange()
 }
 function trigDesc(t: IDoneJsonBindList['triggers'][number]): string {
   const ca = t.change_attr[0]
@@ -203,13 +211,25 @@ function trigDesc(t: IDoneJsonBindList['triggers'][number]): string {
       <div class="bp-prop-row">
         <el-select v-model="attrPath" size="small" class="bp-prop" placeholder="选择图元属性">
           <el-option v-for="o in propOptions" :key="o.path" :label="o.title" :value="o.path">
-            <span class="bp-opt-title">{{ o.title }}</span>
+            <span class="bp-opt-title">
+              <span v-if="o.role" class="bp-role-badge" data-testid="bp-role-badge">{{ o.roleTitle }}</span>
+              {{ o.title }}
+            </span>
             <span class="bp-opt-path">{{ o.path }}</span>
           </el-option>
         </el-select>
         <el-button type="primary" size="small" :disabled="!selectedPoint || !attrPath" @click="addBind">
           添加绑定
         </el-button>
+      </div>
+      <!-- E1：角色项的语义提示（"仅 3D"不是缺陷，是约定——图元没有该属性，2D 忽略未知 props） -->
+      <div v-if="currentOption?.role" class="bp-hint bp-hint-role" data-testid="bp-role-hint">
+        <span class="bp-role-badge">{{ currentOption.roleTitle }}</span>
+        {{ currentOption.only3d ? '图元没有这个属性：只喂 3D，不影响 2D 渲染' : '这是该图元的 3D 角色属性；2D 里也由它驱动时才改它' }}
+      </div>
+      <!-- E1：颜色属性的直写提醒（不加成对触发器时 2D 主体会变色/变黑） -->
+      <div v-if="colorWarn" class="bp-hint bp-hint-color" data-testid="bp-color-hint">
+        颜色属性会被点位原值直写：布尔/数值点位请再配"成对触发器"（&gt; 开色 / &lt;= 关色），否则 2D 主体会变成无效色。
       </div>
       <label class="bp-tpl" title="bind_id 写为 @dev.<tag>；运行页按激活设备重写（传统 HMI 画面模板+标签前缀）。所选设备仅用于浏览标签清单">
         <input v-model="templateMode" type="checkbox" />
@@ -264,6 +284,7 @@ function trigDesc(t: IDoneJsonBindList['triggers'][number]): string {
             <el-input
               v-if="t.action === 'customCode'" v-model="t.custom_code"
               type="textarea" :rows="3" size="small" class="bp-code" placeholder="custom_code JS"
+              @change="afterChange"
             />
           </div>
         </div>
@@ -271,7 +292,7 @@ function trigDesc(t: IDoneJsonBindList['triggers'][number]): string {
       <div v-if="!binds.length" class="bp-empty">暂无绑定：选点位 → 选属性 → 添加绑定</div>
     </section>
 
-    <div class="bp-note">注：不提供 bind_mapping 映射规则；绑定变更不进 maotu 撤销历史。</div>
+    <div class="bp-note">注：不提供 bind_mapping 映射规则。绑定与触发器改动会记入撤销历史（可 Ctrl+Z 逐步回退）。</div>
     <!-- P3a 存为符号（组合项专属）：把整组图元存成「我的符号」模板（拖入即展开） -->
     <el-button
       v-if="item.type === 'group'"
@@ -331,6 +352,14 @@ function trigDesc(t: IDoneJsonBindList['triggers'][number]): string {
 .bp-prop { flex: 1; min-width: 0; }
 .bp-prop-row .el-button { flex-shrink: 0; }
 .bp-opt-title { float: left; }
+.bp-role-badge {
+  display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 8px;
+  background: var(--el-color-primary-light-8); color: var(--el-color-primary);
+  font-size: 10px; line-height: 15px;
+}
+.bp-hint { font-size: 11px; line-height: 1.5; margin-top: 6px; padding: 4px 6px; border-radius: 4px; }
+.bp-hint-role { background: var(--el-color-primary-light-9); color: var(--el-text-color-regular); }
+.bp-hint-color { background: var(--el-color-warning-light-9); color: var(--el-color-warning); }
 .bp-opt-path { float: right; color: var(--el-text-color-secondary); font-size: 11px; font-family: monospace; }
 .bp-bind { border: 1px solid var(--el-border-color-lighter); border-radius: 4px; padding: 4px 6px; margin-bottom: 6px; }
 .bp-bind-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; }

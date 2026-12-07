@@ -356,7 +356,8 @@ async function onRollbackDone(): Promise<void> {
       @on-selection-change="onEditorSelectionChange"
     >
       <template #deviceBind="{ item }">
-        <BindPanel :item="item" @save-symbol="onSaveSymbol" />
+        <!-- commit：绑定/触发器改完记入撤销栈（E1 ④）——不传的话撤销会连带抹掉绑定（阶段 0.5② 实测） -->
+        <BindPanel :item="item" :commit="() => editRef?.commitHistory()" @save-symbol="onSaveSymbol" />
       </template>
     </MtEdit>
     <el-dialog v-model="dlgVisible" title="新建画面" width="420px">

@@ -107,6 +107,38 @@ const TWIN_RULES: Record<string, TwinSymbolRule> = {
   'ah-power-gauge': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
 }
 
+/** 角色 → 徽标文案（E1）：面板把这三个路径作为"3D 角色项"列出，图元没有该属性也列（仅 3D） */
+const ROLE_TITLES: Record<string, string> = { run: '3D 运行位', level: '3D 液位', value: '3D 读数' }
+
+/** 角色路径的展示顺序：运行位在前——默认选中项就是它 */
+const ROLE_ORDER: ReadonlyArray<'run' | 'level' | 'value'> = ['run', 'level', 'value']
+
+export interface TwinRolePath {
+  role: 'run' | 'level' | 'value'
+  /** bind_attr 路径（props.xxx.val） */
+  path: string
+  /** 面板徽标文案（3D 运行位 / 3D 液位 / 3D 读数） */
+  title: string
+}
+
+/**
+ * 一个图元的角色路径（E1 的唯一数据源，不在面板里另建映射）。
+ * §7-H 的顾虑（"临时真源"）不成立：这就是语义表本身；S2 把语义挪到图元定义旁边之后，
+ * 只需要把这个函数的实现换成语义注册表查询，面板不动。
+ *
+ * 只看 run/level/value——fault 不走 bind（由运行页把 `<devid>.__prio` 合成点位交给 faultOf）。
+ */
+export function twinRolesOf(tag: string | null | undefined): TwinRolePath[] {
+  const rule = tag ? TWIN_RULES[tag] : undefined
+  const roles = rule?.roles ?? {}
+  const out: TwinRolePath[] = []
+  for (const role of ROLE_ORDER) {
+    const path = roles[role]
+    if (path) out.push({ role, path, title: ROLE_TITLES[role] })
+  }
+  return out
+}
+
 /** 明知只在 2D 的展示 / 操作件：skip = 不投影也不进未投影清单 */
 const DISPLAY_ONLY = new Set([
   // 内置与导航
