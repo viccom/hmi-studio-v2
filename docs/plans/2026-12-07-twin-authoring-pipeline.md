@@ -611,3 +611,14 @@ K3 没有归位。已重排（§4）。
 | 0.3 v2 基线提交 | `4f5a559`（分支 `feat/twin-authoring-pipeline`，47 个文件） | 现有 17 个改动 + 19 个未跟踪项原样入库（含方案、原型、仿真后端、浮层图元、`twin-demo`）；只有 `demo-screen.test.ts.snap` 一并提交——它的 diff 是**真内容**（陈列室 +浮层图元、高度 4620→5130），不是跑单测的行尾噪声 | `.snap` 行尾噪声：今后每次跑 v2 单测后按记忆的处置只 `git add` 自己改的文件 |
 | 0.4 存量画面投影基线 | `6e75e0f` | 新增 `src/twin/baseline.test.ts` + 快照：**28 份**构建产物，逐台设备 `id/model/fields` + 管线数 + 平台数 + 未投影清单；断言 28 份 / 未判定 0 / 未投影只有 2 条 `hidden`（与 §1 基线一致） | 基线只锁投影结果，不锁 3D 渲染像素（既有 e2e 负责观感） |
 | 0.5 三条手势浏览器实测 | 探针脚本（仓外 `pwtool/probe-*.mjs`，未入库） | ① **通过**：点中 `sys-line` 描边选中（2 个端点手柄）→ 拖起点手柄 → 出现 4 个 `.adsorb-point`（tc/bc/lc/rc，距泵-a 边中点 2px）→ 悬停 `tc` → 存档 `bind_anchors.start = {type:'tc', id:'probe-pump-a'}`（PUT 200）。② **缺陷复现**：添加绑定（角标「点位 1」）→ 拖动泵 40px → 工具栏撤销 → 角标消失、面板绑定 0 条、存档 `binds = []`。③ **缺陷复现**：Ctrl+A / Ctrl+C / Ctrl+V 后存档 6 个图元，粘贴出的连线 `bind_anchors = {start:null,end:null}`，原连线锚点保留 | ① 的坐标换算：连线 svg 的 `left = -(binfo.left+offset)` 与路径 `d` 里的 `+binfo.left+offset` 相抵，实际屏幕坐标 = 画布原点 + `binfo.left + 点`（探针踩了两次）；②按 E1 ④ 修（面板改动后 `commitHistory`） |
+
+### 阶段 1（零代码闭环）
+
+| # | 提交 | 验证证据 | 未覆盖点 |
+|---|---|---|---|
+| K2 内核 `setItemTitle` | 内核 `4fb3562`（R51） | 先写 4 条用例跑红，实现后 4/4；`npm run build` exit=0；`npm run gate` exit=0（**79 项全绿**）；LF 工作区无 `w/crlf` | 未 push、未打新 tag（K 项全部做完后统一打） |
+| S4 `ah-pipe` 改名 | v2 `994686c` | `pipe.title` = "管线（仅 2D，带流向箭头）"；3 份快照差异**只有 title 行**（29 处）；`left-titles.test.ts` 4/4（含"漏改竖向那条即失败"） | 已保存画面里的旧标题不变（按方案预期） |
+| E1 绑定面板角色项 | v2 `bb3141e` | 纯逻辑 11/11（角色项/合并/仅 3D/默认运行位/颜色识别）；typecheck exit=0；**e2e:sim 新增 5 项全绿**：绑定运行位→拖动→撤销→角标仍在→存档 `binds=[animation]`（阶段 0.5② 缺陷已修）、颜色直写提醒、三个管线叫法（悬停提示实测） | 面板未在绑定列表里再加角色徽标（下拉与提示已足够，方案未要求） |
+| T1 孪生模板 | v2 `0030eea` | `twin-template.test.ts` 4/4：4 设备/3 管线/1 区域、端点全部可解析、投影 4 设备/3 管线/1 平台/0 未投影、字段预绑；`screen-create.test.ts` 5/5（模板 PUT 的是模板不是空白）；e2e：新建对话框选模板→落库 3 条管线→画布可见；运行页 3D「4 台设备 / 3 条管线 / 没有未投影」 | 模板只含 1 张标题卡 + 2 张 KPI + 图例（不是完整 KPI 排），够"会动"即可 |
+| T2 组态指引 | v2 `0030eea` | `docs/twin-authoring-guide.md`：三步 + 常见问题 + 6 条陷阱清单（复制粘贴丢锚点/成组清锚点/组合内绑定不生效/子画面不投影/颜色直写/布尔别用 `= 1`） | "3D 属性"一节等 E2 落地后按实际 UI 复核（阶段 2 更新） |
+| 阶段 1 全量门禁 | — | v2 `npm run typecheck` exit=0；`npm test` **61 文件 / 949 passed**；`npm run build --script-shell=bash` exit=0；`npm run e2e:sim` **17/17** | `npm run e2e`（真后端）**未执行**：rs-iot 20000 未监听（`curl` 000）；CHROME_PATH 有系统 Chrome，失败原因是后端不可达 |
