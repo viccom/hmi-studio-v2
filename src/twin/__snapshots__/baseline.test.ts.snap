@@ -1,0 +1,473 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份画面，每台的 id/model/角色字段与管线数、平台数、未投影清单逐字段一致 1`] = `
+{
+  "bi-station": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "catalog": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "ah-pump-cat-1",
+        "model": "pump",
+      },
+      {
+        "fields": {},
+        "id": "ah-gate-valve-cat-1",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "ah-butterfly-valve-cat-1",
+        "model": "valve:control",
+      },
+      {
+        "fields": {},
+        "id": "ah-check-valve-cat-1",
+        "model": "valve:check",
+      },
+      {
+        "fields": {},
+        "id": "ah-ball-valve-cat-1",
+        "model": "valve:control",
+      },
+      {
+        "fields": {},
+        "id": "ah-safety-valve-cat-1",
+        "model": "valve:control",
+      },
+      {
+        "fields": {},
+        "id": "ah-solenoid-valve-cat-1",
+        "model": "valve:control",
+      },
+      {
+        "fields": {
+          "level": "rsiot.cpu_percent",
+        },
+        "id": "ah-tank-cat-1",
+        "model": "tank",
+      },
+      {
+        "fields": {},
+        "id": "ah-level-gauge-cat-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-flow-meter-cat-1",
+        "model": "flow-meter",
+      },
+      {
+        "fields": {},
+        "id": "ah-fan-cat-1",
+        "model": "fan",
+      },
+      {
+        "fields": {},
+        "id": "ah-agitator-cat-1",
+        "model": "agitator",
+      },
+      {
+        "fields": {},
+        "id": "ah-motor-cat-1",
+        "model": "motor",
+      },
+      {
+        "fields": {},
+        "id": "ah-gauge-pressure-cat-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-thermometer-cat-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-power-gauge-cat-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-water-meter-cat-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-gas-meter-cat-1",
+        "model": "instrument",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "demo-a": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {
+          "level": "rsiot.cpu_percent",
+        },
+        "id": "ah-tank-wdm3a-1",
+        "model": "tank",
+      },
+      {
+        "fields": {
+          "level": "rsiot.cpu_percent",
+        },
+        "id": "ah-level-gauge-wdm3a-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-pump-wdm3a-1",
+        "model": "pump",
+      },
+      {
+        "fields": {},
+        "id": "ah-pump-wdm3a-2",
+        "model": "pump",
+      },
+      {
+        "fields": {},
+        "id": "ah-gate-valve-wdm3a-1",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "ah-butterfly-valve-wdm3a-1",
+        "model": "valve:control",
+      },
+      {
+        "fields": {},
+        "id": "ah-flow-meter-wdm3a-1",
+        "model": "flow-meter",
+      },
+      {
+        "fields": {},
+        "id": "ah-motor-wdm3a-1",
+        "model": "motor",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "demo-b": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-em1": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-em2": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-em3": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-env1": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-gm1": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-gm2": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-pt1": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-wm1": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-wm2": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "faceplate-iot-faceplate-wm3": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "home-faceplate": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "home-gas": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "ah-gas-meter-hmg-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-gas-meter-hmg-2",
+        "model": "instrument",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "home-power": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "ah-power-gauge-hmp-1",
+        "model": "instrument",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "home-tabs-gas": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "ah-gas-meter-hgt1",
+        "model": "instrument",
+      },
+    ],
+    "links": 0,
+    "skipped": [
+      "ah-gas-meter-hgt2:hidden",
+    ],
+  },
+  "home-tabs-power": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "home-tabs-water": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "ah-water-meter-hwt1",
+        "model": "instrument",
+      },
+    ],
+    "links": 0,
+    "skipped": [
+      "ah-water-meter-hwt2:hidden",
+    ],
+  },
+  "home-water": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "ah-water-meter-hmw-1",
+        "model": "instrument",
+      },
+      {
+        "fields": {},
+        "id": "ah-water-meter-hmw-2",
+        "model": "instrument",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "iot-bi": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "iot-env": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "iot-gas": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "sv-reg",
+        "model": "valve:control",
+      },
+      {
+        "fields": {},
+        "id": "valve-1",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "meter-1",
+        "model": "flow-meter",
+      },
+      {
+        "fields": {},
+        "id": "valve-2",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "meter-2",
+        "model": "flow-meter",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "iot-l1": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "iot-power": {
+    "areas": 0,
+    "devices": [],
+    "links": 0,
+    "skipped": [],
+  },
+  "iot-water": {
+    "areas": 0,
+    "devices": [
+      {
+        "fields": {},
+        "id": "tank-water",
+        "model": "tank",
+      },
+      {
+        "fields": {},
+        "id": "pump-water",
+        "model": "pump",
+      },
+      {
+        "fields": {},
+        "id": "valve-1",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "meter-1",
+        "model": "flow-meter",
+      },
+      {
+        "fields": {},
+        "id": "valve-2",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "meter-2",
+        "model": "flow-meter",
+      },
+      {
+        "fields": {},
+        "id": "valve-3",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {},
+        "id": "meter-3",
+        "model": "flow-meter",
+      },
+    ],
+    "links": 0,
+    "skipped": [],
+  },
+  "twin-demo": {
+    "areas": 1,
+    "devices": [
+      {
+        "fields": {
+          "level": "dev_pt1.level",
+        },
+        "id": "dev_pt1",
+        "model": "tank",
+      },
+      {
+        "fields": {
+          "run": "dev_em1.load_status",
+        },
+        "id": "dev_em1",
+        "model": "pump",
+      },
+      {
+        "fields": {
+          "run": "dev_em2.load_status",
+        },
+        "id": "dev_em2",
+        "model": "pump",
+      },
+      {
+        "fields": {
+          "run": "dev_pt1.valve_open",
+        },
+        "id": "gate-101",
+        "model": "valve:gate",
+      },
+      {
+        "fields": {
+          "run": "dev_wm1.valve_status",
+        },
+        "id": "bfv-102",
+        "model": "valve:control",
+      },
+      {
+        "fields": {
+          "run": "dev_wm1.flow_rate",
+        },
+        "id": "flow-101",
+        "model": "flow-meter",
+      },
+      {
+        "fields": {
+          "run": "dev_wm2.flow_rate",
+        },
+        "id": "flow-102",
+        "model": "flow-meter",
+      },
+    ],
+    "links": 6,
+    "skipped": [],
+  },
+}
+`;
