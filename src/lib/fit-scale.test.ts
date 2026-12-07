@@ -67,3 +67,56 @@ describe('computeContentFit（按内容填满视口并居中）', () => {
     expect(computeContentFit({ x: 0, y: 0, w: 0, h: 0 }, 630, 700)).toEqual({ scale: 1, tx: 0, ty: 0 })
   })
 })
+
+// 运行页 2D 适配：MtPreview 会给画布施加 `transform: scale(canvasCfg.scale)`（`mt-preview/index.vue`
+// 的 .canvasArea），所以渲染坐标 = binfo × canvasScale。宿主适配若按 binfo 原值取景，画布缩放 ≠ 1 时
+// 会再乘一次、把内容推出视口（2026-12-08 用户实测：canvasCfg.scale=1.8 的运行页 2D 全空）。
+describe('contentBoxOf 必须按渲染坐标（binfo × canvasCfg.scale）取景', () => {
+  const item = (id: string, left: number, top: number, width: number, height: number) =>
+    ({ id, hide: false, binfo: { left, top, width, height } })
+
+  it('canvasCfg.scale=1.8 → 包围盒按 1.8 倍放大（与画布实际渲染一致）', () => {
+    const box = contentBoxOf({
+      canvasCfg: { width: 800, height: 600, scale: 1.8 },
+      json: [item('a', 270, 260, 50, 50), item('b', 430, 260, 50, 50)],
+    })
+    expect(box.x).toBeCloseTo(270 * 1.8)
+    expect(box.y).toBeCloseTo(260 * 1.8)
+    expect(box.w).toBeCloseTo((430 + 50 - 270) * 1.8)
+    expect(box.h).toBeCloseTo(50 * 1.8)
+  })
+
+  it('缺省 / 非法 scale 按 1 处理（旧文档行为不变）', () => {
+    const json = [item('a', 100, 100, 50, 50)]
+    expect(contentBoxOf({ canvasCfg: { width: 800, height: 600 }, json })).toEqual({ x: 100, y: 100, w: 50, h: 50 })
+    expect(contentBoxOf({ canvasCfg: { width: 800, height: 600, scale: 0 }, json })).toEqual({ x: 100, y: 100, w: 50, h: 50 })
+    expect(contentBoxOf({ canvasCfg: { width: 800, height: 600, scale: -2 }, json })).toEqual({ x: 100, y: 100, w: 50, h: 50 })
+  })
+
+  it('空画面回退整张画布时同样按 scale 放大', () => {
+    expect(contentBoxOf({ canvasCfg: { width: 800, height: 600, scale: 1.8 }, json: [] }))
+      .toEqual({ x: 0, y: 0, w: 800 * 1.8, h: 600 * 1.8 })
+  })
+
+  it('按 1.8 倍包围盒适配 → 内容落在视口内且居中（不是推出视口）', () => {
+    const box = contentBoxOf({
+      canvasCfg: { width: 800, height: 600, scale: 1.8 },
+      json: [item('a', 270, 260, 50, 50), item('b', 430, 260, 50, 50)],
+    })
+    const vw = 1000
+    const vh = 1067
+    const { scale, tx, ty } = computeContentFit(box, vw, vh)
+    // 渲染后的内容范围 = (box × scale) + translate，必须整体落在视口里
+    const left = box.x * scale + tx
+    const top = box.y * scale + ty
+    const right = (box.x + box.w) * scale + tx
+    const bottom = (box.y + box.h) * scale + ty
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(right).toBeLessThanOrEqual(vw)
+    expect(bottom).toBeLessThanOrEqual(vh)
+    // 居中
+    expect((left + right) / 2).toBeCloseTo(vw / 2, 0)
+    expect((top + bottom) / 2).toBeCloseTo(vh / 2, 0)
+  })
+})

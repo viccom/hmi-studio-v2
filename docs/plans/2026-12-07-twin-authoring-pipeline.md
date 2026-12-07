@@ -789,3 +789,28 @@ e2e 用的是用例自己起的 5295，跑通不代表用户手上的 5274 也�
 | 控制台 / 网络失败 | 仅 `500 /api/agent/status`（AI 网关 18080 未运行，与本次改动无关） |
 
 **注**：仿真后端是内存态，改了 `screen-assets` 的种子要重启 dev:sim 才生效——本次第一次冒烟看到旧标题就是这个原因，重启后一致。
+
+### 10.9 用户实测缺陷：运行页并排模式下"看不到 2D"（2026-12-08，已修）
+
+**报告**：用户在 `twin-test1`（画布 800×600、**编辑器里把缩放调到了 1.8**、2 台 `pi-valve-ball` + 1 条连线）上打开
+`/view/twin-test1?mode=both`，看不到 2D。
+
+**复现与根因**（浏览器实测 + 读码，不是推断）：
+
+- `mode=both` 确实生效（按钮 `on`）、`.fit-viewport` 存在且 1000×1067，但宿主适配算出的 `scale = 4.6095`、
+  stage 平移 −1228/−780，第一个图元的实际矩形在 **y=1412**（视口 35–1102）——内容被推出视口。
+- `MtPreview` 对 `.canvasArea` 施加 `transform: scale(canvasCfg.scale)`（`mt-preview/index.vue` 的 scoped 样式），
+  所以屏幕坐标 = `binfo × canvasCfg.scale`；而 `contentBoxOf`（R50 的 `src/lib/fit-scale.ts`，**早于本次工作**）
+  按 `binfo` 原值取景 → 画布缩放 1.8 时又乘一次，总倍率 8.3。
+- 画布 scale=1 时两者恰好相等，所以模板 / 演示画面一直正常（既有 e2e 全用 scale=1，抓不到）。
+
+**修复**：`contentBoxOf` 改为返回**渲染坐标**（`binfo × canvasCfg.scale`，缺省 / 非法按 1），空画面回退的整张画布同样乘 scale。
+一处改动、`computeContentFit` 与 ViewView 都不用动。
+
+**验证**：
+- 单测 `src/lib/fit-scale.test.ts` +4（先跑红：`expected 270 to be close to 486`）：1.8 倍放大、缺省/0/负数按 1、空画面按 scale、按 1.8 倍盒适配后内容落在视口内且居中；
+- 新增 `e2e/sim/twin-2d-fit.spec.ts` **2/2**：scale=1.8 的同一张画面，并排与仅 2D 两种模式下两台泵的矩形都必须落在 `.fit-viewport` 内、不能缩成 0；
+- 用户原画面复测：`dataFit` 4.6095 → **2.5608**（= /1.8），图元矩形 230×230 @ (16, 453) 落在 1000×1067 视口内；
+- 全量：typecheck exit=0；`npm test` **63 文件 / 981 passed**；`npm run build` exit=0；`npm run e2e:sim` **30/30**。
+
+**同类风险（未改）**：3D 投影按设计像素（`binfo × 0.025 m/px`）计算，**不读** `canvasCfg.scale`——即画布缩放只影响 2D 的屏幕倍率，3D 布局始终按设计坐标。当前两者"比例一致、只是 2D 放大显示"，观感无冲突；若将来要求 3D 也随画布缩放，需要另行定义。

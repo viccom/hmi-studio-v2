@@ -15,11 +15,19 @@ export interface FitBox { x: number; y: number; w: number; h: number }
  * 与「整张画布 contain」的区别——并排半宽下 1280×800 画布只占 0.49 倍、上下各留大片
  * letterbox；按内容取景后只缩图元群，2D 与 3D 都几乎铺满各自 pane。
  *
+ * **必须返回"渲染坐标"**：MtPreview 会给画布施加 `transform: scale(canvasCfg.scale)`
+ * （`mt-preview/index.vue` 的 .canvasArea），所以屏幕上内容的位置 = binfo × canvasCfg.scale。
+ * 只按 binfo 原值取景的话，画布缩放 ≠ 1 时会再乘一次，把内容整体推出视口
+ * （2026-12-08 用户实测：canvasCfg.scale=1.8 的运行页 2D 全空）。
+ *
  * 不投影的图元（hide=true）跳过；group 的子图元 binfo 是相对百分比，顶层 binfo 已覆盖其区域，
- * 所以只扫顶层即可。空画面回退整张画布。
+ * 所以只扫顶层即可。空画面回退整张画布（同样按 scale 放大）。
  */
-export function contentBoxOf(doc: { canvasCfg?: { width?: number; height?: number }; json?: unknown[] }): FitBox {
-  const full = { x: 0, y: 0, w: Math.max(1, Number(doc?.canvasCfg?.width) || 800), h: Math.max(1, Number(doc?.canvasCfg?.height) || 600) }
+export function contentBoxOf(doc: { canvasCfg?: { width?: number; height?: number; scale?: number }; json?: unknown[] }): FitBox {
+  // 画布缩放：MtPreview 的 .canvasArea 用 `transform: scale(canvasCfg.scale)`；非法 / 缺省按 1（旧文档行为不变）
+  const rawScale = Number(doc?.canvasCfg?.scale)
+  const s = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : 1
+  const full = { x: 0, y: 0, w: Math.max(1, Number(doc?.canvasCfg?.width) || 800) * s, h: Math.max(1, Number(doc?.canvasCfg?.height) || 600) * s }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
   const walk = (items: unknown[]): void => {
     for (const raw of items) {
@@ -36,7 +44,8 @@ export function contentBoxOf(doc: { canvasCfg?: { width?: number; height?: numbe
   }
   walk(Array.isArray(doc?.json) ? doc.json : [])
   if (!Number.isFinite(x0) || x1 <= x0 || y1 <= y0) return full
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+  // binfo → 渲染坐标（见函数头：MtPreview 会再乘一次画布缩放）
+  return { x: x0 * s, y: y0 * s, w: (x1 - x0) * s, h: (y1 - y0) * s }
 }
 
 /** 按内容包围盒 contain：返回缩放比与让内容居中的平移量（像素，作用于宿主 stage wrapper） */
