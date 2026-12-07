@@ -10018,7 +10018,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-0",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10077,7 +10077,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10136,7 +10136,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-2",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10195,7 +10195,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-3",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10254,7 +10254,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-4",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10313,7 +10313,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-5",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10372,7 +10372,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-6",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -10524,7 +10524,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-branch-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -11116,7 +11116,7 @@ exports[`组态快照（防漂移基线） > iot-unit-gas 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-branch-2",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12023,7 +12023,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-0",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12082,7 +12082,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12141,7 +12141,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-2",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12200,7 +12200,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-3",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12259,7 +12259,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-4",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12318,7 +12318,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-5",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12377,7 +12377,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "bus-6",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -12504,7 +12504,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "feed-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -13090,7 +13090,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "feed-2",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -13676,7 +13676,7 @@ exports[`组态快照（防漂移基线） > iot-unit-power 1`] = `
       "resize": true,
       "rotate": true,
       "id": "feed-3",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -14925,7 +14925,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-tank-pump",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15078,7 +15078,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-pump-main",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15137,7 +15137,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15196,7 +15196,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-2",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15255,7 +15255,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-3",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15314,7 +15314,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-main-4",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15373,7 +15373,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-branch-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -15796,7 +15796,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-branch-2",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
@@ -16219,7 +16219,7 @@ exports[`组态快照（防漂移基线） > iot-unit-water 1`] = `
       "resize": true,
       "rotate": true,
       "id": "pipe-branch-3",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {

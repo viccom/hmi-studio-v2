@@ -325,7 +325,7 @@ exports[`工艺管线（工业功能件） > 结构快照（ILeftAsideConfigItem
   <path d="M144 3 L160 10 L144 17 Z"/>
 </svg>",
   "thumbnail": "data:image/svg+xml;utf8,%3Csvg%20data-ah-id%3D%22ah-pipe%22%20viewBox%3D%220%200%20160%2020%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3Crect%20x%3D%220%22%20y%3D%228%22%20width%3D%22160%22%20height%3D%224%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M48%203%20L64%2010%20L48%2017%20Z%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M144%203%20L160%2010%20L144%2017%20Z%22%2F%3E%0A%3C%2Fsvg%3E",
-  "title": "工艺管线",
+  "title": "管线（仅 2D，带流向箭头）",
   "type": "svg",
   "width": 160,
 }

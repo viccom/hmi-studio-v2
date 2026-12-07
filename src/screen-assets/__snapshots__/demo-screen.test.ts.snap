@@ -3204,7 +3204,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "resize": true,
       "rotate": true,
       "id": "ah-pipe-cat-1",
-      "title": "工艺管线",
+      "title": "管线（仅 2D，带流向箭头）",
       "type": "svg",
       "tag": "ah-pipe",
       "binfo": {
