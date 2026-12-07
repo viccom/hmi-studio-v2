@@ -1,40 +1,66 @@
 import { test, expect, request } from '@playwright/test'
-import { loginSim, simApi, sweepSimScreens, V2_SIM_PREFIX } from './helpers'
+import { loginSim, simApi, V2_SIM_PREFIX } from './helpers'
 
 /**
- * 阶段 2 的"所见即所得"回归（方案 E2 / E3 / E4）。
+ * 阶段 2 的"所见即所得"回归（方案 E2 / E3 / E4）+ 深度审查补正的回归。
  *
  * 数据流是内核 K1 的三件套：`onDocChange`（去抖后推文档）→ 宿主投影 → MtTwinViewer；
  * 写回走 `getItem` / `patchItem` + `commitHistory`（`twin3d` 落在编辑器文档里，不是宿主旁路表）。
- * K7 保证连续推文档不重建 WebGL 场景、相机不跳。
+ * K7 保证连续推文档不重建 WebGL 场景、相机不跳——本文件用"canvas 是同一个 DOM 节点"把它锁住
+ * （重建后 canvas 会被换掉；旧用例只数"有 1 个 canvas"，重建后也是 1 个，没有区分性）。
  */
+
+// 视口按用户实际窗口（约 2000×1135）。默认 1280×720 下开着 400px 孪生窗格后，内核编辑器自带的
+// 左右侧栏（200 + 260）会把画布主区压到 420px，画布右侧的图元被内核右侧栏盖住——拖动 / 点击会落在侧栏上。
+test.use({ viewport: { width: 2000, height: 1135 } })
 
 const SLUG = V2_SIM_PREFIX + 'editor-twin'
 
+interface SeedItem {
+  id: string
+  title: string
+  type: string
+  tag: string
+  binfo: { angle: number; left: number; top: number; width: number; height: number }
+  common_animations: { val: string; delay: string; speed: string; repeat: string }
+  events: unknown[]
+  ports: unknown[]
+  resize: boolean
+  rotate: boolean
+  lock: boolean
+  active: boolean
+  hide: boolean
+  props: Record<string, unknown>
+  binds?: unknown[]
+  twin3d?: Record<string, unknown>
+}
+
+const anim = (): { val: string; delay: string; speed: string; repeat: string } =>
+  ({ val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' })
+
+function svgItem(id: string, tag: string, left: number, top: number, props: Record<string, unknown> = {}, extra: Partial<SeedItem> = {}): SeedItem {
+  return {
+    id, title: id, type: 'svg', tag,
+    binfo: { angle: 0, left, top, width: 120, height: 120 },
+    common_animations: anim(), events: [], ports: [],
+    resize: true, rotate: true, lock: false, active: false, hide: false,
+    props, ...extra,
+  }
+}
+
+/** 两台设备（罐 + 泵）+ 一条已吸附的管线：投影 2 设备 / 1 管线，报告零缺漏 */
 function templateDoc(): Record<string, unknown> {
-  const devices = [
-    {
-      id: 'dev_pt1', title: 'dev_pt1', type: 'svg', tag: 'ah-tank',
-      binfo: { angle: 0, left: 150, top: 300, width: 120, height: 120 },
-      common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
-      events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-      props: { h: 0 },
-      binds: [{ id: 'b1', pel_id: 'dev_pt1', bind_id: 'dev_pt1.level', bind_name: 'level', bind_attr: 'props.h.val', bind_mapping: [], triggers: [] }],
-    },
-    {
-      id: 'dev_em1', title: 'dev_em1', type: 'svg', tag: 'ah-pump',
-      binfo: { angle: 0, left: 380, top: 300, width: 120, height: 120 },
-      common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
-      events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-      props: { animation: false, fill: '#8c8c8c' },
-      binds: [{ id: 'b2', pel_id: 'dev_em1', bind_id: 'dev_em1.load_status', bind_name: 'load_status', bind_attr: 'props.animation.val', bind_mapping: [], triggers: [] }],
-    },
-  ]
-  const line = {
+  const tank = svgItem('dev_pt1', 'ah-tank', 150, 300, { h: 0 }, {
+    binds: [{ id: 'b1', pel_id: 'dev_pt1', bind_id: 'dev_pt1.level', bind_name: 'level', bind_attr: 'props.h.val', bind_mapping: [], triggers: [] }],
+  })
+  tank.binfo.width = 120
+  const pump = svgItem('dev_em1', 'ah-pump', 380, 300, { animation: false, fill: '#8c8c8c' }, {
+    binds: [{ id: 'b2', pel_id: 'dev_em1', bind_id: 'dev_em1.load_status', bind_name: 'load_status', bind_attr: 'props.animation.val', bind_mapping: [], triggers: [] }],
+  })
+  const line: SeedItem = {
     id: 'ln-1', title: 'ln-1', type: 'sys-line', tag: 'sys-line',
     binfo: { angle: 0, left: 270, top: 360, width: 0, height: 0 },
-    common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
-    events: [], ports: [], resize: false, rotate: false, lock: false, active: false, hide: false,
+    common_animations: anim(), events: [], ports: [], resize: false, rotate: false, lock: false, active: false, hide: false,
     props: {
       stroke: '#8A939D', 'stroke-width': 2, 'marker-start': false, 'marker-end': true,
       point_position: [{ x: 0, y: 0 }, { x: 110, y: 0 }],
@@ -50,37 +76,61 @@ function templateDoc(): Record<string, unknown> {
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
     gridCfg: { enabled: false, align: false, size: 10 },
-    json: [...devices, line], eventList: [], eventFlow: [],
+    json: [tank, pump, line], eventList: [], eventFlow: [],
   }
 }
 
-async function seed(page: import('@playwright/test').Page): Promise<void> {
+type SavedDoc = { doc: { json: Array<{ id: string; title?: string; type: string; twin3d?: Record<string, unknown> }> } }
+
+async function seed(page: import('@playwright/test').Page, slug = SLUG, doc: Record<string, unknown> = templateDoc()): Promise<void> {
   const api = await simApi(page)
-  const res = await api.put('/api/v1/screens/' + SLUG, templateDoc())
+  const res = await api.put('/api/v1/screens/' + slug, doc)
   expect(res.status()).toBe(200)
 }
 
-test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
-  test.afterAll(async () => {
-    const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
-    const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
-    const token = ((await login.json()) as { token: string }).token
-    const headers = { authorization: 'Bearer ' + token }
-    const list = await ctx.get('/api/v1/screens', { headers })
-    if (list.ok()) {
-      const body = (await list.json()) as { screens: string[] }
-      for (const id of body.screens.filter((s) => s.startsWith(V2_SIM_PREFIX))) {
-        await ctx.delete('/api/v1/screens/' + id, { headers })
-      }
-    }
-    await ctx.dispose()
-  })
+async function openEditor(page: import('@playwright/test').Page, slug = SLUG): Promise<void> {
+  await page.goto('/edit/' + slug)
+  await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+}
 
-  test('打开 3D 预览：投影可见、拖动图元后仍存活（不重建/不白屏）', async ({ page }) => {
+/** 保存并取回库里的文档真相 */
+async function saveAndGet(page: import('@playwright/test').Page, slug = SLUG): Promise<SavedDoc> {
+  const putReq = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && r.url().includes('/screens/' + slug),
+    { timeout: 20_000 },
+  )
+  await page.locator('button .el-icon[title="保存"]').click()
+  expect((await putReq).status()).toBe(200)
+  await page.waitForTimeout(500)
+  const api = await simApi(page)
+  const got = await api.get('/api/v1/screens/' + slug)
+  return (await got.json()) as SavedDoc
+}
+
+const itemOf = (doc: SavedDoc, id: string) => doc.doc.json.find((it) => it.id === id)!
+
+async function cleanupSim(): Promise<void> {
+  const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
+  const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
+  const token = ((await login.json()) as { token: string }).token
+  const headers = { authorization: 'Bearer ' + token }
+  const list = await ctx.get('/api/v1/screens', { headers })
+  if (list.ok()) {
+    const body = (await list.json()) as { screens: string[] }
+    for (const id of body.screens.filter((s) => s.startsWith(V2_SIM_PREFIX))) {
+      await ctx.delete('/api/v1/screens/' + id, { headers })
+    }
+  }
+  await ctx.dispose()
+}
+
+test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
+  test.afterAll(cleanupSim)
+
+  test('E3 打开 3D 预览：演示数据随时间喂点、关掉即离线；拖动后画布是同一个节点且铭牌跟随', async ({ page }) => {
     await loginSim(page)
     await seed(page)
-    await page.goto('/edit/' + SLUG)
-    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await openEditor(page)
 
     await page.getByTestId('twin-pane-btn').click()
     const pane = page.getByTestId('twin-pane-host')
@@ -89,54 +139,68 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await expect(view).toBeVisible({ timeout: 40_000 })
     await expect(view.locator('.twin-title-sub')).toContainText('2 台设备')
     await expect(view.locator('.twin-title-sub')).toContainText('1 条管线')
-    // 演示数据默认开：铭牌出现状态词（运行/停止）
-    await expect(view.locator('.twin-plate-state').first()).toContainText(/运行|停止|离线/, { timeout: 30_000 })
 
-    // 拖动设备 → 去抖后预览更新；场景实例不重建（相机/canvas 不重置）→ 以 canvas 仍存在且标题计数不变为准
+    // 演示数据默认开：挂载即启动、每秒一拍（用喂点计数判定，不靠"读数恰好变化"——曲线在极值附近 1 位小数可能不动）
+    const stage = pane.locator('.tp-stage')
+    const ticks0 = Number(await stage.getAttribute('data-demo-ticks'))
+    // 轮询而不是"固定等 N 秒再比"：无头 Chrome 的 WebGL 走软件渲染，机器慢时定时器会滞后
+    await expect.poll(
+      async () => Number(await stage.getAttribute('data-demo-ticks')) - ticks0,
+      { timeout: 15_000, message: '演示数据应随时间持续喂点（每秒一拍）' },
+    ).toBeGreaterThanOrEqual(2)
+    // 有运行位的设备出现运行 / 停止（不是"离线"——那是没喂数据时的状态）
+    const running = view.locator('.twin-plate-state').filter({ hasText: /运行|停止/ })
+    await expect(running.first()).toBeVisible({ timeout: 15_000 })
+
+    // 关掉演示数据：已喂的点值要清掉，设备回到离线（否则铭牌继续显示"运行"，与界面提示矛盾）
+    await page.getByTestId('tp-demo').uncheck()
+    await expect(running).toHaveCount(0, { timeout: 10_000 })
+    await expect(view.locator('.twin-plate-state').filter({ hasText: '离线' }).first()).toBeVisible({ timeout: 10_000 })
+
+    // 拖动泵 → 去抖后预览更新；K7：canvas 仍是**同一个 DOM 节点**（没 dispose 重建），铭牌位置跟着变
+    const canvasBefore = await view.locator('canvas').elementHandle()
+    if (!canvasBefore) throw new Error('3D canvas 不存在')
+    // 没有 twin3d.label 时铭牌文案是图元 tag（ah-pump），不是 id
+    const pumpPlate = view.locator('[data-testid="twin-plate"]', { hasText: 'ah-pump' })
+    const styleBefore = await pumpPlate.getAttribute('style')
     const box = await page.locator('#dev_em1').boundingBox()
     if (!box) throw new Error('dev_em1 不可见')
-    await page.mouse.move(box.x + 60, box.y + 60)
+    await page.mouse.move(box.x + 40, box.y + 40)
     await page.mouse.down()
-    await page.mouse.move(box.x + 140, box.y + 60, { steps: 8 })
+    await page.mouse.move(box.x + 120, box.y + 40, { steps: 8 })
     await page.mouse.up()
-    await page.waitForTimeout(1200)
-    await expect(view).toBeVisible()
-    await expect(view.locator('canvas')).toHaveCount(1)
+    // 等预览真的更新（节流 200ms + 去抖 500ms + 一帧），再核对两件事
+    await expect(pumpPlate, '设备挪了，铭牌在 3D 里的位置应跟着变').not.toHaveAttribute('style', styleBefore ?? '', { timeout: 15_000 })
+    expect(await canvasBefore.evaluate((el) => el.isConnected && el === document.querySelector('[data-testid="twin-pane-host"] .twin-stage canvas'))).toBe(true)
   })
 
-  test('3D 属性：改铭牌 → 保存 → 文档里 twin3d 持久（刷新后仍在）', async ({ page }) => {
+  test('E2 改铭牌 → 保存 → twin3d 持久（刷新后仍在），且不抹掉文档里已有的 model / extents 覆写', async ({ page }) => {
     await loginSim(page)
-    await seed(page)
-    await page.goto('/edit/' + SLUG)
-    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    const doc = templateDoc()
+    const extents = { hx: 1, hz: 1, top: 2 }
+    // 文档作者已经写了模型 / 占地覆写（本页不编辑这两项）
+    ;(doc.json as SeedItem[]).find((it) => it.id === 'dev_em1')!.twin3d = { model: 'tank', extents, label: '原铭牌' }
+    await seed(page, SLUG, doc)
+    await openEditor(page)
     // 先选图元再开窗格：窗格占右侧 400px，开后再点画布右侧的图元会被窗格盖住
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
     await page.getByTestId('twin-pane-btn').click()
     await page.getByTestId('tp-tab-props').click()
     const input = page.getByTestId('tp-label')
-    await expect(input).toBeVisible()
+    await expect(input).toHaveValue('原铭牌')
+    // 页面明示：还有本页不编辑的覆写
+    await expect(page.getByTestId('tp-foreign-keys')).toContainText('model')
     await input.fill('P-901 测试泵')
     await input.press('Enter')
     await page.waitForTimeout(600)
 
-    const putReq = page.waitForResponse(
-      (r) => r.request().method() === 'PUT' && r.url().includes('/screens/' + SLUG),
-      { timeout: 20_000 },
-    )
-    await page.locator('button .el-icon[title="保存"]').click()
-    expect((await putReq).status()).toBe(200)
-    await page.waitForTimeout(500)
-
-    const api = await simApi(page)
-    const got = await api.get('/api/v1/screens/' + SLUG)
-    const doc = (await got.json()) as { doc: { json: Array<{ id: string; twin3d?: { label?: string } }> } }
-    expect(doc.doc.json.find((it) => it.id === 'dev_em1')!.twin3d).toEqual({ label: 'P-901 测试泵' })
+    const saved = await saveAndGet(page)
+    expect(itemOf(saved, 'dev_em1').twin3d).toEqual({ model: 'tank', extents, label: 'P-901 测试泵' })
 
     // 刷新 → 3D 属性页回填
     await page.reload()
     await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
-    // 先选图元再开窗格：窗格占右侧 400px，开后再点画布右侧的图元会被窗格盖住
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
     await page.getByTestId('twin-pane-btn').click()
@@ -144,11 +208,82 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await expect(page.getByTestId('tp-label')).toHaveValue('P-901 测试泵')
   })
 
+  // 说明：这不是缺陷修复用例，是**行为锁定**——撤销会清空选中（内核 onUndo 末尾 setSelectItems([])），
+  // 3D 属性页随之回到"未选中"，重新选中必然从文档重载。若将来内核改成撤销时保留选中，
+  // 本用例会红：那时需要给 3D 属性页补"twin3d 变了就重载草稿"，否则会把已撤销的铭牌写回。
+  test('E2 撤销上一次 3D 属性编辑后，再选中时表单反映撤销后的文档；接着只改偏航不会把铭牌写回', async ({ page }) => {
+    await loginSim(page)
+    await seed(page)
+    await openEditor(page)
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+    const input = page.getByTestId('tp-label')
+    await input.fill('会被撤销的铭牌')
+    await input.press('Enter')
+    await page.waitForTimeout(600)
+    await expect(input).toHaveValue('会被撤销的铭牌')
+
+    // 工具栏撤销 → 内核清空选中 → 3D 属性页回到"未选中"
+    await page.locator('[title="撤销 Ctrl+Z"]').click()
+    await page.waitForTimeout(900)
+    await expect(page.getByTestId('tp-label')).toHaveCount(0)
+
+    // 重新选中：表单是撤销后的文档（空），不是上一次输入的旧铭牌
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(500)
+    await expect(page.getByTestId('tp-label')).toHaveValue('')
+
+    // 只改偏航 → 存档里不该出现铭牌
+    const yaw = page.getByTestId('tp-yaw')
+    await yaw.fill('10')
+    await yaw.press('Enter')
+    await page.waitForTimeout(600)
+    const saved = await saveAndGet(page)
+    expect(itemOf(saved, 'dev_em1').twin3d).toEqual({ yawDeg: 10 })
+  })
+
+  test('E2 对不进 3D 的图元给提示；区域只允许「在 3D 隐藏」', async ({ page }) => {
+    await loginSim(page)
+    const doc = templateDoc()
+    const json = doc.json as SeedItem[]
+    const zone = svgItem('zone-1', 'ah-zone-frame', 80, 200, { title: '示例区域' })
+    zone.binfo = { angle: 0, left: 80, top: 200, width: 600, height: 260 }
+    zone.resize = true
+    const text: SeedItem = {
+      id: 'txt-1', title: 'txt-1', type: 'vue', tag: 'text-vue',
+      binfo: { angle: 0, left: 560, top: 520, width: 160, height: 30 },
+      common_animations: anim(), events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
+      props: { text: '只是文字', fill: '#ffffff' },
+    }
+    json.push(zone, text)
+    await seed(page, SLUG, doc)
+    await openEditor(page)
+
+    // 区域：只有「在 3D 隐藏」生效，其余字段禁用并说明
+    await page.locator('#zone-1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+    await expect(page.getByTestId('tp-props')).toContainText('只支持「在 3D 隐藏」')
+    await expect(page.getByTestId('tp-label')).toBeDisabled()
+    await expect(page.getByTestId('tp-hidden')).toBeEnabled()
+
+    // 展示件：不进 3D，整页不给可写的表单
+    await page.getByTestId('twin-pane-btn').click() // 关窗格，露出画布
+    await page.locator('#txt-1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+    await expect(page.getByTestId('tp-props-ineffective')).toContainText('不进 3D')
+    await expect(page.getByTestId('tp-label')).toHaveCount(0)
+  })
+
   test('投影报告：零缺漏；清空 3D 覆写后 twin3d 键被删掉', async ({ page }) => {
     await loginSim(page)
     await seed(page)
-    await page.goto('/edit/' + SLUG)
-    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await openEditor(page)
     await page.getByTestId('twin-pane-btn').click()
     await page.getByTestId('tp-tab-report').click()
     await expect(page.getByTestId('tp-report')).toContainText('报告零缺漏')
@@ -166,48 +301,25 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await page.waitForTimeout(500)
     await page.getByTestId('tp-reset').click()
     await page.waitForTimeout(600)
-    const putReq = page.waitForResponse(
-      (r) => r.request().method() === 'PUT' && r.url().includes('/screens/' + SLUG),
-      { timeout: 20_000 },
-    )
-    await page.locator('button .el-icon[title="保存"]').click()
-    expect((await putReq).status()).toBe(200)
-    const api = await simApi(page)
-    const got = await api.get('/api/v1/screens/' + SLUG)
-    const doc = (await got.json()) as { doc: { json: Array<{ id: string }> } }
-    expect('twin3d' in doc.doc.json.find((it) => it.id === 'dev_em1')!).toBe(false)
+    const saved = await saveAndGet(page)
+    expect('twin3d' in itemOf(saved, 'dev_em1')).toBe(false)
   })
 })
 
 test.describe('投影报告能指出问题（E4）', () => {
   const SLUG2 = V2_SIM_PREFIX + 'editor-report'
 
-  test.afterAll(async () => {
-    const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
-    const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
-    const token = ((await login.json()) as { token: string }).token
-    const headers = { authorization: 'Bearer ' + token }
-    const list = await ctx.get('/api/v1/screens', { headers })
-    if (list.ok()) {
-      const body = (await list.json()) as { screens: string[] }
-      for (const id of body.screens.filter((s) => s.startsWith(V2_SIM_PREFIX))) {
-        await ctx.delete('/api/v1/screens/' + id, { headers })
-      }
-    }
-    await ctx.dispose()
-  })
+  test.afterAll(cleanupSim)
 
-  test('未接设备的管线 + 未知图元 → 角标计数与两条建议', async ({ page }) => {
+  test('未接设备的管线 + 未知图元 + 只画 2D 的工艺管线 → 角标计数与三条建议', async ({ page }) => {
     await loginSim(page)
-    const api = await simApi(page)
     const doc = templateDoc()
-    const json = doc.json as Array<Record<string, unknown>>
-    // 一条端点没吸附的连线 + 一个没有孪生语义的图元
+    const json = doc.json as SeedItem[]
+    // 一条端点没吸附的连线
     json.push({
       id: 'ln-unbound', title: 'ln-unbound', type: 'sys-line', tag: 'sys-line',
       binfo: { angle: 0, left: 500, top: 500, width: 0, height: 0 },
-      common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
-      events: [], ports: [], resize: false, rotate: false, lock: false, active: false, hide: false,
+      common_animations: anim(), events: [], ports: [], resize: false, rotate: false, lock: false, active: false, hide: false,
       props: {
         stroke: '#8A939D', 'stroke-width': 2, 'marker-start': false, 'marker-end': true,
         point_position: [{ x: 0, y: 0 }, { x: 60, y: 0 }],
@@ -215,48 +327,59 @@ test.describe('投影报告能指出问题（E4）', () => {
         ani_type: 'none', ani_color: '#0a7ae2', ani_dur: 3, ani_play: true, ani_reverse: false,
       },
     })
-    json.push({
-      id: 'mystery', title: 'mystery', type: 'vue', tag: 'third-party-widget',
-      binfo: { angle: 0, left: 40, top: 40, width: 80, height: 40 },
-      common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
-      events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-      props: { text: '?' }, binds: [],
-    })
-    expect((await api.put('/api/v1/screens/' + SLUG2, doc)).status()).toBe(200)
+    // 一个没有孪生语义的图元（S5 兜底）+ 一条 ah-pipe（名字最像管线、却永不进 3D）
+    json.push(svgItem('mystery', 'third-party-widget', 40, 40, { text: '?' }))
+    json.push(svgItem('pipe-2d', 'ah-pipe', 640, 60, { fill: '#5b6570' }))
+    await seed(page, SLUG2, doc)
 
-    await page.goto('/edit/' + SLUG2)
-    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await openEditor(page, SLUG2)
     await page.getByTestId('twin-pane-btn').click()
     await page.getByTestId('tp-tab-report').click()
     const rep = page.getByTestId('tp-report')
-    await expect(page.getByTestId('tp-report-badge')).toHaveText('2')
+    await expect(page.getByTestId('tp-report-badge')).toHaveText('3')
     await expect(rep).toContainText('端点小圆点')
-    await expect(rep).toContainText('没有孪生语义')
+    await expect(rep).toContainText('兜底灰盒')
+    // 生产 classify 下 ah-pipe 是显式 skip（不进 skipped / notes）——编辑器报告要专门把它列出来
+    await expect(rep).toContainText('改用系统组件里的「管线（进 3D）」')
   })
 })
 
-// ── 阶段 3：结构覆盖（S3 行业包 / S5 兜底 / K4 注册表 / E6 运行页质量角标）──
-test.describe('阶段 3：行业包语义与兜底（S3/S5/K4/E6）', () => {
-  const SLUG3 = V2_SIM_PREFIX + 'stage3'
+test.describe('K2：画线模式的产物标题跟随左面板显示名', () => {
+  const SLUG3 = V2_SIM_PREFIX + 'editor-drawline'
 
-  test.afterAll(async () => {
-    const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
-    const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
-    const token = ((await login.json()) as { token: string }).token
-    const headers = { authorization: 'Bearer ' + token }
-    const list = await ctx.get('/api/v1/screens', { headers })
-    if (list.ok()) {
-      const body = (await list.json()) as { screens: string[] }
-      for (const id of body.screens.filter((s) => s.startsWith(V2_SIM_PREFIX))) {
-        await ctx.delete('/api/v1/screens/' + id, { headers })
-      }
-    }
-    await ctx.dispose()
+  test.afterAll(cleanupSim)
+
+  test('「连线编辑模式」画出的管线，2D 标题是「管线（进 3D）」而不是内核旧名「自由连线」', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG3)
+    await openEditor(page, SLUG3)
+    await page.locator('[title="连线编辑模式"]').click()
+    await page.waitForTimeout(300)
+
+    // 在空白处按下 → 拖出一条线 → 松开
+    const canvas = page.locator('#mtCanvasArea')
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('画布不可见')
+    await page.mouse.move(box.x + 560, box.y + 470)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 690, box.y + 470, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(800)
+
+    const saved = await saveAndGet(page, SLUG3)
+    const lines = saved.doc.json.filter((it) => it.type === 'sys-line')
+    expect(lines.length, '应新增一条连线').toBe(2)
+    expect(lines.find((it) => it.id !== 'ln-1')!.title).toBe('管线（进 3D）')
   })
+})
+
+test.describe('阶段 3：行业包语义与兜底（S3/S5/K4/E6）', () => {
+  const SLUG4 = V2_SIM_PREFIX + 'stage3'
+
+  test.afterAll(cleanupSim)
 
   test('行业包：pi-* 有专属语义、hp-* 落兜底灰盒；运行页质量角标显示 1', async ({ page }) => {
     await loginSim(page)
-    const api = await simApi(page)
     const custom = (id: string, tag: string, left: number): Record<string, unknown> => ({
       id, title: id, type: 'svg', tag,
       binfo: { angle: 0, left, top: 240, width: 90, height: 90 },
@@ -266,14 +389,13 @@ test.describe('阶段 3：行业包语义与兜底（S3/S5/K4/E6）', () => {
     })
     const doc = templateDoc()
     const json = doc.json as Array<Record<string, unknown>>
-    json.length = 0 // 只要这两台：一个行业包泵（S3 语义）一个 FUXA 图元（S5 兜底）
+    json.length = 0 // 只要这三台：行业包泵（S3 语义）+ 压缩机（K4 宿主形状）+ FUXA 图元（S5 兜底）
     json.push(custom('pi-pump', 'pi-pump-centrifugal', 120))
-    // K4：pi-compressor 的模型键由宿主 registerTwinModel 提供（不是兜底）
     json.push(custom('pi-compressor', 'pi-compressor', 320))
     json.push(custom('hp-thing', 'hp-boiler-shell', 520))
-    expect((await api.put('/api/v1/screens/' + SLUG3, doc)).status()).toBe(200)
+    await seed(page, SLUG4, doc)
 
-    await page.goto('/view/' + SLUG3 + '?mode=3d')
+    await page.goto('/view/' + SLUG4 + '?mode=3d')
     const host = page.getByTestId('twin-view')
     await expect(host).toBeVisible({ timeout: 40_000 })
     await expect(host.locator('.twin-title-sub')).toContainText('3 台设备', { timeout: 20_000 })
