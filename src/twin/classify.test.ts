@@ -274,3 +274,20 @@ describe('S3：行业包 142 个图元全部有判定（30 个 pi-* 有语义，
     }
   })
 })
+
+// ── K5：装包即带 3D（注册项自带 twin 节，宿主零配置）──
+describe('K5：第三方图元包只写 twin 节就能进 3D', () => {
+  it('注册进左面板的插件图元（不在 allSymbols 里）被 classify 查表命中', async () => {
+    const { leftAsideStore } = await import('@iotgit/hmi-core')
+    leftAsideStore.registerConfig('@k5-e2e-pack', [{
+      id: 'pack-compressor', title: '螺杆压缩机', type: 'svg', thumbnail: '', props: {},
+      twin: { model: 'compressor', orientation: 'elevation', binding: 'state', roles: { run: 'props.animation.val' }, extentsPreset: 'box' },
+    } as never])
+    const cls = classifyTwin(item({ tag: 'pack-compressor' }))!
+    expect(cls.symbol!.model).toBe('compressor')
+    expect(cls.symbol!.roles!.run).toBe('props.animation.val')
+    // 宿主的语义表没有这条（改动前它会是兜底灰盒）
+    expect(cls.symbol!.model).not.toBe('generic')
+    leftAsideStore.config.delete('@k5-e2e-pack')
+  })
+})

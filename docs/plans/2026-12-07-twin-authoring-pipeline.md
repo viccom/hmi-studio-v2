@@ -647,3 +647,34 @@ K3 没有归位。已重排（§4）。
 | K4 v2 接线（compressor） | v2 `cb15681` | `src/twin/custom-models.ts` 用 `./twin` 的 `mesh`/`MAT` 搭形状并 `registerTwinModel('compressor')`；`pi-compressor` 语义指向该键；单测 3/3 + e2e：运行页 3 台设备、质量角标只对 hp-* 兜底计数 1 | 形状是示意螺杆机（机体+分离罐+联轴器罩），不是工程级模型 |
 | E6 运行页质量角标 | v2 `cb15681` | 状态栏「3D 质量」popover：有阻塞项着色 + 数字；e2e：兜底画面角标=1 且点开见"兜底灰盒"；模板画面无数字不着色 | 只在运行页；3D 编辑器页（Scene3D）不涉及 |
 | 阶段 3 全量门禁 | — | 内核 Node 22 **85 文件 / 839 passed**、typecheck exit=0、`npm run gate` **79 项全绿**；v2 typecheck exit=0、`npm test` **63 文件 / 970 passed**、build exit=0、e2e:sim **23/23** | `npm run e2e`（真后端）仍未执行：rs-iot 20000 未监听 |
+
+### 阶段 4（装包即带 3D，K5）
+
+| # | 提交 | 验证证据 | 未覆盖点 |
+|---|---|---|---|
+| K5 注册项类型放开 `twin` | 内核 `a5a831c`（R54），发版 `c7743ef` / tag **v0.17.0** | `ILeftAsideConfigItemPublic` 新增可选 `twin?: TwinRegisterMeta`（type-only）；`tests/twin-register.test.ts` **22/22**：registerConfig 原样保留 twin 节、`makeRegistryClassify` 对"只在注册项写 twin"的插件图元给出正确规则；默认出口运行时不依赖 `./twin`（dist 只变 `.d.ts`） | 插件自述语义不可校验（`validateTwinRegisterMeta` 只校形状）；报告目前靠 `model-missing` 提示兜不住"语义写错"（方案 §4ter.5 已列为风险） |
+| v2 消费面（lookup 含插件包） | v2 `cb15681` 后续 + 本阶段提交 | `classify.ts` 的 lookup 先查 **leftAsideStore 注册表**（插件包/行业包条目都在这里）、再退回 `allSymbols()`；用例：注册一个"不在 allSymbols 里"的 `pack-compressor` → classify 命中 `compressor`（改动前是灰盒） | 插件包尚未真实存在，验证用注册表注入模拟（与真实 `plugin-loader` 走同一入口 `registerConfig`） |
+| K4 形状随包 | 内核 R53 + v2 `custom-models.ts` | `registerTwinModel('compressor')` + `pi-compressor` 语义指向该键；运行页 3 台设备、质量角标只计 hp-* 兜底 1 项 | 同上 |
+| 阶段 4 门禁 + 发版 | 内核 tag `v0.17.0`（commit `c7743ef`）；v2 依赖仍钉 `#v0.15.0`（未改，待用户推送后升级） | 内核 Node 22 **86 文件 / 841 passed**、typecheck exit=0、`npm run gate` **79 项全绿**（含版本纪律：tag 与 package.json 一致）；v2 typecheck exit=0、`npm test` **63 文件 / 971 passed**、build exit=0、e2e:sim **23/23**（跑在本地 `npm pack` 的 **0.17.0** 包上） | v2 的 `package.json`/lock **故意未改**（用户要求推送后再做正式升级，最终应钉 `github:viccom/hmi-core#v0.17.0`） |
+
+---
+
+### 收尾：全案验收与未覆盖点
+
+**方案 §4 的五个阶段验收逐条对照**
+
+| 阶段 | 验收条目 | 结论 | 证据 |
+|---|---|---|---|
+| 0 | 干净安装可 typecheck/build；基线用例绿 | **口径调整**：不 push 就做不到"干净 clone 按声明安装"（依赖仍钉 v0.15.0）；已用本地 `npm pack` 的 0.17.0 包验证 typecheck/build/971 单测/23 e2e | 阶段 0 行、阶段 4 门禁行 |
+| 1 | 只看指引、从模板出发 30 分钟做出 ≥5 设备 ≥4 管线、报告零缺漏；绑定后撤销不丢 | **机制全部就绪**：模板（4/3/1）+ 拖设备 + 连管线 + 角色绑定 + 撤销保绑定 + 三管线命名，e2e 逐项锁住；"30 分钟 / ≥5 设备 ≥4 管线"是人工体验指标，**未做真人计时** | authoring.spec 5 项 |
+| 2 | 编辑器未保存可见 3D；拖动预览不卡死、相机不跳回；改铭牌/偏航即时生效；报告指出未连接/只画 2D 的管线；`twin3d` 保存刷新仍在 | 全部有 e2e：预览存活、铭牌保存往返、清空覆写、报告建议 | twin-editor.spec 4 项 |
+| 3 | 新图元声明 twin 即可投影；行业包全部有判定；`registerTwinModel` 形状出现在运行页；未知图元灰盒并标注 | 全部：合成索引用例 + pi/hp 覆盖用例 + compressor e2e + 质量角标 e2e | classify.test / custom-models / twin-editor |
+| 4 | 第三方包 import 后零配置出现正确形状 | **机制就绪、用注册表注入模拟**（无真实第三方包） | K5 行 |
+
+**未执行 / 未覆盖（如实列出）**
+- `npm run e2e`（真后端 72 项）：rs-iot `127.0.0.1:20000` 未监听（`curl` 返回 000），**未跑**；已跑 `e2e:sim` 23/23 作为替代。
+- 内核 A–F 兼容探针（`l5-probe.mjs`）：`maotu-reverse` 不在本机，**未跑**（按用户指令记为未执行）。
+- 大画面（上百图元）拖动性能压测：未做（方案 §6 风险仍在）；K7 已从结构上消除"每次推文档重建 WebGL"，但真实帧率未测。
+- 真人"30 分钟零代码"计时：未做。
+- 第三方图元包实物：无，K5 用注册表注入模拟。
+- `npm push` / 远端 tag / v2 正式依赖升级：按用户要求留给用户（见汇报）。

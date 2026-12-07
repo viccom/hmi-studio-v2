@@ -34,6 +34,7 @@
 import type { IDoneJson } from '@iotgit/hmi-core'
 import { makeRegistryClassify, twinExtentsOf, twinRuleOf } from '@iotgit/hmi-core/twin'
 import type { TwinClassify, TwinExtents, TwinRegisterMeta, TwinSymbolRule } from '@iotgit/hmi-core/twin'
+import { leftAsideStore } from '@iotgit/hmi-core'
 import { allSymbols } from '../symbols/registry'
 import type { HmiSymbol } from '../symbols/types'
 
@@ -199,7 +200,30 @@ const FALLBACK: TwinSymbolRule = {
 
 /** symbol tag → 注册项索引（S2：图元定义自带 `twin` 节） */
 let symbolIndex: Map<string, HmiSymbol> | null = null
+
+/**
+ * 左面板注册表索引（K5）：插件包/行业包的条目经 `registerConfig` 进 leftAsideStore，
+ * 它们不在 `allSymbols()` 里——**装包即带 3D 靠的就是这张索引**。按条目总数判失效（注册是追加式）。
+ */
+let panelIndex: Map<string, { twin?: TwinRegisterMeta }> | null = null
+let panelCount = -1
+function lookupPanel(tag: string): { twin?: TwinRegisterMeta } | undefined {
+  let n = 0
+  for (const items of leftAsideStore.config.values()) n += items.length
+  if (!panelIndex || n !== panelCount) {
+    panelIndex = new Map()
+    for (const items of leftAsideStore.config.values()) {
+      for (const it of items) panelIndex.set(it.id, it as unknown as { twin?: TwinRegisterMeta })
+    }
+    panelCount = n
+  }
+  return panelIndex.get(tag)
+}
+
+/** 先查左面板注册表（含插件包/行业包），再退回宿主自有图元表 */
 function lookupSymbol(tag: string): HmiSymbol | undefined {
+  const fromPanel = lookupPanel(tag)
+  if (fromPanel) return fromPanel as HmiSymbol
   if (!symbolIndex) symbolIndex = new Map(allSymbols().map((s) => [s.id, s]))
   return symbolIndex.get(tag)
 }
