@@ -678,3 +678,52 @@ K3 没有归位。已重排（§4）。
 - 真人"30 分钟零代码"计时：未做。
 - 第三方图元包实物：无，K5 用注册表注入模拟。
 - `npm push` / 远端 tag / v2 正式依赖升级：按用户要求留给用户（见汇报）。
+
+---
+
+## 10. 深度审查与修复（2026-12-07 晚）
+
+> 全案实施完成后做了一轮代码深度审查，用户要求"再次逐一复核，确认是 BUG 则开始修复"。
+> 复核方法三种，结论只认证据：**读码**（给出文件:行）、**红用例**（先写用例看它按预判失败）、**浏览器实测**（不凭推断）。
+> 结论：11 条确认是缺陷并已修复；**5 条上一轮判断有误、复核后不是 bug**（如实更正）；其余为设计取舍，未动。
+
+### 10.1 确认是 bug，已修复
+
+| # | 问题 | 复核证据 | 修复 | 回归用例 |
+|---|---|---|---|---|
+| F1 | **3D 属性页写回会抹掉图元已有的 `twin3d.model` / `extents`**（模型键一丢直接掉回灰盒） | 读码：`buildOverride` 只产 UI 的 5 个键，`patchItem(id, { twin3d })` 是整对象替换；红用例 `mergeTwinOverride is not a function` | 新增 `mergeTwinOverride`：**UI 拥有的键以表单为准，其余键原样保留**；面板提示"另有本页不编辑的覆写"；「清空覆写」仍按方案删整段 | 单测 + e2e（预置 `model:'tank'` + `extents` 的图元改铭牌后两者仍在） |
+| F2 | **演示数据从未启动**：勾着"演示数据"，铭牌全是「离线」 | 浏览器实测：4 块铭牌全「离线」、2.6 秒内无变化；原 e2e 的 `/运行\|停止\|离线/` 被「离线」蒙混过关 | `onMounted(startDemo)`（`watch(demo)` 不是 immediate） | e2e：喂点计数 `data-demo-ticks` 轮询 ≥2、运行 / 停止可见 |
+| F3 | 关掉演示数据后铭牌继续显示"运行" | 读码：`stopDemo` 只清定时器；viewer 点值表不过期 | 关闭时对已喂字段写 `undefined`（内核语义：绑了没值 = 离线） | e2e：取消勾选后运行 / 停止为 0、离线可见 |
+| F4 | **E4 承诺的"这条线只画在 2D，请改用管线（进 3D）"在生产路径不可达**（原单测用自造 classify，假绿） | 红用例：生产 `classifyTwin` 下 `ah-pipe` 是显式 skip，`rows` 里没有它 | `twinReport(…, { pipes2d: true })`：编辑器报告单独扫文档列出 `ah-pipe`；运行页不带该选项、行为不变 | 单测（生产 classify）+ e2e（角标 3、建议文案） |
+| F5 | 内核 `onDocChange` 把"选中"当文档变化：每次点选都让宿主重投影、重建 3D 内容 | 内核红用例：`setSelectItems` 后收到 1 次上报 | 节流回调里对序列化结果做 JSON 指纹，**等值不发**（序列化不了则不短路，宁多勿漏） | `tests/editor-doc-api.test.ts` +1 |
+| F6 | 内核 `onDocChange` 漏报画布尺寸变化：改画布大小后 3D 预览停在旧布局 | 内核红用例：`canvasCfg.width` 改后上报 0 次 | 监听面扩到 `canvasCfg` / `gridCfg` | 同上 +1（另 +1"窗口内改回原样不发"） |
+| F7 | K2 只改了一半：**画线模式**画出的线 2D 标题仍是内核旧名"自由连线" | 浏览器实测：v2 里「连线编辑模式」按钮存在（库构建 `--mode lib`，非 `npm`）；红用例 `leftAsideItemTitle is not a function` | 内核新增 `leftAsideItemTitle(id)`，`onDrawLineEnd` 落文档时取左面板当前显示名 | `tests/left-aside-title.test.ts` +2；v2 e2e 实画一条线、存档标题 = 「管线（进 3D）」 |
+| F8 | 3D 属性页"朝向"下拉无覆写时显示英文占位符 **"Select"** | 浏览器实测：`inputValue: ""`、`selText: "Select"` | 朝向"默认"改用非空哨兵 `inherit`（写回时丢掉） | 单测 |
+| F9 | `main.ts` 静态引入宿主模型注册，把 **three 拉进入口包** | 产物对比：入口 chunk 5,214,422 → **4,487,618 字节**（−726 KB），`WebGLRenderer` 在入口 chunk ×5 → ×0，现只在懒加载的 `OrbitControls-*.js` | 注册移到 3D 的两个消费方（`ViewView.vue` / `TwinPane.vue`，都在懒加载路由里） | 构建产物测量 |
+| F10 | 方案 S2 ③ 要求"宿主自己调 `validateTwinRegisterMeta` 拦下非法 twin 节"——未实现，坏语义静默退化 | 红用例：坏 twin 节的图元 `console.warn` 0 次 | 查表时校验：非法则**告警一次**（带图元 id 与原因）并当作没有（落兜底，报告里有 fallback 提示） | `classify.test.ts` +1 |
+| F11 | 3D 属性页对**不生效的图元**照样给可写表单（组合本身不投影；区域 / 连线只认「在 3D 隐藏」；展示件不投影） | 读码：`project.ts` flatten 只展开子图元；`twin3d.hidden` 的判定在区域 / 连线分支之前，其余覆写只走 symbol 分支 | 按判定结果分档：组合 / 展示件给说明不给表单；区域 / 连线只放开「在 3D 隐藏」 | e2e（区域：其余字段禁用；文字图元：提示"不进 3D"） |
+
+内核侧 F5–F7 落在 **R55**，发 **v0.17.1**（patch，无新增包出口）；v2 侧 `1b5ded2`（源码 + 单测）、`3ee7d9f`（e2e）。
+
+### 10.2 复核后**不是 bug**（更正上一轮判断）
+
+| 上一轮结论 | 为什么不是 | 证据 |
+|---|---|---|
+| 3D 属性页"绕过锁定" | 内核自己的属性面板对锁定图元也只是隐藏"可缩放 / 可旋转"，其余属性照常可改——3D 属性页与它一致 | `select-item-setting.vue:51-63` |
+| 没有实际改动也会 `commitHistory`，往撤销栈塞一步 | 内核对空 diff 直接 `return`，不占撤销步 | `store/cache.ts:137-140` |
+| 撤销后 3D 属性页草稿陈旧，再改别的字段会把已撤销的值写回 | 内核撤销 / 重做末尾都会 `setSelectItems([])`，页面回到"未选中"，重新选中必然重载。曾顺手加的防御性 watch 已撤掉（修一个不可达的问题） | `main-panel/index.vue:1060`；e2e 改为**行为锁定**用例：将来内核若改成撤销保留选中，它会红 |
+| `TwinLayout.notes` 必填是隐式破坏 | 只有内核 `projectTwin` 构造 layout；方案原文就是 `notes: TwinNote[]` | — |
+| `lookupPanel` O(N²) / 同数替换会陈旧 | 现有量级可忽略；"同数替换"在 v2 没有发生路径。做 F10 时查找逻辑本来就要改，**顺手改成无缓存直扫**——代码更短，也不再存在陈旧的可能 | `classify.ts` `lookupSymbol` |
+| `twinRolesOf` 用 `OVERRIDES[tag]` 直接下标 | 只读 `.roles`，原型成员没有这个属性，结果正确、不会崩。顺手加 `hasOwnProperty`，与内核 R48 同一纪律 | `classify.ts` `twinRolesOf` |
+
+### 10.3 未动（设计取舍，非缺陷）
+
+`TwinModelBuilder` 在 scene / model-registry 各有一份同名同构类型；编辑器报告（宿主）与运行页浮层（内核）两套文案；「3D 质量」角标对纯 2D 画面也常驻；`patchItem` 未禁止改 `id`；宿主与 viewer 各投影一次。K7 的真实重建行为现在由 e2e 用"canvas 是同一个 DOM 节点"锁住（旧用例只数"有 1 个 canvas"，重建后也是 1 个）。
+
+### 10.4 门禁与残余风险
+
+- **内核**（tag `v0.17.1`，`main` 已 ff）：Node 22 **85 文件 / 846 passed**；typecheck exit=0；`npm run gate` **80 项全绿**。
+- **v2**：typecheck exit=0；`npm test` **63 文件 / 975 passed**；`npm run build` exit=0（入口 chunk 4.49 MB）；`npm run e2e:sim` **26/26**。存量基线快照忽略行尾后零差异。
+- **最终应钉**：`github:viccom/hmi-core#v0.17.1`（`v0.17.0` 未删，本地两个 tag 都在，推送前可自行取舍）。
+- **残余**：窄视口（如 1280 宽）开着 400px 孪生窗格时，内核左右侧栏会把画布主区压到约 420px——用户窗口约 2000 宽不受影响；窗格宽度不可调（未做）。e2e 为此把该文件的视口设成 2000×1135。
+- 仍未执行：真后端 `npm run e2e`（rs-iot 未监听）、内核 A–F 探针（maotu-reverse 不在本机）。
