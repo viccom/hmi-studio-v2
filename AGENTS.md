@@ -69,13 +69,13 @@
 ```bash
 npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 971（63 文件，含生成器快照、3D 适配器、AI store、孪生 classify/演示画面/基线/3D 属性页、仿真曲线契约单测）
+npm test                            # 975（63 文件，含生成器快照、3D 适配器、AI store、孪生 classify/演示画面/基线/3D 属性页、仿真曲线契约单测）
 npm run build
 npm run e2e                         # 72 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D + 3D 布局契约 + 资产 origin；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
                                     #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
                                     #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 npm run dev:sim                     # 零 rs-iot：内置仿真后端（src/mock-backend，设计 docs/plans/2026-12-07-sim-backend.md）
-npm run e2e:sim                     # 仿真全流程 23 项（登录/列表/实时/编辑闭环/版本回滚/命令/告警/画面变更横幅/3D/运行页三模式/深链重定向/观感一致·浮层与点击 + 人机组态闭环/孪生模板/编辑器孪生窗格/行业包兜底与质量角标），不需要 rs-iot
+npm run e2e:sim                     # 仿真全流程 26 项（登录/列表/实时/编辑闭环/版本回滚/命令/告警/画面变更横幅/3D/运行页三模式/深链重定向/观感一致·浮层与点击 + 人机组态闭环/孪生模板/编辑器孪生窗格（演示数据/3D 属性写回/报告）/画线标题/行业包兜底与质量角标），不需要 rs-iot
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
 
