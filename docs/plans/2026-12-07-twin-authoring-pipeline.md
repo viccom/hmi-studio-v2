@@ -762,3 +762,16 @@ K3 没有归位。已重排（§4）。
 内核现状：`main` = `63a53a4`（tag `v0.17.1` 在它的前一个提交 `2a494ae` 上；之后只多了这一个**纯测试**提交，运行时与 dist 未变）。Node 22 **85 文件 / 847 passed**；typecheck exit=0；`npm run gate` **79 项全绿**（HEAD 未打版本 tag，版本纪律项按设计跳过）。
 
 **同样早于本次工作存在、未处理的缺口**：`./3d` 子入口也没有导出快照。
+
+### 10.7 阶段 4 验收补一条整链路用例（2026-12-08）
+
+阶段 4 的验收原文是"第三方图元包 import 后，**既不注册模型键也不改宿主语义表**，其图元就在 3D 里出现正确形状"。
+原来只有两条各自独立的用例（`classify.test` 证明"注册项里的 twin 节能被查表命中"、`custom-models.test` 证明"模型键注册进了注册表"），
+没有一条把它们串起来跑 `projectTwin`。补 `classify.test.ts` 两条：
+
+| 用例 | 断言 |
+|---|---|
+| 包内注册模型 → 全链路 | 只往左面板注册一个带 `twin` 节的模拟插件图元 + `registerTwinModel('pack-compressor', …)`，宿主语义表里**没有**这个 tag；`projectTwin` 出 1 台设备、`model: 'pack-compressor'`、**`modelSource: 'registry'`**、运行位按包自述的 `roles` 取到点位、`notes` 与 `skipped` 都为空 |
+| 包忘了注册模型键（版本漂移） | 同样只注册图元 → 仍是 1 台设备，但 `modelSource: 'generic'` 且 `notes: [{ code: 'model-missing', detail: 'pack-compressor' }]`——K6 让它可观测而不是静默变灰盒 |
+
+**门禁**：v2 typecheck exit=0；`npm test` **63 文件 / 977 passed**；`npm run build` exit=0（入口 chunk 4.49 MB，入口 chunk 内 `WebGLRenderer` 仍为 0）；`npm run e2e:sim` **28/28**。

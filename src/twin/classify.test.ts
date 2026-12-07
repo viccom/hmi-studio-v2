@@ -7,14 +7,14 @@
 // 3. 角色 bind_attr 与宿主点位约定一致（run→props.animation.val、level→props.h.val、
 //    value→props.text.val），fault 不走 bind（运行页 __prio 合成点位 + faultOf）。
 // 4. extents 只断符号与相对关系（占地表征合理即可），不锁死具体数值。
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import type { IDoneJson } from '@iotgit/hmi-core'
 import { SYMBOL_GROUP_DEFS } from '../symbols/groups'
 import { classifyTwin, createTwinClassify, twinRolesOf } from './classify'
 import type { TwinRegisterMeta } from '@iotgit/hmi-core/twin'
 import { packSymbols } from '../symbols/pack-symbols'
 import { allSymbols } from '../symbols/registry'
-import { twinRuleOf } from '@iotgit/hmi-core/twin'
+import { projectTwin, registerTwinModel, twinRuleOf } from '@iotgit/hmi-core/twin'
 
 /** 造一个最小图元：classify 只读 type/tag/props，其余字段不参与判定。
  *  props 允许两种形状（平面值 / { val } 描述符），故不收在 IDoneJson 的强类型里 */
@@ -317,5 +317,68 @@ describe('非法的 twin 节：告警一次并当作没有（落 S5 兜底，而
       warn.mockRestore()
       leftAsideStore.config.delete('@bad-twin-pack')
     }
+  })
+})
+
+// ── 阶段 4 验收全链路（K5 + K4）：一个"插件包"既带 twin 节、又注册了自己的模型 ──
+describe('装包即带 3D：注册项 twin 节 + registerTwinModel 全链路', () => {
+  const PACK_GROUP = '@k5-chain-pack'
+
+  afterEach(async () => {
+    const { leftAsideStore } = await import('@iotgit/hmi-core')
+    leftAsideStore.config.delete(PACK_GROUP)
+    registerTwinModel('pack-compressor', null)
+  })
+
+  /** 插件包的一个图元条目：语义自带，宿主语义表里没有它 */
+  function packItem(): never {
+    return {
+      id: 'pack-compressor-1', title: '螺杆压缩机', type: 'svg', thumbnail: '', props: {},
+      twin: {
+        model: 'pack-compressor',
+        orientation: 'elevation',
+        binding: 'state',
+        roles: { run: 'props.animation.val' },
+        extentsPreset: 'box',
+      },
+    } as never
+  }
+
+  function docOf(): never {
+    return {
+      canvasCfg: { width: 800, height: 600, scale: 1 },
+      gridCfg: {},
+      json: [{
+        id: 'c1', tag: 'pack-compressor-1', type: 'svg',
+        binfo: { left: 100, top: 100, width: 80, height: 80, angle: 0 },
+        props: {},
+        binds: [{ bind_id: 'dev_em1.load_status', bind_attr: 'props.animation.val' }],
+      }],
+    } as never
+  }
+
+  it('包内注册模型 → 投影出设备、modelSource=registry、报告零提示，且运行位按包的自述语义取到', async () => {
+    const { leftAsideStore } = await import('@iotgit/hmi-core')
+    leftAsideStore.registerConfig(PACK_GROUP, [packItem()])
+    // 包在 import 时自己注册形状；这里用一个只满足签名的替身（投影阶段不会调用它，只读"有没有"）
+    registerTwinModel('pack-compressor', (() => ({ group: null, spinners: [], lamps: [], liquids: [] })) as never)
+
+    const layout = projectTwin(docOf(), { classify: classifyTwin })
+    expect(layout.items).toHaveLength(1)
+    expect(layout.items[0]).toMatchObject({ id: 'c1', model: 'pack-compressor', modelSource: 'registry' })
+    expect(layout.items[0]!.fields.run, '角色路径来自包自述的 twin 节').toBe('dev_em1.load_status')
+    expect(layout.notes).toEqual([]) // 既不是兜底、也不是模型键未注册
+    expect(layout.skipped).toEqual([])
+  })
+
+  it('包忘了注册模型键 → 仍是设备，但报告标注"模型键没有注册"（K6 可观测）', async () => {
+    const { leftAsideStore } = await import('@iotgit/hmi-core')
+    leftAsideStore.registerConfig(PACK_GROUP, [packItem()])
+    // 不 registerTwinModel：模拟"图元与模型版本漂移"
+
+    const layout = projectTwin(docOf(), { classify: classifyTwin })
+    expect(layout.items).toHaveLength(1)
+    expect(layout.items[0]).toMatchObject({ model: 'pack-compressor', modelSource: 'generic' })
+    expect(layout.notes).toEqual([{ id: 'c1', code: 'model-missing', detail: 'pack-compressor' }])
   })
 })
