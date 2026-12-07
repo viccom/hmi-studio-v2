@@ -5,11 +5,14 @@
  * 再按原因给建议。报告出在编辑器 3D 窗格的「投影报告」页，运行页的浮层报告仍用内核文案。
  */
 import type { IExportJson } from '@iotgit/hmi-core'
-import type { TwinLayout, TwinSkipReason } from '@iotgit/hmi-core/twin'
+import type { TwinLayout, TwinNoteCode, TwinSkipReason } from '@iotgit/hmi-core/twin'
+
+/** 报告条目原因：内核的未投影原因 + K6 的提示原因（兜底 / 模型键未注册） */
+export type TwinReportReason = TwinSkipReason | TwinNoteCode
 
 export interface TwinReportRow {
   id: string
-  reason: TwinSkipReason
+  reason: TwinReportReason
   /** 图元的 tag（回查文档；查不到为空串） */
   tag: string
   /** 面向组态人员的行动建议 */
@@ -34,6 +37,12 @@ const ADVICE: Record<TwinSkipReason, string> = {
   degenerate: '连线不足两个点：删掉重画，或把端点拖到设备上。',
 }
 
+/** K6 提示原因的建议文案：兜底项**已经投影**（灰盒），但这不是合格的设备形状 */
+const NOTE_ADVICE: Record<TwinNoteCode, string> = {
+  fallback: '没有孪生语义：已用兜底灰盒显示。请换用「过程设备 / 阀门管件 / 仪表计量」里的图元，或给图元写 twin 语义。',
+  'model-missing': '模型键没有注册（拼写错误或插件版本漂移）：已落成兜底灰盒，请检查图元语义里的 model。',
+}
+
 /** `ah-pipe` 是"名字最像管线、却永不进 3D"的图元（S4 已改名，指引里也写了），单独给一句更直白的话 */
 const PIPE_ADVICE = '这条线只画在 2D（带流向箭头的装饰件）：要进 3D 请改用系统组件里的「管线（进 3D）」。'
 
@@ -55,6 +64,10 @@ export function twinReport(doc: IExportJson, layout: TwinLayout): TwinReport {
       ? PIPE_ADVICE
       : ADVICE[s.reason]
     rows.push({ id: s.id, reason: s.reason, tag, text })
+  }
+  // K6：兜底 / 模型键未注册的提示也进报告（这些图元已投影，不是"未投影"）
+  for (const n of layout.notes ?? []) {
+    rows.push({ id: n.id, reason: n.code, tag: tags.get(n.id) ?? '', text: NOTE_ADVICE[n.code] })
   }
   const blocking = rows.filter((r) => r.reason !== 'hidden' && r.reason !== 'override-hidden').length
   return { devices: layout.items.length, links: layout.links.length, areas: layout.areas.length, rows, blocking }

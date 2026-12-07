@@ -31,6 +31,7 @@ const SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
 
 export const pumpCentrifugal: HmiSymbol = {
   id: 'ah-pump', title: '离心泵', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-pump'),
+  twin: { model: 'pump', orientation: 'elevation', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'box' },
   svg: SVG, width: 64, height: 64,
   props: {
     fill: { title: '主体色', type: 'color', val: '#52c41a' },

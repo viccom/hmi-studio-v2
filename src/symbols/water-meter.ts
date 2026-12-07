@@ -22,6 +22,7 @@ const THUMB = `<svg viewBox="0 0 120 94" xmlns="http://www.w3.org/2000/svg">
 
 export const waterMeter: HmiSymbol = {
   id: 'ah-water-meter', title: '水表盘', type: 'custom-svg', thumbnail: svgThumbnail(THUMB, 'ah-water-meter'),
+  twin: { model: 'instrument', orientation: 'elevation', binding: 'value', roles: { value: 'props.text.val' }, extentsPreset: 'box' },
   width: 180, height: 140,
   props: {
     fill: { title: '瞬时盘指针色', type: 'color', val: '#58a6ff' },

@@ -61,6 +61,16 @@ exports[`电机（批 2） > 结构快照（ILeftAsideConfigItemPublic） 1`] = 
 </svg>",
   "thumbnail": "data:image/svg+xml;utf8,%3Csvg%20data-ah-id%3D%22ah-motor%22%20viewBox%3D%220%200%2064%2048%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%3C!--%20%E9%A1%B6%E9%83%A8%E6%8E%A5%E7%BA%BF%E7%9B%92%20--%3E%0A%20%20%3Crect%20x%3D%2212%22%20y%3D%222%22%20width%3D%2214%22%20height%3D%227%22%20rx%3D%221%22%2F%3E%0A%20%20%3C!--%20%E7%94%B5%E6%9C%BA%E5%A3%B3%EF%BC%88%E5%90%AB%E6%95%A3%E7%83%AD%E7%AD%8B%E5%AE%9A%E8%89%B2%E7%BC%9D%EF%BC%89%2B%20%E8%BD%B4%E4%BC%B8%20%2B%20%E5%BA%95%E8%84%9A%EF%BC%9A%E4%B8%8D%E5%86%99%20fill%20%E9%9D%A0%20use%20%E5%B1%9E%E6%80%A7%E7%BB%A7%E6%89%BF%E7%8A%B6%E6%80%81%E8%89%B2%20--%3E%0A%20%20%3Crect%20x%3D%226%22%20y%3D%229%22%20width%3D%2236%22%20height%3D%2226%22%20rx%3D%225%22%2F%3E%0A%20%20%3Cg%20stroke%3D%22rgba(0%2C0%2C0%2C0.55)%22%20stroke-width%3D%221%22%3E%0A%20%20%20%20%3Cline%20x1%3D%2215%22%20y1%3D%2212%22%20x2%3D%2215%22%20y2%3D%2232%22%2F%3E%0A%20%20%20%20%3Cline%20x1%3D%2221%22%20y1%3D%2212%22%20x2%3D%2221%22%20y2%3D%2232%22%2F%3E%0A%20%20%20%20%3Cline%20x1%3D%2227%22%20y1%3D%2212%22%20x2%3D%2227%22%20y2%3D%2232%22%2F%3E%0A%20%20%20%20%3Cline%20x1%3D%2233%22%20y1%3D%2212%22%20x2%3D%2233%22%20y2%3D%2232%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%0A%20%20%3Crect%20x%3D%2210%22%20y%3D%2235%22%20width%3D%2210%22%20height%3D%225%22%20rx%3D%221%22%2F%3E%0A%20%20%3Crect%20x%3D%2230%22%20y%3D%2235%22%20width%3D%2210%22%20height%3D%225%22%20rx%3D%221%22%2F%3E%0A%20%20%3C!--%20%E5%A3%B3%E4%BD%93%2F%E8%BD%B4%E4%BC%B8%E5%AE%9A%E8%89%B2%E8%BD%AE%E5%BB%93%20--%3E%0A%20%20%3Crect%20x%3D%226%22%20y%3D%229%22%20width%3D%2236%22%20height%3D%2226%22%20rx%3D%225%22%20fill%3D%22none%22%20stroke%3D%22rgba(0%2C0%2C0%2C0.55)%22%20stroke-width%3D%221%22%2F%3E%0A%20%20%3Crect%20x%3D%2242%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%228%22%20rx%3D%221%22%20fill%3D%22none%22%20stroke%3D%22rgba(0%2C0%2C0%2C0.55)%22%20stroke-width%3D%221%22%2F%3E%0A%3C%2Fsvg%3E",
   "title": "电机",
+  "twin": {
+    "binding": "state",
+    "extentsPreset": "box",
+    "model": "motor",
+    "orientation": "elevation",
+    "roles": {
+      "run": "props.animation.val",
+    },
+    "threshold": 0.5,
+  },
   "type": "svg",
   "width": 64,
 }

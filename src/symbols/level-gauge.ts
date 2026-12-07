@@ -26,6 +26,7 @@ const SVG = `<svg viewBox="0 0 28 64" xmlns="http://www.w3.org/2000/svg">
 
 export const levelGauge: HmiSymbol = {
   id: 'ah-level-gauge', title: '液位计', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-level-gauge'),
+  twin: { model: 'instrument', orientation: 'elevation', binding: 'level', roles: { level: 'props.h.val' }, levelRange: [0, 100], extentsPreset: 'vessel' },
   svg: SVG, width: 28, height: 64,
   props: {
     fill: { title: '读数条色', type: 'color', val: '#1677ff' },

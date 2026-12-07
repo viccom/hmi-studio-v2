@@ -18,6 +18,7 @@ const THUMB = `<svg viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg">
 
 export const gaugePressure: HmiSymbol = {
   id: 'ah-gauge-pressure', title: '压力表盘', type: 'custom-svg', thumbnail: svgThumbnail(THUMB, 'ah-gauge-pressure'),
+  twin: { model: 'instrument', orientation: 'elevation', binding: 'value', roles: { value: 'props.text.val' }, extentsPreset: 'box' },
   width: 120, height: 96,
   props: {
     fill: { title: '弧/指针色', type: 'color', val: '#e6b32a' },

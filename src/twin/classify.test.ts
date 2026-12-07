@@ -10,7 +10,11 @@
 import { describe, it, expect } from 'vitest'
 import type { IDoneJson } from '@iotgit/hmi-core'
 import { SYMBOL_GROUP_DEFS } from '../symbols/groups'
-import { classifyTwin } from './classify'
+import { classifyTwin, createTwinClassify, twinRolesOf } from './classify'
+import type { TwinRegisterMeta } from '@iotgit/hmi-core/twin'
+import { packSymbols } from '../symbols/pack-symbols'
+import { allSymbols } from '../symbols/registry'
+import { twinRuleOf } from '@iotgit/hmi-core/twin'
 
 /** 造一个最小图元：classify 只读 type/tag/props，其余字段不参与判定。
  *  props 允许两种形状（平面值 / { val } 描述符），故不收在 IDoneJson 的强类型里 */
@@ -61,9 +65,17 @@ describe('classifyTwin 对图元目录全覆盖', () => {
     expect(classifyTwin(item({ tag: 'ah-area-card', props: { title: '水系统' } }))).toEqual({ skip: true })
   })
 
-  it('未知 tag → null（进未投影清单，不静默）', () => {
-    expect(classifyTwin(item({ tag: 'ah-no-such-thing' }))).toBeNull()
-    expect(classifyTwin(item({ tag: 'some-plugin-widget' }))).toBeNull()
+  it('S5：未知 tag → 兜底灰盒（不再返回 null；报告由 K6 notes 标注）', () => {
+    for (const tag of ['ah-no-such-thing', 'some-plugin-widget', 'hp-boiler-shell']) {
+      const cls = classifyTwin(item({ tag }))!
+      expect(cls, tag).not.toBeNull()
+      expect(cls.symbol?.model, tag).toBe('generic')
+      expect(typeof cls.symbol?.extents, tag).toBe('function')
+    }
+  })
+
+  it('S5：没有 tag 的纯媒体（图片/视频）→ skip', () => {
+    expect(classifyTwin(item({ tag: '', type: 'img' }))).toEqual({ skip: true })
   })
 
   it('ah-bi- 前缀整体 skip（含目录之外的新 BI 图元也不会漏成 null）', () => {
@@ -173,6 +185,92 @@ describe('classifyTwin 占地公式（extents：只断符号与相对关系）',
         expect(e.hz, tag).toBeGreaterThan(0)
         expect(e.top, tag).toBeGreaterThan(0)
       }
+    }
+  })
+})
+
+// ── S2 / S3（2026-12-07）：语义跟图元走 + 行业包全覆盖 ──
+describe('S2：设备图元自带的 twin 节（makeRegistryClassify 查表）', () => {
+  const DEVICE_TAGS = [
+    'ah-pump', 'ah-fan', 'ah-agitator', 'ah-motor', 'ah-tank', 'ah-level-gauge',
+    'ah-gate-valve', 'ah-butterfly-valve', 'ah-check-valve', 'ah-ball-valve', 'ah-safety-valve',
+    'ah-solenoid-valve', 'ah-flow-meter',
+    'ah-gauge-pressure', 'ah-thermometer', 'ah-water-meter', 'ah-gas-meter', 'ah-power-gauge',
+  ]
+
+  it('18 个设备图元都声明了 twin 节（新增图元忘了写 = 这条红）', () => {
+    for (const tag of DEVICE_TAGS) {
+      const s = allSymbols().find((x) => x.id === tag)
+      expect(s, tag).toBeTruthy()
+      expect(s!.twin, `${tag} 缺 twin 节`).toBeTruthy()
+    }
+  })
+
+  it('新图元只写 twin 节就能投影（不改 classify 文件）：注入合成索引验证注册表通路', () => {
+    const synthetic: Record<string, { twin?: TwinRegisterMeta }> = {
+      'my-new-pump': {
+        twin: { model: 'pump', orientation: 'elevation', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'box' },
+      },
+    }
+    const classify2 = createTwinClassify((tag) => synthetic[tag])
+    const cls = classify2(item({ tag: 'my-new-pump' }))!
+    expect(cls.symbol!.model).toBe('pump')
+    expect(cls.symbol!.binding).toBe('state')
+    expect(cls.symbol!.roles!.run).toBe('props.animation.val')
+    // 同一份索引里没有的 tag 仍走 S5 兜底（新图元忘了写 twin 节也不会消失）
+    expect(classify2(item({ tag: 'my-other-thing' }))!.symbol!.model).toBe('generic')
+  })
+
+  it('覆盖表里的条目与图元自带的 twin 节语义一致（防两处漂移）', () => {
+    for (const tag of ['ah-gate-valve', 'ah-flow-meter', 'ah-tank', 'ah-gauge-pressure']) {
+      const s = allSymbols().find((x) => x.id === tag)!
+      const cls = classifyTwin(item({ tag }))!
+      expect(cls.symbol!.model, tag).toBe(s.twin!.model ?? tag)
+      expect(cls.symbol!.orientation ?? 'elevation', tag).toBe(s.twin!.orientation ?? 'elevation')
+      expect(cls.symbol!.binding ?? 'none', tag).toBe(s.twin!.binding ?? 'none')
+    }
+  })
+
+  it('角色路径从语义表反查（E1 的数据源，S2 后覆盖表 ∪ twin 节）', () => {
+    expect(twinRolesOf('ah-gate-valve').map((r) => [r.role, r.path])).toEqual([['run', 'props.animation.val']])
+    expect(twinRolesOf('ah-tank').map((r) => [r.role, r.path])).toEqual([['level', 'props.h.val']])
+    expect(twinRolesOf('ah-gauge-pressure').map((r) => [r.role, r.path])).toEqual([['value', 'props.text.val']])
+    expect(twinRolesOf('ah-pump')[0]).toMatchObject({ role: 'run', title: '3D 运行位' })
+    expect(twinRolesOf('text-vue')).toEqual([])
+    expect(twinRolesOf(undefined)).toEqual([])
+  })
+})
+
+describe('S3：行业包 142 个图元全部有判定（30 个 pi-* 有语义，112 个 hp-* 靠 S5 兜底）', () => {
+  const pack = packSymbols()
+  it('没有一个行业包图元落在 null', () => {
+    const missing: string[] = []
+    for (const s of pack) {
+      if (classifyTwin(item({ tag: s.id })) == null) missing.push(s.id)
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('pi-*：24 个是设备语义、6 个是明确的展示件（4 位号气泡 + 2 条 2D 线型）', () => {
+    const pi = pack.filter((s) => s.id.startsWith('pi-'))
+    expect(pi.length).toBe(30)
+    const symbols = pi.filter((s) => classifyTwin(item({ tag: s.id }))!.symbol)
+    const skips = pi.filter((s) => classifyTwin(item({ tag: s.id }))!.skip)
+    expect(symbols.length).toBe(24)
+    expect(skips.map((s) => s.id).sort()).toEqual(['pi-line-electric', 'pi-line-process', 'pi-tag-ft', 'pi-tag-lt', 'pi-tag-pt', 'pi-tag-tt'])
+    // 代表性模型键：泵 → pump、闸阀 → valve:gate、就地仪表 → instrument
+    const model = (id: string) => classifyTwin(item({ tag: id }))!.symbol!.model
+    expect(model('pi-pump-centrifugal')).toBe('pump')
+    expect(model('pi-valve-gate')).toBe('valve:gate')
+    expect(model('pi-instrument-field')).toBe('instrument')
+  })
+
+  it('hp-*：112 个全部落 S5 兜底灰盒（有判定、可投影、报告标注）', () => {
+    const hp = pack.filter((s) => s.id.startsWith('hp-'))
+    expect(hp.length).toBe(112)
+    for (const s of hp) {
+      const cls = classifyTwin(item({ tag: s.id }))!
+      expect(cls.symbol?.model, s.id).toBe('generic')
     }
   })
 })

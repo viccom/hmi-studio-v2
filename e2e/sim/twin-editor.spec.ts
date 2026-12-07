@@ -234,3 +234,64 @@ test.describe('投影报告能指出问题（E4）', () => {
     await expect(rep).toContainText('没有孪生语义')
   })
 })
+
+// ── 阶段 3：结构覆盖（S3 行业包 / S5 兜底 / K4 注册表 / E6 运行页质量角标）──
+test.describe('阶段 3：行业包语义与兜底（S3/S5/K4/E6）', () => {
+  const SLUG3 = V2_SIM_PREFIX + 'stage3'
+
+  test.afterAll(async () => {
+    const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
+    const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
+    const token = ((await login.json()) as { token: string }).token
+    const headers = { authorization: 'Bearer ' + token }
+    const list = await ctx.get('/api/v1/screens', { headers })
+    if (list.ok()) {
+      const body = (await list.json()) as { screens: string[] }
+      for (const id of body.screens.filter((s) => s.startsWith(V2_SIM_PREFIX))) {
+        await ctx.delete('/api/v1/screens/' + id, { headers })
+      }
+    }
+    await ctx.dispose()
+  })
+
+  test('行业包：pi-* 有专属语义、hp-* 落兜底灰盒；运行页质量角标显示 1', async ({ page }) => {
+    await loginSim(page)
+    const api = await simApi(page)
+    const custom = (id: string, tag: string, left: number): Record<string, unknown> => ({
+      id, title: id, type: 'svg', tag,
+      binfo: { angle: 0, left, top: 240, width: 90, height: 90 },
+      common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
+      events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
+      props: {}, binds: [],
+    })
+    const doc = templateDoc()
+    const json = doc.json as Array<Record<string, unknown>>
+    json.length = 0 // 只要这两台：一个行业包泵（S3 语义）一个 FUXA 图元（S5 兜底）
+    json.push(custom('pi-pump', 'pi-pump-centrifugal', 120))
+    // K4：pi-compressor 的模型键由宿主 registerTwinModel 提供（不是兜底）
+    json.push(custom('pi-compressor', 'pi-compressor', 320))
+    json.push(custom('hp-thing', 'hp-boiler-shell', 520))
+    expect((await api.put('/api/v1/screens/' + SLUG3, doc)).status()).toBe(200)
+
+    await page.goto('/view/' + SLUG3 + '?mode=3d')
+    const host = page.getByTestId('twin-view')
+    await expect(host).toBeVisible({ timeout: 40_000 })
+    await expect(host.locator('.twin-title-sub')).toContainText('3 台设备', { timeout: 20_000 })
+    // 运行页质量角标（E6）：兜底 1 项 → 角标数字 1
+    const chip = page.getByTestId('twin-quality')
+    await expect(chip).toBeVisible()
+    await expect(chip.locator('.sb-badge')).toHaveText('1')
+    await chip.click()
+    await expect(page.locator('.twin-quality-popper')).toContainText('兜底灰盒')
+  })
+
+  test('报告零缺漏的画面：质量角标不带数字（不着色）', async ({ page }) => {
+    await loginSim(page)
+    await page.goto('/view/twin-template?mode=3d')
+    await expect(page.getByTestId('twin-view')).toBeVisible({ timeout: 40_000 })
+    const chip = page.getByTestId('twin-quality')
+    await expect(chip).toBeVisible()
+    await expect(chip.locator('.sb-badge')).toHaveCount(0)
+    await expect(chip).not.toHaveClass(/sb-degraded/)
+  })
+})

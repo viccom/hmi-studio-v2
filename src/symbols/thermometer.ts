@@ -20,6 +20,7 @@ const THUMB = `<svg viewBox="0 0 64 150" xmlns="http://www.w3.org/2000/svg">
 
 export const thermometer: HmiSymbol = {
   id: 'ah-thermometer', title: '温度计', type: 'custom-svg', thumbnail: svgThumbnail(THUMB, 'ah-thermometer'),
+  twin: { model: 'instrument', orientation: 'elevation', binding: 'value', roles: { value: 'props.text.val' }, extentsPreset: 'box' },
   width: 64, height: 150,
   props: {
     fill: { title: '液色', type: 'color', val: '#f5222d' },

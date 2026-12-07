@@ -27,6 +27,7 @@ const SVG = `<svg viewBox="0 0 48 64" xmlns="http://www.w3.org/2000/svg">
 
 export const tank: HmiSymbol = {
   id: 'ah-tank', title: '罐', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-tank'),
+  twin: { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: 'props.h.val' }, levelRange: [0, 100], extentsPreset: 'vessel' },
   svg: SVG, width: 48, height: 64,
   props: {
     fill: { title: '液色', type: 'color', val: '#1677ff' },

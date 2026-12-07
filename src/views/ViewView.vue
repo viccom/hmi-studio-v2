@@ -14,6 +14,7 @@ import type { IExportJson } from '@iotgit/hmi-core'
 import { MtTwinViewer, projectTwin } from '@iotgit/hmi-core/twin'
 import type { TwinFaultOf, TwinItem } from '@iotgit/hmi-core/twin'
 import { classifyTwin } from '../twin/classify'
+import { twinReport } from '../twin/report'
 import { pickTwinKpis } from '../twin/kpis'
 import { screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
 import { setAgentPageScreenInfo } from '../lib/agent-context'
@@ -255,6 +256,8 @@ const kpiLabelOf = (field: string): { label?: string; unit?: string } => KPI_LAB
 /** 同一份 KPI 结果同时喂 3D viewer 与 2D 浮层（R51：两侧读数同源） */
 const twinKpis = computed(() => pickTwinKpis(twinDoc.value, kpiLabelOf))
 const twinLayout = computed(() => (twinDoc.value ? projectTwin(twinDoc.value, { classify: classifyTwin }) : null))
+/** E6：运行页的「3D 质量」角标——兜底 / 模型键未注册 / 未投影都在这里可见（线上退化不能没人知道） */
+const twinReportInfo = computed(() => (twinDoc.value && twinLayout.value ? twinReport(twinDoc.value, twinLayout.value) : null))
 /** KPI 当前值（读同一点位表）。格式与 3D viewer 的 kpiValue 逐字对齐：
  *  可解析为有限数 → 保留 1 位小数；否则 '----'。两侧数值格式必须一致（R51 图像核验）。 */
 function kpiValue(field: string): string {
@@ -767,6 +770,25 @@ onUnmounted(() => {
       <span v-if="activeDev" class="sb-dev" data-testid="active-dev">设备 {{ activeDev }}</span>
       <span class="state" :class="state" :data-state="state">{{ stateLabel() }}</span>
       <span class="sb-points" title="订阅点位数（去重 field）">订阅 {{ bindFields.length }} 点</span>
+      <el-popover v-if="twinReportInfo" trigger="click" :width="380" popper-class="twin-quality-popper">
+        <template #reference>
+          <button
+            class="sb-btn" :class="{ 'sb-degraded': twinReportInfo.blocking > 0 }"
+            data-testid="twin-quality"
+            title="3D 投影质量：有兜底/未注册模型/未投影项时着色，点开看报告"
+          >
+            3D 质量<span v-if="twinReportInfo.blocking" class="sb-badge">{{ twinReportInfo.blocking }}</span>
+          </button>
+        </template>
+        <div class="tq-sum">{{ twinReportInfo.devices }} 台设备 · {{ twinReportInfo.links }} 条管线 · {{ twinReportInfo.areas }} 个区域</div>
+        <div v-if="!twinReportInfo.rows.length" class="tq-ok">报告零缺漏</div>
+        <ul v-else class="tq-list">
+          <li v-for="r in twinReportInfo.rows" :key="`${r.id}:${r.reason}`">
+            <code>{{ r.id }}</code><span class="tq-tag">{{ r.tag }}</span>
+            <div class="tq-text">{{ r.text }}</div>
+          </li>
+        </ul>
+      </el-popover>
       <el-popover v-if="deadFields.length" trigger="click" :width="280">
         <template #reference>
           <button class="sb-btn sb-dead" data-testid="dead-trigger">无数据 {{ deadFields.length }} 点</button>
@@ -922,4 +944,15 @@ onUnmounted(() => {
 .sb-user { color: var(--el-text-color-secondary); }
 .dead-list { margin: 0; padding: 0 0 0 4px; list-style: none; font-family: monospace; }
 .dead-list li { padding: 2px 0; }
+.sb-degraded { color: var(--el-color-warning); border-color: var(--el-color-warning); }
+</style>
+
+<style>
+/* E6 的 popover 内容挂在 body（teleport），scoped 够不着——用 popper-class 命名空间 */
+.twin-quality-popper .tq-sum { font-size: 12px; color: var(--el-text-color-regular); margin-bottom: 6px; }
+.twin-quality-popper .tq-ok { font-size: 12px; color: var(--el-color-success); }
+.twin-quality-popper .tq-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+.twin-quality-popper .tq-list li { padding: 6px 4px; border-bottom: 1px solid var(--el-border-color-lighter); font-size: 12px; }
+.twin-quality-popper .tq-tag { color: var(--el-text-color-secondary); font-size: 11px; margin-left: 6px; font-family: monospace; }
+.twin-quality-popper .tq-text { color: var(--el-text-color-secondary); margin-top: 3px; line-height: 1.5; }
 </style>

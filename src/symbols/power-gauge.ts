@@ -20,6 +20,7 @@ const THUMB = `<svg viewBox="0 0 120 106" xmlns="http://www.w3.org/2000/svg">
 
 export const powerGauge: HmiSymbol = {
   id: 'ah-power-gauge', title: '电表功率盘', type: 'custom-svg', thumbnail: svgThumbnail(THUMB, 'ah-power-gauge'),
+  twin: { model: 'instrument', orientation: 'elevation', binding: 'value', roles: { value: 'props.text.val' }, extentsPreset: 'box' },
   width: 180, height: 160,
   props: {
     fill: { title: '指针/弧色', type: 'color', val: '#e6b32a' },

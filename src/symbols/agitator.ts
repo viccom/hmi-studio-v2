@@ -33,6 +33,7 @@ const SVG = `<svg viewBox="0 0 48 64" xmlns="http://www.w3.org/2000/svg">
 
 export const agitator: HmiSymbol = {
   id: 'ah-agitator', title: '搅拌器', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-agitator'),
+  twin: { model: 'agitator', orientation: 'elevation', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'box' },
   svg: SVG, width: 48, height: 64,
   props: {
     fill: { title: '主体色', type: 'color', val: '#52c41a' },

@@ -21,6 +21,7 @@ const SVG = `<svg viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
 
 export const checkValve: HmiSymbol = {
   id: 'ah-check-valve', title: '止回阀', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-check-valve'),
+  twin: { model: 'valve:check', orientation: 'inline', extentsPreset: 'fitting' },
   svg: SVG, width: 64, height: 40,
   props: {
     fill: { title: '阀体色', type: 'color', val: '#52c41a' },

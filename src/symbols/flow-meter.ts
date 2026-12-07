@@ -29,6 +29,7 @@ const SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
 
 export const flowMeter: HmiSymbol = {
   id: 'ah-flow-meter', title: '流量计', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-flow-meter'),
+  twin: { model: 'flow-meter', orientation: 'inline', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'fitting' },
   svg: SVG, width: 64, height: 64,
   props: {
     fill: { title: '表体色', type: 'color', val: '#1677ff' },

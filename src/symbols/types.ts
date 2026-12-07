@@ -44,4 +44,13 @@
 export type { ILeftAsideConfigItemPublic, IDoneJsonPort } from '@iotgit/hmi-core'
 
 /** 本仓图元定义（ILeftAsideConfigItemPublic 别名——注册表/管道统一引用） */
-export type HmiSymbol = import('@iotgit/hmi-core').ILeftAsideConfigItemPublic
+/**
+ * 图元定义 + 宿主自带的孪生语义（S2）。
+ *
+ * 内核的注册项类型（`ILeftAsideConfigItemPublic`）要到 K5 才放开 `twin` 字段；在此之前宿主用
+ * 结构扩展承载（内核验证工程先例 `verification/twin/symbols.ts`）：`registerConfig` 是展开拷贝，
+ * 额外键原样保留。S2 之后 classify 用 `makeRegistryClassify` 查这张索引——语义跟图元走。
+ */
+export type HmiSymbol = import('@iotgit/hmi-core').ILeftAsideConfigItemPublic & {
+  twin?: import('@iotgit/hmi-core/twin').TwinRegisterMeta
+}

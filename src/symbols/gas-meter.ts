@@ -26,6 +26,7 @@ const THUMB = `<svg viewBox="0 0 120 94" xmlns="http://www.w3.org/2000/svg">
 
 export const gasMeter: HmiSymbol = {
   id: 'ah-gas-meter', title: '燃气表盘', type: 'custom-svg', thumbnail: svgThumbnail(THUMB, 'ah-gas-meter'),
+  twin: { model: 'instrument', orientation: 'elevation', binding: 'value', roles: { value: 'props.text.val' }, extentsPreset: 'box' },
   width: 180, height: 140,
   props: {
     fill: { title: '余额常态色', type: 'color', val: '#e6f7ff' },

@@ -3,13 +3,20 @@
  *
  * 内核 `projectTwin` 不含任何具体图元知识：每张 2D 画面落到地面，靠的就是这里
  * `classifyTwin(item)` 对每个图元给出 symbol / area / link / skip 判定。
- * 判定表按 `src/symbols/groups.ts` 的分组组织：设备 / 管件 / 仪表给 TwinSymbolRule，
- * 区域框（ah-zone-frame）给 area，连线给 link，纯展示件给 skip（明知不投影、不进未投影清单），
- * **未知 tag 返回 null**（进投影报告的 unclassified 清单，不静默吞掉）。
  *
- * 模型键取内核内置集合（`hmi-core/src/twin/models.ts` 实证）：
- * pump / fan / motor / agitator / tank / instrument / valve:gate / valve:control /
- * valve:check / flow-meter / switch / generic（其余落 generic）。
+ * **S2（2026-12-07）：语义跟图元走。** 设备图元在自己的定义里声明 `twin` 节（模型键 / 朝向 /
+ * 角色 / 占地预设），本文件用内核 `makeRegistryClassify` 建立"tag → 注册项"索引查表——
+ * 新增一个设备图元只要写 `twin` 节就能投影，不必回来改这张表。
+ * 判定顺序即语义：`OVERRIDES`（宿主覆盖，最强）→ 图元注册项的 `twin` 节 → 兜底 `restClassify`。
+ *
+ * 覆盖表里只留**预设表达不了**的形状（内核注册元数据只有 box/vessel/fitting/full 四个预设）：
+ *  - 立视机器（泵/风机/搅拌/电机）的 0 尺寸盒子兜底下限；
+ *  - 罐/液位计的 0 尺寸兜底；
+ *  - 仪表站杆（0.3 m 底座 + 1.25 m 站杆 + 表头）。
+ *
+ * S3：行业包 30 个 `pi-*` 的语义也在覆盖表（不往 `packs/industry` 塞 `twin` 节——内核保持零行业词）。
+ * S5：**兜底判定**——未判定的图元不再返回 `null`（3D 里凭空消失），而是给一条 `model: 'generic'`
+ * 的兜底规则（最差也是"标着 ID 的灰盒子 + 报告提示（内核 K6 的 notes）"）。展示件仍显式 skip。
  *
  * 宿主点位约定（孪生画面制作规则，roleFields 按 bind_attr 在 item.binds 里查点位）：
  *  - run   绑 `props.animation.val`（泵/风机/搅拌本来就是 switch 属性，2D 叶轮随之转动；
@@ -17,18 +24,18 @@
  *  - level 绑 `props.h.val`（罐/液位计现成属性，0–100%）；
  *  - value 绑 `props.text.val`（值牌路径，统一约定；仪表盘面 2D 读数走各自的
  *    props.value/flow/total，与本角色互不干扰）；
- *  - fault 不走 bind：由运行页把 `<devid>.__prio` 合成点位交给 `faultOf` 判定，
- *    所以本表没有 fault 角色。
+ *  - fault 不走 bind：由运行页把 `<devid>.__prio` 合成点位交给 `faultOf` 判定。
  *
- * 孪生画面约定：设备图元的 `id` = devid（如 `dev_em1`），faultOf 靠
- * `${item.id}.__prio` 查告警。classify 本身不依赖该约定，仅注释备忘。
+ * 孪生画面约定：设备图元的 `id` = devid（如 `dev_em1`），faultOf 靠 `${item.id}.__prio` 查告警。
  *
  * extents 入参 w/d/h 是**已乘过 scale（米）的盒子尺寸**（inline 的 d 由投影取宽的一半）；
- * 下面的占地公式是本仓自写的占地表征，不搬内核验证工程的具体数值。
+ * 覆盖表里的公式是本仓自写的占地表征，不搬内核验证工程的具体数值。
  */
 import type { IDoneJson } from '@iotgit/hmi-core'
-import { twinExtentsOf } from '@iotgit/hmi-core/twin'
-import type { TwinClassify, TwinExtents, TwinSymbolRule } from '@iotgit/hmi-core/twin'
+import { makeRegistryClassify, twinExtentsOf, twinRuleOf } from '@iotgit/hmi-core/twin'
+import type { TwinClassify, TwinExtents, TwinRegisterMeta, TwinSymbolRule } from '@iotgit/hmi-core/twin'
+import { allSymbols } from '../symbols/registry'
+import type { HmiSymbol } from '../symbols/types'
 
 /** 三类角色的宿主约定 bind_attr（见文件头） */
 const RUN = 'props.animation.val'
@@ -75,36 +82,156 @@ function standInstrument(_w: number): TwinExtents {
 }
 
 /**
- * tag → 孪生规则。threshold 缺省 0.5、levelRange 缺省 [0,100] 是内核 projectTwin
- * 的兜底，这里对用到对应角色的条目显式写出，让表本身可读、可审计。
+ * 覆盖层（优先于图元自带的 `twin` 节）：预设表达不了的 11 个宿主图元。
+ * threshold 缺省 0.5、levelRange 缺省 [0,100] 是内核 projectTwin 的兜底，这里对用到对应角色的
+ * 条目显式写出，让表本身可读、可审计。
  */
-const TWIN_RULES: Record<string, TwinSymbolRule> = {
-  // ── 过程设备 ──
+const AH_OVERRIDES: Record<string, TwinSymbolRule> = {
+  // 立视机器：预设表达不了 0 尺寸兜底
   'ah-pump': { model: 'pump', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
   'ah-fan': { model: 'fan', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
   'ah-agitator': { model: 'agitator', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
   // 电机 2D 是 common_animations 整件旋转、没有 animation 开关属性——run 位仍按约定绑（见文件头）
   'ah-motor': { model: 'motor', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  // 立式容器：0 尺寸兜底
   'ah-tank': { model: 'tank', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extents: vessel },
   // 液位计：细罐当仪表读，模型键按"仪表=instrument"归类，液位角色照常
   'ah-level-gauge': { model: 'instrument', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extents: vessel },
-
-  // ── 阀门管件（inline 骑管；阀类无 animation 属性，run 位绑上只喂 3D 状态灯）──
+  // 在线管件（阀/流量计）：预设本身不兜 0 尺寸；这里每类只比预设多一层下限（形状与预设逐位相同）
   'ah-gate-valve': { model: 'valve:gate', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   'ah-butterfly-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   'ah-check-valve': { model: 'valve:check', orientation: 'inline', extents: fitting },
   'ah-ball-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   'ah-safety-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   'ah-solenoid-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
-  // 流量计只报「有没有流」：读数大于阈值即运行，带动两端管线流动
   'ah-flow-meter': { model: 'flow-meter', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
-
-  // ── 仪表计量（读数走 value 角色；盘面 2D 仍由各自 value/flow/total 属性驱动）──
+  // 仪表计量：站杆形状，预设表达不了（读数走 value 角色；盘面 2D 仍由各自 value/flow/total 属性驱动）
   'ah-gauge-pressure': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
   'ah-thermometer': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
   'ah-water-meter': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
   'ah-gas-meter': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
   'ah-power-gauge': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
+}
+
+/**
+ * S3：行业包 30 个 `pi-*` 的孪生语义（112 个 `hp-*` 靠 S5 兜底）。
+ *
+ * 只写注册元数据（`TwinRegisterMeta`，可序列化），由内核 `twinRuleOf` 展开成规则——
+ * 这份表本身就能在未来迁到图元包（K5）而不用改形状。仪表站杆预设表达不了，单列覆盖。
+ */
+const PI_META: Record<string, TwinRegisterMeta> = {
+  // —— 旋转机械 ——
+  'pi-pump-centrifugal': { model: 'pump', orientation: 'elevation', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'box' },
+  'pi-pump-metering': { model: 'pump', orientation: 'elevation', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'box' },
+  // 模型键 `compressor` 由宿主经 K4 `registerTwinModel` 注册（src/twin/custom-models.ts）——形状不必进内核
+  'pi-compressor': { model: 'compressor', orientation: 'elevation', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'box' },
+  'pi-fan': { model: 'fan', orientation: 'elevation', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'box' },
+  'pi-motor': { model: 'motor', orientation: 'elevation', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'box' },
+  'pi-reducer': { model: 'motor', orientation: 'elevation', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'box' },
+  // —— 容器 ——
+  'pi-tank-vertical': { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extentsPreset: 'vessel' },
+  'pi-tank-horizontal': { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extentsPreset: 'vessel' },
+  'pi-tank-open': { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extentsPreset: 'vessel' },
+  'pi-column': { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extentsPreset: 'vessel' },
+  'pi-filter': { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extentsPreset: 'vessel' },
+  'pi-heat-exchanger': { model: 'tank', orientation: 'elevation', extentsPreset: 'box' },
+  'pi-heat-exchanger-plate': { model: 'tank', orientation: 'elevation', extentsPreset: 'box' },
+  // —— 阀门（inline 骑管；跑位只喂 3D 状态灯）——
+  'pi-valve-gate': { model: 'valve:gate', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-globe': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-ball': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-butterfly': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-check': { model: 'valve:check', orientation: 'inline', extentsPreset: 'fitting' },
+  'pi-valve-control': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-relief': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-three-way': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  // —— 管件与就地仪表 ——
+  'pi-strainer-y': { model: 'valve:check', orientation: 'inline', extentsPreset: 'fitting' },
+  'pi-flange': { model: 'valve:check', orientation: 'inline', extentsPreset: 'fitting' },
+  'pi-instrument-field': { model: 'instrument', orientation: 'elevation', binding: 'value', roles: { value: VALUE }, extentsPreset: 'box' },
+}
+
+/** 覆盖层 = 宿主 11 条 + 行业包 24 条图元语义（pi-instrument-field 用站杆公式） */
+const OVERRIDES: Record<string, TwinSymbolRule> = { ...AH_OVERRIDES }
+for (const [tag, meta] of Object.entries(PI_META)) OVERRIDES[tag] = twinRuleOf(tag, meta)
+// 行业包就地仪表：与 ah-* 仪表同款站杆（预设表达不了）
+OVERRIDES['pi-instrument-field'] = { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) }
+
+/** 明知只在 2D 的展示 / 操作件：skip = 不投影也不进未投影清单 */
+const DISPLAY_ONLY = new Set([
+  // 内置与导航
+  'text-vue', 'sys-button-vue', 'ah-nav-button', 'ah-dev-selector',
+  // 电气与操作
+  'ah-digital-display', 'ah-meter-panel', 'ah-dis-switch', 'ah-push-button', 'ah-selector-switch', 'ah-stack-light',
+  // 趋势与 BI 族
+  'ah-trend-chart', 'ah-hist-trend',
+  // 工业功能件（区域卡片 = L1 KPI 展示件，不是区域；区域圈地走 ah-zone-frame）
+  'ah-value-block', 'ah-sparkline', 'ah-status-badge', 'ah-alarm-badge', 'ah-quality-badge', 'ah-pipe',
+  'ah-area-card', 'ah-dev-faceplate',
+  // 面板浮层类（标题 / KPI 读数 / 图例）：纯 2D 展示件，3D 不需要
+  'ah-panel-title', 'ah-kpi-card', 'ah-legend',
+  // 行业包（S3）：4 个位号气泡 + 2 条 2D 线型（svg 型、没有锚点语义，永不进 3D）
+  'pi-tag-ft', 'pi-tag-lt', 'pi-tag-pt', 'pi-tag-tt',
+  'pi-line-process', 'pi-line-electric',
+])
+
+/** 只圈地的区域框：投影成 3D 地面平台，标题取 props.title（平面值 / { val } 描述符都兼容） */
+const AREA_TAG = 'ah-zone-frame'
+
+/** 存图 props 容忍两种形状：保存态平面值 / 仍是 { val } 描述符（同内核 project.ts 的 prop()） */
+function flatProp(props: unknown, key: string): unknown {
+  const v = (props as Record<string, unknown> | undefined | null)?.[key]
+  return v && typeof v === 'object' && 'val' in v ? (v as { val: unknown }).val : v
+}
+
+/**
+ * S5 兜底规则：有 tag 但没有任何判定的图元不再"凭空消失"——按通用盒子投影，
+ * 报告里由内核 K6 的 notes 标成 `fallback`。extents 必填，用 box 预设并给退化盒子兜底。
+ */
+const FALLBACK: TwinSymbolRule = {
+  model: 'generic',
+  binding: 'none',
+  extents: (w, d, h) => {
+    const ext = BOX(w, d, h)
+    return { hx: Math.max(0.2, ext.hx), hz: Math.max(0.2, ext.hz), top: Math.max(0.6, ext.top) }
+  },
+}
+
+/** symbol tag → 注册项索引（S2：图元定义自带 `twin` 节） */
+let symbolIndex: Map<string, HmiSymbol> | null = null
+function lookupSymbol(tag: string): HmiSymbol | undefined {
+  if (!symbolIndex) symbolIndex = new Map(allSymbols().map((s) => [s.id, s]))
+  return symbolIndex.get(tag)
+}
+
+/** 兜底判定：连线 / 区域 / 展示件 / 纯媒体 / 其余 → S5 灰盒 */
+function restClassify(item: IDoneJson): TwinClassify | null | undefined {
+  // 连线只认 type：内核对 sys-line 有专门链路（挂接边中点折线）
+  if (item.type === 'sys-line') return { link: 'flow' }
+  const tag = item.tag ?? ''
+  if (tag === AREA_TAG) return { area: { title: String(flatProp(item.props, 'title') ?? '区域') } }
+  if (!tag) return { skip: true } // 纯媒体（图片/视频）：没有图元语义可投影
+  if (tag.startsWith('ah-bi-') || DISPLAY_ONLY.has(tag)) return { skip: true }
+  return { symbol: FALLBACK }
+}
+
+/**
+ * 造一个 classify（S2）：`lookup` 把 tag 映射到注册项。宿主用 `allSymbols()` 索引；
+ * 用例/插件可注入自己的索引（证明"只写 twin 节、不改本文件也能投影"）。
+ */
+export function createTwinClassify(lookup: (tag: string) => { twin?: TwinRegisterMeta } | undefined) {
+  return makeRegistryClassify({ lookup, overrides: OVERRIDES, classify: restClassify })
+}
+
+const baseClassify = createTwinClassify(lookupSymbol)
+
+/**
+ * 一个图元的孪生判定。
+ * 判定顺序（内核 makeRegistryClassify）：覆盖表 → 图元自带 `twin` 节 → restClassify（含 S5 兜底）。
+ * S5 起返回值不再可能是 `null`：未知图元也会以灰盒投影并在报告里被标注。
+ */
+export function classifyTwin(item: IDoneJson): TwinClassify | null | undefined {
+  return baseClassify(item)
 }
 
 /** 角色 → 徽标文案（E1）：面板把这三个路径作为"3D 角色项"列出，图元没有该属性也列（仅 3D） */
@@ -122,56 +249,17 @@ export interface TwinRolePath {
 }
 
 /**
- * 一个图元的角色路径（E1 的唯一数据源，不在面板里另建映射）。
- * §7-H 的顾虑（"临时真源"）不成立：这就是语义表本身；S2 把语义挪到图元定义旁边之后，
- * 只需要把这个函数的实现换成语义注册表查询，面板不动。
- *
+ * 一个图元的角色路径（E1 的唯一数据源，S2 起数据源 = 覆盖表 ∪ 图元 `twin` 节）。
  * 只看 run/level/value——fault 不走 bind（由运行页把 `<devid>.__prio` 合成点位交给 faultOf）。
  */
 export function twinRolesOf(tag: string | null | undefined): TwinRolePath[] {
-  const rule = tag ? TWIN_RULES[tag] : undefined
-  const roles = rule?.roles ?? {}
+  if (!tag) return []
+  const roles: Partial<Record<'run' | 'level' | 'value', string>> =
+    OVERRIDES[tag]?.roles ?? lookupSymbol(tag)?.twin?.roles ?? {}
   const out: TwinRolePath[] = []
   for (const role of ROLE_ORDER) {
     const path = roles[role]
     if (path) out.push({ role, path, title: ROLE_TITLES[role] })
   }
   return out
-}
-
-/** 明知只在 2D 的展示 / 操作件：skip = 不投影也不进未投影清单 */
-const DISPLAY_ONLY = new Set([
-  // 内置与导航
-  'text-vue', 'sys-button-vue', 'ah-nav-button', 'ah-dev-selector',
-  // 电气与操作
-  'ah-digital-display', 'ah-meter-panel', 'ah-dis-switch', 'ah-push-button', 'ah-selector-switch', 'ah-stack-light',
-  // 趋势与 BI 族
-  'ah-trend-chart', 'ah-hist-trend',
-  // 工业功能件（区域卡片 = L1 KPI 展示件，不是区域；区域圈地走 ah-zone-frame）
-  'ah-value-block', 'ah-sparkline', 'ah-status-badge', 'ah-alarm-badge', 'ah-quality-badge', 'ah-pipe',
-  'ah-area-card', 'ah-dev-faceplate',
-  // 面板浮层类（标题 / KPI 读数 / 图例）：纯 2D 展示件，3D 不需要
-  'ah-panel-title', 'ah-kpi-card', 'ah-legend',
-])
-
-/** 只圈地的区域框：投影成 3D 地面平台，标题取 props.title（平面值 / { val } 描述符都兼容） */
-const AREA_TAG = 'ah-zone-frame'
-
-/** 存图 props 容忍两种形状：保存态平面值 / 仍是 { val } 描述符（同内核 project.ts 的 prop()） */
-function flatProp(props: unknown, key: string): unknown {
-  const v = (props as Record<string, unknown> | undefined | null)?.[key]
-  return v && typeof v === 'object' && 'val' in v ? (v as { val: unknown }).val : v
-}
-
-/** 一个图元的孪生判定：设备/管件/仪表 → symbol，区域框 → area，sys-line → link，展示件 → skip，其余 → null */
-export function classifyTwin(item: IDoneJson): TwinClassify | null | undefined {
-  // 连线只认 type：内核对 sys-line 有专门链路（挂接边中点折线）
-  if (item.type === 'sys-line') return { link: 'flow' }
-  const tag = item.tag ?? ''
-  if (tag === AREA_TAG) return { area: { title: String(flatProp(item.props, 'title') ?? '区域') } }
-  const rule = TWIN_RULES[tag]
-  if (rule) return { symbol: rule }
-  if (tag.startsWith('ah-bi-') || DISPLAY_ONLY.has(tag)) return { skip: true }
-  // 未知 tag：null 进未投影清单，不静默
-  return null
 }

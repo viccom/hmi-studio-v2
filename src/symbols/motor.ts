@@ -32,6 +32,7 @@ const SVG = `<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg">
 
 export const motor: HmiSymbol = {
   id: 'ah-motor', title: '电机', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-motor'),
+  twin: { model: 'motor', orientation: 'elevation', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'box' },
   svg: SVG, width: 64, height: 48,
   props: {
     fill: { title: '壳体色', type: 'color', val: '#52c41a' },

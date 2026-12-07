@@ -118,6 +118,20 @@ describe('twinReport：E4 编辑器版投影报告', () => {
     expect(row.text).toContain('管线（进 3D）')
   })
 
+  it('K6 提示进报告：兜底 / 模型键未注册都算阻塞，且各自有建议', () => {
+    const classify3 = (item: IDoneJson): TwinClassify => {
+      if (item.tag === 'ah-pump') return { symbol: rule }
+      return { symbol: { extents: twinExtentsOf('box'), model: item.id === 'ok-tag' ? 'ghost-model' : 'generic' } }
+    }
+    const d = doc([box('pump-1', 'ah-pump', 100, 100), box('u1', 'ah-pipe', 200, 100)])
+    const layout = projectTwin(d, { classify: classify3 })
+    const rep = twinReport(d, layout)
+    const u1 = rep.rows.find((r) => r.id === 'u1')!
+    expect(u1.reason).toBe('fallback')
+    expect(u1.text).toContain('兜底灰盒')
+    expect(rep.blocking).toBe(1)
+  })
+
   it('没有未投影项时 blocking = 0（"报告零缺漏"的机械判据）', () => {
     const d = doc([box('pump-1', 'ah-pump', 100, 100)])
     const layout = projectTwin(d, { classify })
