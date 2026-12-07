@@ -16,7 +16,7 @@ import { classifyTwin } from '../twin/classify'
 import { pickTwinKpis } from '../twin/kpis'
 import { twinReport } from '../twin/report'
 import { registerDemoTwinModels } from '../twin/custom-models'
-import { demoPointValues } from '../lib/sim-curve'
+import { demoPointValues, demoTick } from '../lib/sim-curve'
 import {
   buildOverride, draftOf, EMPTY_DRAFT, foreignOverrideKeys, mergeTwinOverride, OFFSET_LIMIT_M,
   overrideWarnings, validateOverride, YAW_LIMIT_DEG, type TwinOverrideDraft, type TwinOrientationDraft,
@@ -65,8 +65,8 @@ let demoTimer: ReturnType<typeof setInterval> | undefined
 function feedDemo(): void {
   const v = viewerRef.value
   if (!v || !demo.value) return
-  const tSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000
-  const values = demoPointValues(demoFields.value, tSec)
+  // 时间基准与仿真后端一致（Date.now()/1000）：同一时刻两个页面对同一点位取到同一个值
+  const values = demoPointValues(demoFields.value, demoTick())
   for (const [field, value] of Object.entries(values)) v.setPoint(field, value)
   demoTicks.value += 1
 }

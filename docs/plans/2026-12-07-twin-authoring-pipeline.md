@@ -837,3 +837,33 @@ e2e 用的是用例自己起的 5295，跑通不代表用户手上的 5274 也�
 - 全量：typecheck exit=0；`npm test` 63 文件 / **981 passed**；build exit=0；`e2e:sim` **30/30**。
 
 **语义说明**：`canvasCfg.scale` 今后视为**编辑期视图状态**——运行页 / 缩略图一律按 100% 渲染后由宿主取景；编辑器仍按它显示缩放。
+
+### 10.11 用户实测缺陷（三）：编辑器 3D 预览与运行页的管线"不一样"（2026-12-08，已修）
+
+**报告**：编辑器的 3D 预览里管线是**流动的水管**，运行页是**钢管**；几秒后编辑器也变成钢管。
+
+**根因（数值对照，不是推断）**：两个页面用了**两套不同的数据源**——
+- 运行页 = 仿真后端 `mock-backend/realtime.ts` 的 `valueAt`；
+- 编辑器预览 = 我自己写的 `lib/sim-curve.ts` `demoValueAt`（独立曲线）。
+
+逐点对照（t=0/30/60/90/120/150/200/250）**没有一条相同**，布尔位连"同向"都不是：
+
+| 点位 | 仿真后端（运行页） | 编辑器演示数据（修复前） |
+|---|---|---|
+| `dev_wm1.valve_status` | 0,0,0,0,0,0,0,0 | 1,0,1,1,0,1,0,1 |
+| `dev_em1.load_status` | 1,1,1,1,1,1,1,1 | 0,0,1,1,0,0,1,0 |
+| `dev_wm1.flow_rate` | 19.5,19.1,13.68,… | 93.7,1.7,75.5,… |
+
+方案 §7-D 原本就写着"把 `valueAt` 抽到无依赖模块、`realtime.ts` 复用它"——E3 应当**复用**，不是另写一条。当时的实现给了"编辑器不该背设备目录"太多权重，结果造出一条平行曲线；而 `iot-catalog` 实测打包只有 **7.7 KB**，且只落进 `EditView` 懒加载 chunk（36 KB），入口 chunk 未受影响（three 仍在懒加载的 3D chunk）。
+
+**修复**：`lib/sim-curve.ts` 改为直接转发 `valueAt`（`demoSourceOf()` 返回它本身），时间基准也照抄后端 `Date.now()/1000`（新增 `demoTick()`），于是两页**同刻同值**而不只是"同一套规律"；目录之外的字段（`__sys.*`、未知 tag）返回 `null` 并由调用方跳过，不编造。
+
+**验证**：
+- 单测：先写 5 条跑红（`demoSourceOf is not a function`），实现后 `twin-editor.test.ts` **15/15**——11 个点位 × 8 个时刻逐点与 `valueAt` 相等、未知字段返回 null、`demoPointValues` 不编造、`valueAtSource` 锁住"后端就是它"；
+- 运行实测（并排 vs 编辑器窗格，同一张 `twin-demo-pump`）：7 块铭牌状态逐项一致（`BFV-102 蝶阀停止` 两边相同）、KPI 同源（两次读取相隔约 1 秒，罐液位正处快速变化段故 10.0 → 9.0）。
+- 门禁：typecheck exit=0；`npm test` 63 文件 / **983 passed**；build exit=0；`e2e:sim` 30/30。
+
+**顺带发现（未改，需产品定调）**：后端"默认投运=1"的布尔白名单是 `breaker_status / load_status / valve_open / fan_status`，
+**不含 `valve_status`**，而同一行注释写的是"断路器/负荷/风机/**阀门**"。后果：`dev_wm1.valve_status` 恒为 0，
+绑定它的图元（含 `twin-demo` 的蝶阀、`demo-screen` 的状态徽标、iot 工艺画面的阀门状态）运行页恒显"停止/关"。
+初值语义会牵动既有 e2e（`full-flow` 的"关阀"用例依赖 `valve_open` 初值 1），故未擅自改。

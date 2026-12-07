@@ -9,34 +9,60 @@ import { describe, it, expect } from 'vitest'
 import { projectTwin, twinExtentsOf } from '@iotgit/hmi-core/twin'
 import type { TwinClassify, TwinExtents, TwinLayout } from '@iotgit/hmi-core/twin'
 import type { IDoneJson, IExportJson } from '@iotgit/hmi-core'
-import { demoPointValues, demoValueAt, isBoolField } from './sim-curve'
+import { demoPointValues, demoSourceOf, isBoolField, valueAtSource } from './sim-curve'
+import { valueAt } from '../mock-backend/realtime'
 import { buildOverride, draftOf, EMPTY_DRAFT, mergeTwinOverride, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG } from './twin-props'
 import { classifyTwin } from '../twin/classify'
 import { twinReport } from '../twin/report'
 
-describe('sim-curve：编辑器演示数据', () => {
-  it('同一字段同一时刻值稳定（可重放），时间推进后变化', () => {
-    expect(demoValueAt('dev_em1.load_status', 10)).toBe(demoValueAt('dev_em1.load_status', 10))
-    const seq = [0, 30, 60, 90].map((t) => demoValueAt('dev_wm1.flow_rate', t))
-    expect(new Set(seq).size).toBeGreaterThan(1)
+describe('sim-curve：编辑器演示数据（与仿真后端同源）', () => {
+  /**
+   * 编辑器预览与运行页必须**同刻同值**：两边是同一张画面的两种看法，值不一致会直接表现成
+   * "编辑器里是流动的水管、运行页是钢管"（2026-12-08 用户实测）。方案 §7-D 的结论是
+   * 编辑器复用仿真后端的 `valueAt`，不是另写一条曲线。
+   */
+  it('编辑器预览与仿真后端同刻同值（同一 field、同一 t 逐点相等）', () => {
+    const fields = [
+      'dev_wm1.valve_status', 'dev_pt1.valve_open', 'dev_em1.load_status', 'dev_env1.fan_status',
+      'dev_pt1.fault', 'rsiot.alarm_active', 'dev_wm1.flow_rate', 'dev_pt1.level',
+      'dev_wm1.pressure', 'dev_wm1.total_volume', 'dev_em1.overcurrent',
+    ]
+    const src = demoSourceOf()
+    for (const f of fields) {
+      for (const t of [0, 30, 60, 90, 120, 150, 200, 250]) {
+        expect(src(f, t), `${f}@${t}s 编辑器与运行页取值不一致`).toEqual(valueAt(f, t))
+      }
+    }
   })
 
-  it('布尔类点位只出 0/1；液位落在 0–100；其余在 0–100', () => {
-    for (const f of ['dev_em1.load_status', 'dev_pt1.valve_open', 'rsiot.alarm_active', 'dev_pt1.fault']) {
+  it('目录之外的合成点位（__sys.* / 未知字段）取不到值 → null（不编造）', () => {
+    const src = demoSourceOf()
+    expect(src('__sys.running', 10)).toBeNull()
+    expect(src('no-such-dev.tag', 10)).toBeNull()
+  })
+
+  it('demoPointValues 覆盖全部字段，且未知字段不进结果（画面不该显示凭空的数）', () => {
+    const fields = ['dev_pt1.level', 'dev_em1.load_status', 'dev_wm1.flow_rate', '__sys.running']
+    const out = demoPointValues(fields, 12)
+    expect(Object.keys(out).sort()).toEqual(['dev_em1.load_status', 'dev_pt1.level', 'dev_wm1.flow_rate'])
+    expect(out['dev_em1.load_status']).toBe(valueAt('dev_em1.load_status', 12))
+  })
+
+  it('布尔类点位只出 0/1；液位落在 0–100', () => {
+    const src = demoSourceOf()
+    for (const f of ['dev_em1.load_status', 'dev_pt1.valve_open', 'dev_pt1.fault', 'rsiot.alarm_active']) {
       expect(isBoolField(f), f).toBe(true)
-      expect([0, 1], f).toContain(demoValueAt(f, 7))
+      expect([0, 1], f).toContain(Number(src(f, 7)))
     }
     for (let t = 0; t < 300; t += 17) {
-      const lv = demoValueAt('dev_pt1.level', t)
+      const lv = Number(src('dev_pt1.level', t))
       expect(lv).toBeGreaterThanOrEqual(0)
       expect(lv).toBeLessThanOrEqual(100)
     }
   })
 
-  it('demoPointValues 覆盖全部字段', () => {
-    const fields = ['dev_pt1.level', 'dev_em1.load_status', 'dev_wm1.flow_rate']
-    const out = demoPointValues(fields, 12)
-    expect(Object.keys(out).sort()).toEqual([...fields].sort())
+  it('仿真后端就是 valueAt（防止以后有人把它换成第三套实现）', () => {
+    expect(valueAtSource('dev_wm1.flow_rate', 42)).toEqual(valueAt('dev_wm1.flow_rate', 42))
   })
 })
 
