@@ -30,7 +30,8 @@ export interface CmdHistoryEntry {
 }
 
 export interface RsiotBridgeApi {
-  send: (devid: string, tag: string, value: unknown) => Promise<void>
+  /** 返回是否确认成功（R51）：true = 后端已确认；取消 / 失败 / 超时 / 结果未知 = false */
+  send: (devid: string, tag: string, value: unknown) => Promise<boolean>
   nav: (target: string) => void
   back: () => void
   home: () => void
@@ -85,7 +86,7 @@ export function installBridge(opts: BridgeOptions): BridgeHandle {
           cancelButtonText: '取消',
           type: 'warning',
         })
-      } catch { return } // 用户取消——静默
+      } catch { return false } // 用户取消——静默
       let inst: string
       try {
         registry ??= await fetchDeviceRegistry()
@@ -100,7 +101,7 @@ export function installBridge(opts: BridgeOptions): BridgeHandle {
         }
       } catch (e) {
         ElMessage.error(e instanceof Error ? e.message : '命令失败')
-        return
+        return false
       }
 
       const id = `cmd-${++seq}`
@@ -128,6 +129,7 @@ export function installBridge(opts: BridgeOptions): BridgeHandle {
       else if (tracker.state === 'timeout') ElMessage.warning(`命令超时（${COMMAND_TIMEOUT_MS / 1000}s 未确认）：${devid}.${tag}`)
       else if (resultUnknown) ElMessage.warning(`${UNKNOWN_RESULT_TEXT}：${devid}.${tag}`)
       else ElMessage.error(`命令失败：${devid}.${tag}（${tracker.message}）`)
+      return tracker.state === 'confirmed'
     },
     nav(target) {
       if (opts.navHandler) opts.navHandler.nav(target)

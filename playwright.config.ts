@@ -5,6 +5,8 @@ import { defineConfig } from '@playwright/test'
 // v2 只播种自己的 e2e-v2-* 画面（各 spec 内 beforeEach/afterAll 自行管理）。
 export default defineConfig({
   testDir: 'e2e',
+  // e2e/sim/ = 仿真模式套件（不需要 rs-iot），只归 playwright.sim.config.ts 跑
+  testIgnore: ['**/sim/**'],
   timeout: 120_000,
   workers: 1,
   use: {

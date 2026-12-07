@@ -6,11 +6,14 @@
   "description": "hmi-studio \u7684 2D HMI \u590d\u523b\uff08\u81ea\u7814 @iotgit/hmi-core \u9a71\u52a8\uff0c\u66ff\u4ee3\u95ed\u6e90 maotu\uff09",
   "scripts": {
     "dev": "vite",
+    "dev:sim": "node scripts/sim-dev.mjs",
+    "sim:server": "node scripts/sim-server.mjs",
     "build": "VITE_API_BASE=/api/rsiot VITE_LOGIN_PATH=/api/gw/login vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:sim": "playwright test --config=playwright.sim.config.ts"
   },
   "dependencies": {
     "3d-tiles-renderer": "^0.4.28",

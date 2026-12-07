@@ -1,0 +1,272 @@
+/**
+ * 实时值与告警仿真（docs/plans/2026-12-07-sim-backend.md M2）。
+ *
+ * 确定性：值 = f(t, field)——同一时刻永远同一值（无 Math.random；每 field 的相位/噪声种子
+ * 来自 field 名的 FNV 哈希）。这让 history/batch 能按同一公式回放历史，且 e2e 可断言"有数"。
+ * 数据形状对齐 lib/sse.ts 实测帧（snapshot.points / datachange.changes 的 cell =
+ * [ts, localTime, JSON字符串]）与 lib/alarms.ts 的告警条目/事件形状。
+ *
+ * 告警剧本（周期 300 s，由目录 LIMITS 真实评估——不是写死的假告警）：
+ * - 120–150 s：dev_wm1.flow_rate 抬升越过 hh → key `dev_wm1.flow_rate.hh`（error/P1）；
+ *   窗口结束回落 + 迟滞 → 后端发 clear（运行页横幅收敛）。
+ * - 240–260 s：dev_pt1.fault 置真 → key `dev_pt1.fault`（error）。
+ * 命令位（bool 控制类）：面板 $rsiot.send 写入后跟随（500 ms 生效延迟，演示"下发→反馈"先后）；
+ * 其余点位 = 自动曲线，命令写入会被忽略（回执仍成功——仿真不模拟"拒绝"，剧本化失败留给后续）。
+ */
+import { IOT_DEVICES, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
+
+export interface SimDevice {
+  devid: string
+  ownerInst: string
+  desc: string
+  tags: TagMeta[]
+}
+
+export interface Cell {
+  ts: number
+  local: string
+  /** JSON.stringify 后的值（rs-iot 帧形状：值一律字符串化） */
+  raw: string
+}
+
+const PERIOD = 300
+export const SIM_DEVICES: SimDevice[] = [
+  ...IOT_DEVICES.map((d: DeviceMeta) => ({ devid: d.devid, ownerInst: 'sim-collector-1', desc: d.title, tags: d.tags })),
+  // rs-iot 系统设备（self_monitor 实例）——e2e 老用例订阅 dev_id=rsiot，给两个静态点
+  {
+    devid: 'rsiot',
+    ownerInst: 'self',
+    desc: '采集器自身',
+    tags: [
+      { tag: 'uptime_s', label: '运行时长秒', unit: 's', dec: 0, min: 0, max: 1e9 },
+      { tag: 'cpu_percent', label: 'CPU 占用', unit: '%', dec: 1, min: 0, max: 100 },
+      // 演示画面 A/B（demo-screen）绑的报警位：周期窗口内为 1（与告警剧本不同 key，互不串台）
+      { tag: 'alarm_active', label: '系统报警激活', unit: '', dec: 0, min: 0, max: 1, bool: true },
+    ],
+  },
+]
+
+const ALL = new Map<string, { dev: SimDevice; tag: TagMeta }>()
+for (const dev of SIM_DEVICES) for (const tag of dev.tags) ALL.set(`${dev.devid}.${tag.tag}`, { dev, tag })
+
+/** 命令可写位：目录里的 bool 控制类（负荷/断路器/风机/阀门）；报警/状态反馈位不可写 */
+const WRITABLE = new Set(['dev_em1.load_status', 'dev_em1.breaker_status', 'dev_em2.load_status',
+  'dev_em2.breaker_status', 'dev_em3.load_status', 'dev_em3.breaker_status',
+  'dev_env1.fan_status', 'dev_pt1.valve_open', 'dev_wm1.valve_status', 'dev_gm1.valve_pos'])
+
+export function isWritableField(field: string): boolean {
+  return WRITABLE.has(field)
+}
+
+function fnv1a(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h
+}
+
+/** 写入的命令位（field → {value, at}）；at = 生效时刻（500ms 延迟跟随） */
+const commands = new Map<string, { value: number; at: number }>()
+export function applyCommand(field: string, value: number, nowMs = Date.now()): void {
+  commands.set(field, { value, at: nowMs + 500 })
+}
+
+function localTime(ms: number): string {
+  const d = new Date(ms)
+  const p = (n: number): string => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v))
+}
+
+/**
+ * 点位在时刻 t（Unix **秒**，可为小数）的确定性值。
+ * 曲线：量程中位 + 幅度 sin（field 哈希定相位）叠加慢漂移；energy 类单调爬升（累计量语义）。
+ */
+export function valueAt(field: string, tSec: number): number | string | boolean | null {
+  const hit = ALL.get(field)
+  if (!hit) return null
+  const { tag } = hit
+  // 命令位：写入后按命令值（生效延迟后）
+  if (isWritableField(field)) {
+    const c = commands.get(field)
+    if (c && Date.now() >= c.at) return c.value
+  }
+  const seed = fnv1a(field)
+  const phase = ((seed & 0xffff) / 0xffff) * Math.PI * 2
+  const slow = ((seed >>> 16) & 0xff) / 255
+  if (tag.bool) {
+    // 反馈/报警位：默认 0；fault 类按剧本窗口
+    if (field === 'dev_pt1.fault') {
+      const c = tSec % PERIOD
+      return c >= 240 && c < 260 ? 1 : 0
+    }
+    if (field === 'rsiot.alarm_active') {
+      // 演示画面 A 的报警二值色：wm1 流量越限窗口同步（画面联动剧本）
+      const c = tSec % PERIOD
+      return c >= 120 && c < 150 ? 1 : 0
+    }
+    if (field === 'dev_em1.overload_alarm' || field === 'dev_em2.overload_alarm') {
+      const c = tSec % PERIOD
+      return c >= 120 && c < 150 ? 1 : 0
+    }
+    // 断路器/负荷/风机/阀门：默认投运=1（现场语义：停役才 0）
+    return tag.tag === 'breaker_status' || tag.tag === 'load_status' || tag.tag === 'valve_open' || tag.tag === 'fan_status' ? 1 : 0
+  }
+  /**
+   * 正常态必须落在报警限值的安全区内（目录注释的设计前提：HP-HMI 正常态灰阶——
+   * 恒定报警的画面没法演示）。有告警限值的数值点：中心取安全区中点、幅度 18%；
+   * 无限值：量程中位、12–22%。告警只由剧本窗口产生。
+   */
+  const lim = tag.limits
+  const hiSafe = lim ? [lim.h, lim.hh].filter((x): x is number => x !== undefined).sort((a, b) => a - b)[0] : undefined
+  const loSafe = lim ? [lim.l, lim.ll].filter((x): x is number => x !== undefined).sort((a, b) => b - a)[0] : undefined
+  const lo = Math.max(tag.min, loSafe ?? tag.min)
+  const hi = Math.min(tag.max, hiSafe ?? tag.max)
+  const hasSafe = hiSafe !== undefined || loSafe !== undefined
+  const center = hasSafe && hi > lo ? (lo + hi) / 2 : (tag.min + tag.max) / 2
+  const span = hasSafe && hi > lo ? hi - lo : tag.max - tag.min
+  const amp = span * (hasSafe ? 0.18 : 0.12 + 0.1 * slow)
+  const wobble = Math.sin(tSec / (37 + 40 * slow) + phase) * amp + Math.sin(tSec / 7.3 + phase * 2) * amp * 0.25
+  let v = center + wobble
+  // 累计电能/流量：单调递增（BI 累计模式与趋势图的"爬升"形态需要它）
+  if (tag.tag.startsWith('energy') || tag.tag.startsWith('total')) {
+    v = ((tSec / 86400) * ((tag.max - tag.min) / 6) + ((seed & 0xff) / 255) * tag.max * 0.3) % (tag.max + 1)
+  }
+  // 告警剧本：wm1 流量 120–150s 越 hh（31.9）→ 运行页横幅 / L1 红态的可见来源
+  if (field === 'dev_wm1.flow_rate') {
+    const c = tSec % PERIOD
+    if (c >= 120 && c < 150) v = 32.2 + Math.sin(tSec / 3) * 0.2
+  }
+  // 告警剧本：env1 CO₂ 240–265s 越 hh（830）
+  if (field === 'dev_env1.co2') {
+    const c = tSec % PERIOD
+    if (c >= 240 && c < 265) v = 845 + Math.sin(tSec / 4) * 6
+  }
+  // 演示剧本：吸水罐液位在 8–92% 之间缓慢往复（周期 240s）——2D 液柱与 3D 罐体液面
+  // 都看得见明显升降。默认曲线只有安全区中位 ±12–22%，罐子看着几乎不动。
+  if (field === 'dev_pt1.level') {
+    v = 50 + 42 * Math.sin((tSec * Math.PI * 2) / 240)
+  }
+  const dec = Math.min(100, Math.max(0, Math.trunc(tag.dec)))
+  return Number(clamp(v, tag.min, tag.max).toFixed(dec))
+}
+
+/** 帧 cell：snapshot/datachange 共用（值字符串化 JSON） */
+export function cellAt(field: string, tSec: number, nowMs = Date.now()): Cell | undefined {
+  const v = valueAt(field, tSec)
+  if (v === null) return undefined
+  return { ts: Math.floor(tSec), local: localTime(nowMs), raw: JSON.stringify(v) }
+}
+
+/** dev_id 列表 → 该批设备全部点位的 snapshot points（连接即全量，rs-iot 同语义） */
+export function snapshotPoints(devs: string[], tSec: number, nowMs = Date.now()): Record<string, [number, string, string]> {
+  const wanted = new Set(devs)
+  const out: Record<string, [number, string, string]> = {}
+  for (const [field] of ALL) {
+    const dev = field.slice(0, field.indexOf('.'))
+    if (!wanted.has(dev)) continue
+    const c = cellAt(field, tSec, nowMs)
+    if (c) out[field] = [c.ts, c.local, c.raw]
+  }
+  return out
+}
+
+// ── 告警评估（对 LIMITS 的真实评估 + 迟滞） ────────────────────────────────
+
+export interface SimAlarm {
+  key: string
+  level: 'info' | 'warn' | 'error'
+  source: string
+  message: string
+  ts: string
+}
+
+interface ActiveAlarm extends SimAlarm { count: number }
+
+export class AlarmEngine {
+  private actives = new Map<string, ActiveAlarm>()
+  private listeners = new Set<(e: { action: 'fire' | 'clear'; key: string; level?: string; source?: string; message?: string; ts?: string }) => void>()
+
+  onEvent(fn: (e: { action: 'fire' | 'clear'; key: string; level?: string; source?: string; message?: string; ts?: string }) => void): () => void {
+    this.listeners.add(fn)
+    return () => this.listeners.delete(fn)
+  }
+
+  /** 每拍评估全部带限值的数值点位（h=warn，hh=error；ll/l 同理向下）。迟滞 = 量程 1%。 */
+  tick(tSec: number): void {
+    const iso = new Date(tSec * 1000).toISOString()
+    const seen = new Set<string>()
+    for (const [field, { tag }] of ALL) {
+      if (tag.bool || !tag.limits) continue
+      const v = Number(valueAt(field, tSec))
+      if (!Number.isFinite(v)) continue
+      const band = (tag.max - tag.min) * 0.01
+      const raise = (key: string, level: 'warn' | 'error', msg: string): void => {
+        seen.add(key)
+        const prev = this.actives.get(key)
+        if (prev) { prev.count += 1; return }
+        this.actives.set(key, { key, level, source: field, message: msg, ts: iso, count: 1 })
+        for (const fn of this.listeners) fn({ action: 'fire', key, level, source: field, message: msg, ts: iso })
+      }
+      const drop = (key: string): void => {
+        if (!seen.has(key) && this.actives.has(key)) {
+          this.actives.delete(key)
+          for (const fn of this.listeners) fn({ action: 'clear', key })
+        }
+      }
+      if (tag.limits?.hh !== undefined && v > tag.limits.hh) raise(`${field}.hh`, 'error', `${tag.label} 高高限（${tag.limits.hh}${tag.unit}）`)
+      else if (tag.limits?.h !== undefined && v > tag.limits.h) raise(`${field}.h`, 'warn', `${tag.label} 越上限（${tag.limits.h}${tag.unit}）`)
+      else if (tag.limits?.l !== undefined && v < tag.limits.l) raise(`${field}.l`, 'warn', `${tag.label} 越下限（${tag.limits.l}${tag.unit}）`)
+      else if (tag.limits?.ll !== undefined && v < tag.limits.ll) raise(`${field}.ll`, 'error', `${tag.label} 低低限（${tag.limits.ll}${tag.unit}）`)
+      // 迟滞回落：越过限值又回到（限值 ∓ 带宽）以内才清
+      for (const suffix of ['hh', 'h', 'l', 'll'] as const) {
+        const key = `${field}.${suffix}`
+        const lim = tag.limits?.[suffix]
+        if (lim === undefined) continue
+        const backInside = (suffix === 'hh' || suffix === 'h') ? v < lim - band : v > lim + band
+        if (backInside) drop(key)
+      }
+    }
+    // 布尔故障位 → error 告警
+    for (const [field, { tag }] of ALL) {
+      if (!tag.bool) continue
+      const isFaultName = tag.tag === 'fault' || tag.tag === 'alarm' || tag.tag.endsWith('_alarm')
+      if (!isFaultName) continue
+      const key = `${field}`
+      const on = Number(valueAt(field, tSec)) > 0
+      if (on) {
+        const prev = this.actives.get(key)
+        seen.add(key)
+        if (prev) { prev.count += 1; continue }
+        this.actives.set(key, { key, level: 'error', source: field, message: `${tag.label}`, ts: new Date(tSec * 1000).toISOString(), count: 1 })
+        for (const fn of this.listeners) fn({ action: 'fire', key, level: 'error', source: field, message: tag.label, ts: new Date(tSec * 1000).toISOString() })
+      } else if (!seen.has(key) && this.actives.has(key)) {
+        this.actives.delete(key)
+        for (const fn of this.listeners) fn({ action: 'clear', key })
+      }
+    }
+  }
+
+  /** 注入一条告警（e2e/演示控制面用；与 tick 的剧本路径等价） */
+  injectFire(key: string, level: 'info' | 'warn' | 'error', source: string, message: string, ts: string): void {
+    if (this.actives.has(key)) return
+    this.actives.set(key, { key, level, source, message, ts, count: 1 })
+    for (const fn of this.listeners) fn({ action: 'fire', key, level, source, message, ts })
+  }
+
+  /** REST 快照（ts 倒序）；人工 DELETE 即 clear（rs-iot 无 confirm 语义） */
+  list(): Array<ActiveAlarm> {
+    return [...this.actives.values()].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
+  }
+
+  clear(key: string): boolean {
+    if (!this.actives.delete(key)) return false
+    for (const fn of this.listeners) fn({ action: 'clear', key })
+    return true
+  }
+}

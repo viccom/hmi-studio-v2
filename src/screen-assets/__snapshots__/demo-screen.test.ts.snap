@@ -6,7 +6,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
   "group": "水处理演示",
   "canvasCfg": {
     "width": 800,
-    "height": 4620,
+    "height": 5130,
     "scale": 1,
     "color": "#141414",
     "img": "",
@@ -3358,6 +3358,218 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
           "triggers": []
         }
       ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec10",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 4620,
+        "width": 240
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 区域框（孪生 area）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-zone-frame-cat-1",
+      "title": "区域框",
+      "type": "vue",
+      "tag": "ah-zone-frame",
+      "binfo": {
+        "angle": 0,
+        "width": 320,
+        "height": 240,
+        "left": 24,
+        "top": 4650
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8A939D",
+        "title": "区域框"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec11",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 4920,
+        "width": 300
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 面板浮层（标题 / KPI / 图例）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-panel-title-cat-1",
+      "title": "面板标题卡",
+      "type": "vue",
+      "tag": "ah-panel-title",
+      "binfo": {
+        "angle": 0,
+        "width": 260,
+        "height": 72,
+        "left": 24,
+        "top": 4960
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e8edf2",
+        "title": "取水泵房",
+        "subtitle": "实时读数",
+        "show_dot": true,
+        "dot_color": "#34c47a"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-kpi-card-cat-1",
+      "title": "KPI 读数卡",
+      "type": "vue",
+      "tag": "ah-kpi-card",
+      "binfo": {
+        "angle": 0,
+        "width": 132,
+        "height": 64,
+        "left": 300,
+        "top": 4960
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#e8edf2",
+        "label": "总流量",
+        "value": 0,
+        "unit": "m³/h",
+        "precision": 1,
+        "prio": 0,
+        "quality": 0
+      },
+      "binds": [
+        {
+          "id": "bd-ah-kpi-card-cat-1",
+          "pel_id": "ah-kpi-card-cat-1",
+          "bind_id": "dev_wm1.flow_rate",
+          "bind_name": "flow_rate",
+          "bind_attr": "props.value.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-legend-cat-1",
+      "title": "图例卡",
+      "type": "vue",
+      "tag": "ah-legend",
+      "binfo": {
+        "angle": 0,
+        "width": 240,
+        "height": 34,
+        "left": 24,
+        "top": 5060
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#c4ccd4",
+        "run": 3,
+        "stop": 1,
+        "fault": 0
+      },
+      "binds": []
     }
   ],
   "eventList": [],

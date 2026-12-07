@@ -182,13 +182,13 @@ const boolBinds = (pelId: string, attr: string, bindId = 'rsiot.alarm_active'): 
   ])]
 
 /** 纯函数组态：图元陈列室（registry 全量覆盖判据的承载画面）。无随机、无副作用。
- * 画布 800×4620（P2 三表与趋势节自 y596 起，P2-BI 图表节自 y950 起，补三件节自 y2050，P3 扩容节自 y2380，
- * 工业功能件节自 y3380 起，历史趋势节自 y4460——出界/重叠判据由布局测试按 canvasCfg 推导）。 */
+ * 画布 800×4900（P2 三表与趋势节自 y596 起，P2-BI 图表节自 y950 起，补三件节自 y2050，P3 扩容节自 y2380，
+ * 工业功能件节自 y3380 起，历史趋势节自 y4460，区域框节自 y4620、面板浮层节自 y4920——出界/重叠判据由布局测试按 canvasCfg 推导）。 */
 export function buildCatalogScreen(): ScreenDoc {
   const c: ScreenDoc = {
     name: '图元陈列室', group: '水处理演示',
     canvasCfg: {
-      width: 800, height: 4620, scale: 1, color: '#141414', img: '',
+      width: 800, height: 5130, scale: 1, color: '#141414', img: '',
       guide: true, adsorp: true, adsorp_diff: 3, transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
     gridCfg: { enabled: true, align: true, size: 10 },
@@ -543,6 +543,24 @@ export function buildCatalogScreen(): ScreenDoc {
           show_limits: true, l: 10, h: 30, hh: 31.5, status: 1, quality: 0, prio: 0, alarms: 0,
         },
         binds: [bind(cid('dev-faceplate'), 'dev_wm1.flow_rate', 'props.pv.val')],
+      }),
+      // 分区十：区域框（孪生投影的 area 来源；透明虚线框所以单独一节，不压任何图元）
+      textItem(`text-vue-${C}-sec10`, { text: '── 区域框（孪生 area）──', left: 24, top: 4620, width: 240, height: 22, fill: '#8fa3b8', fontSize: 14 }),
+      svgItem('ah-zone-frame', cid('zone-frame'), { left: 24, top: 4650, props: { title: '区域框' } }),
+      // 分区十一：面板浮层件（标题卡 / KPI 读数卡 / 图例卡）——2D 画面外围的组态件
+      textItem(`text-vue-${C}-sec11`, { text: '── 面板浮层（标题 / KPI / 图例）──', left: 24, top: 4920, width: 300, height: 22, fill: '#8fa3b8', fontSize: 14 }),
+      svgItem('ah-panel-title', cid('panel-title'), {
+        left: 24, top: 4960,
+        props: { title: '取水泵房', subtitle: '实时读数', show_dot: true, dot_color: '#34c47a' },
+      }),
+      svgItem('ah-kpi-card', cid('kpi-card'), {
+        left: 300, top: 4960,
+        props: { label: '总流量', unit: 'm³/h', precision: 1 },
+        binds: [bind(cid('kpi-card'), 'dev_wm1.flow_rate', 'props.value.val')],
+      }),
+      svgItem('ah-legend', cid('legend'), {
+        left: 24, top: 5060,
+        props: { run: 3, stop: 1, fault: 0 },
       }),
     ],
     eventList: [], eventFlow: [],

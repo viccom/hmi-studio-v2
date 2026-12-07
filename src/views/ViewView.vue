@@ -5,12 +5,16 @@
 // deadFields 简化：静态点集差（bind 集内有、流内未到的字段），不做超时判定——报告已注明。
 // T8 告警：初始 GET /api/v1/alarms 快照 + /api/v1/events?types=alarm 命名事件流
 // （与数据流是两个端点，subscribe 无 types 参数——第二条连接，routes_rtdata_subscribe.rs 实证）。
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIntervalFn } from '@vueuse/core'
 import { ElMessage } from 'element-plus'
-import { MtPreview } from '@iotgit/hmi-core'
+import { MtPreview, createPointStore } from '@iotgit/hmi-core'
 import type { IExportJson } from '@iotgit/hmi-core'
+import { MtTwinViewer, projectTwin } from '@iotgit/hmi-core/twin'
+import type { TwinFaultOf, TwinItem } from '@iotgit/hmi-core/twin'
+import { classifyTwin } from '../twin/classify'
+import { pickTwinKpis } from '../twin/kpis'
 import { screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
 import { setAgentPageScreenInfo } from '../lib/agent-context'
 import { collectBinds } from '../lib/binds'
@@ -26,7 +30,7 @@ import { BI_WINDOW_EVENT, collectBiWindowControls } from '../lib/bi-contract'
 import { registerSymbols } from '../symbols'
 import { loadPlugins } from '../symbols/plugin-loader'
 import { applyFallback } from '../symbols/plugin-fallback'
-import { computeFitScale } from '../lib/fit-scale'
+import { computeContentFit, contentBoxOf } from '../lib/fit-scale'
 import { applyDevContext, isDevParamScreen, META_DEV_FIELD } from '../lib/dev-context'
 import AlarmBanner from '../components/AlarmBanner.vue'
 import AlarmDrawer from '../components/AlarmDrawer.vue'
@@ -47,6 +51,31 @@ const bindFields = ref<string[]>([])
 const subscribedDevs = ref<string[]>([])
 /** 当前画面 slug：容器内跳转只换 doc 不换组件实例（router-view 无 key），route.params 不再可信 */
 const currentSlug = ref(slug)
+
+// ---- 运行视图三模式（并排 / 2D / 3D，顶部导航切换；?mode= 可深链）----
+// 与 hmi-core verification 的演示页同款：同一份 doc、同一张点位表驱动两个视图。
+// 2D 与 3D 共用 PointStore：MtPreview 的 :points 把 setDevicePointByID 的每次直写记进表
+// （R29），孪生视图以 points.snapshot() 作值表——单一数据源，不需要第二份桥。
+type ViewMode = 'both' | '2d' | '3d'
+const initialMode = ((): ViewMode => {
+  const m = route.query.mode
+  return m === '3d' ? '3d' : m === 'both' ? 'both' : '2d'
+})()
+const viewMode = ref<ViewMode>(initialMode)
+function setViewMode(m: ViewMode): void {
+  viewMode.value = m
+  void router.replace({ path: `/view/${currentSlug.value}`, query: { ...route.query, mode: m === '2d' ? undefined : m } })
+}
+const pointStore = createPointStore()
+const twinSelected = ref<string | null>(null)
+/** 操作面板出现在**哪一侧**（R53）：点 2D 图元就开在 2D 面板上，点 3D 铭牌就开在 3D 面板上。
+ *  之前只有一个绝对定位到整区最右的面板 → 并排时从 2D 点出的面板跑到 3D 那半边（用户反馈）。 */
+const panelSide = ref<'2d' | '3d'>('2d')
+/** 3D 舞台背景：CSS 与 2D 画布统一；scene 输入色更暗以补偿 WebGL 输出变换（实测 (16,21,27)→(51,57,65)） */
+const twinBackground = '#10151b'
+// R50：scene.background/fog 与地面材质经 WebGL 光照 + tone mapping 后会偏亮，
+// 输入压暗后渲染结果才与 2D 一致（像素级断言在 e2e）
+const twinSceneBackground = '#020304'
 
 let stream: ReturnType<typeof createRtdataStream> | undefined
 const received = new Set<string>()
@@ -126,6 +155,7 @@ function pushSynthetic(): void {
   const agg = aggregateAlarms(alarmStore.active())
   const fields = syntheticFields(agg, subscribedDevs.value, qualityOfStream(state.value), bindFields.value)
   for (const f of fields) pv.setDevicePointByID(f.field, f.value)
+  pushDeviceCounts()
 }
 
 const refreshAlarms = (): void => {
@@ -153,24 +183,32 @@ useIntervalFn(() => { alarmStore.next(); refreshAlarms() }, 5000)
 // ---- T9 事件分发器 + 容器内跳转 ----
 const navStack = createNavStack()
 
-// ---- W10 自适应缩放（宿主层，零 maotu 改动）：设计分辨率画布 contain 缩放居中于可视区。
-// 设计尺寸来自每次加载画面的 canvasCfg（默认 800x600）；缩放施加在本页 wrapper 的 transform，
-// MtPreview 内部 canvasCfg.scale 保持原值（多为 1）——画面跳转（jump）换 doc 后自动跟随。
+// ---- W10 自适应缩放（R50 观感一致：按**图元内容包围盒**取景，不再是整张画布 contain）----
+// 并排半宽下整画布 contain 会留一大圈 letterbox；按内容取景让 2D 图元群铺满 pane，与 3D 对齐。
+// 舞台 wrapper 固定为设计画布尺寸，靠 transform 的平移+缩放把内容盒推到视口中心。
 const viewportRef = ref<HTMLElement>()
 const design = ref({ w: 800, h: 600 })
-const fit = ref(1)
+const fit = ref({ scale: 1, tx: 0, ty: 0 })
 const stageStyle = computed(() => ({
   width: `${design.value.w}px`,
   height: `${design.value.h}px`,
-  transform: `translate(-50%, -50%) scale(${fit.value})`,
+  transform: `translate(${fit.value.tx}px, ${fit.value.ty}px) scale(${fit.value.scale})`,
+  transformOrigin: 'top left',
 }))
 function applyFit(): void {
   const el = viewportRef.value
-  fit.value = computeFitScale(design.value.w, design.value.h, el?.clientWidth ?? 0, el?.clientHeight ?? 0)
+  const vw = el?.clientWidth ?? 0
+  const vh = el?.clientHeight ?? 0
+  if (templateDone.value) {
+    fit.value = computeContentFit(contentBoxOf(templateDone.value), vw, vh)
+  }
 }
+// 模式切换改容器宽度（并排=半宽）：v-show 元素尺寸变化不一定触发 ResizeObserver（display:none 期间
+// contentRect=0），切回 2D/并排后显式重算一次
+watch(viewMode, () => { void nextTick(applyFit) })
 let resizeObs: ResizeObserver | undefined
 
-/** 每次画面装载后调用：记录设计分辨率并重算缩放（装载改 layout，等一帧再量） */
+/** 每次画面装载后调用：记录设计分辨率并重算取景（装载改 layout，等一帧再量） */
 async function adoptDesign(done: IExportJson): Promise<void> {
   design.value = { w: done.canvasCfg?.width ?? 800, h: done.canvasCfg?.height ?? 600 }
   await nextTick(applyFit)
@@ -180,6 +218,18 @@ const onPoint = (p: RtPoint): void => {
   received.add(p.field)
   deadFields.value = bindFields.value.filter((f) => !received.has(f))
   previewRef.value?.setDevicePointByID(p.field, p.value)
+  // 运行位一变，全厂设备状态计数就变——重推图例卡的合成点位（R52）
+  pushDeviceCounts()
+}
+
+/** 推 `__sys.running/stopped/fault`（ah-legend 图例卡绑这三个合成点位，R52） */
+function pushDeviceCounts(): void {
+  const pv = previewRef.value
+  if (!pv) return
+  const c = twinCounts.value
+  pv.setDevicePointByID('__sys.running', c.running)
+  pv.setDevicePointByID('__sys.stopped', c.stopped)
+  pv.setDevicePointByID('__sys.fault', c.fault)
 }
 
 // ---- W11 设备参数化（传统 HMI 画面模板 + 标签前缀模式）----
@@ -190,6 +240,98 @@ const onPoint = (p: RtPoint): void => {
 // 不存在"待选态"——界面上显示了选择就该有数据；?dev= 深链可覆盖默认。
 const templateDone = ref<IExportJson>()
 const activeDev = ref('')
+/** 3D 孪生用的文档：与 2D 同一份（含 dev 参数化重写后的 bind_id） */
+const twinDoc = ref<IExportJson>()
+
+// ---- 3D 孪生视图（同一份 doc + 同一张点位表）----
+/** 点位 → 中文标签/单位（宿主行业词表）：2D 浮层与 3D KPI 卡共用，两侧文案完全一致 */
+const KPI_LABELS: Record<string, { label: string; unit: string }> = {
+  'dev_wm1.flow_rate': { label: '总流量', unit: 'm³/h' },
+  'dev_wm1.pressure': { label: '管网压力', unit: 'MPa' },
+  'dev_pt1.level': { label: '罐液位', unit: '%' },
+  'dev_em1.load_status': { label: '1#泵负荷', unit: '' },
+}
+const kpiLabelOf = (field: string): { label?: string; unit?: string } => KPI_LABELS[field] ?? {}
+/** 同一份 KPI 结果同时喂 3D viewer 与 2D 浮层（R51：两侧读数同源） */
+const twinKpis = computed(() => pickTwinKpis(twinDoc.value, kpiLabelOf))
+const twinLayout = computed(() => (twinDoc.value ? projectTwin(twinDoc.value, { classify: classifyTwin }) : null))
+/** KPI 当前值（读同一点位表）。格式与 3D viewer 的 kpiValue 逐字对齐：
+ *  可解析为有限数 → 保留 1 位小数；否则 '----'。两侧数值格式必须一致（R51 图像核验）。 */
+function kpiValue(field: string): string {
+  const v = pointStore.get(field)?.value
+  const n = typeof v === 'number' ? v : v == null || v === '' ? NaN : Number(v)
+  return Number.isFinite(n) ? n.toFixed(1) : '----'
+}
+/** 设备故障优先级：取**该设备绑定的每个点位的**点级优先级（`<field>.__prio`）最大值。
+ *  早前按整台 devid 的 `__prio` 判——泵绑的是电表负荷位，电表一个有功告警就把泵染成故障，
+ *  演示里满屏红环。点级口径 = "哪个测点报警，绑它的那台设备才红"（2D 的点级变色同源）。 */
+const twinFaultOf: TwinFaultOf = (item, values) => {
+  let worst = 0
+  for (const field of Object.values(item.fields)) {
+    const n = Number(values[`${field}.__prio`])
+    if (Number.isFinite(n) && n > worst) worst = n
+  }
+  return worst
+}
+const twinItem = computed<TwinItem | null>(() => {
+  const id = twinSelected.value
+  return id ? twinLayout.value?.items.find((it) => it.id === id) ?? null : null
+})
+const ROLE_LABEL: Record<string, string> = { run: '运行位', level: '液位位', value: '读数位', fault: '故障位' }
+/** 点位当前值文本（操作面板用） */
+function twinLiveText(field?: string): string {
+  const v = field ? pointStore.get(field)?.value : undefined
+  return v === undefined ? '—' : String(v)
+}
+/** 设备状态字（与 3D 铭牌同口径） */
+function twinStatus(it: TwinItem): string {
+  if (it.binding === 'state') {
+    const v = it.fields.run !== undefined ? Number(pointStore.get(it.fields.run)?.value) : NaN
+    return Number.isFinite(v) && v > it.threshold ? '运行' : '停止'
+  }
+  if (it.binding === 'level') {
+    const v = it.fields.level !== undefined ? Number(pointStore.get(it.fields.level)?.value) : NaN
+    return Number.isFinite(v) ? `液位 ${v.toFixed(0)}%` : '—'
+  }
+  if (it.binding === 'value') {
+    const v = it.fields.value !== undefined ? pointStore.get(it.fields.value)?.value : undefined
+    return v === undefined ? '—' : `读数 ${String(v)}`
+  }
+  return '—'
+}
+/** 图例计数（2D 浮层与 3D 图例共用同一口径）：绑了运行位的设备按状态分档 */
+const twinCounts = computed(() => {
+  const n = { running: 0, stopped: 0, fault: 0 }
+  for (const it of twinLayout.value?.items ?? []) {
+    if (it.fields.run === undefined) continue
+    const state = twinDeviceState(it)
+    if (state === 'running' || state === 'stopped' || state === 'fault') n[state] += 1
+  }
+  return n
+})
+/** 单台设备的语义状态（与内核 deriveEquipState 同序：故障位压过运行位） */
+function twinDeviceState(it: TwinItem): 'idle' | 'running' | 'stopped' | 'fault' | 'stale' {
+  for (const f of Object.values(it.fields)) {
+    const n = Number(pointStore.get(`${f}.__prio`)?.value)
+    if (Number.isFinite(n) && n > 0) return 'fault'
+  }
+  const run = it.fields.run !== undefined ? Number(pointStore.get(it.fields.run)?.value) : NaN
+  if (Number.isFinite(run)) return run > it.threshold ? 'running' : 'stopped'
+  return 'idle'
+}
+/** 操作面板的写命令面：走 $rsiot.send（带确认框与回执）。**成功后收起面板**（R51）——
+ *  操作完成即回到"看着画面"的状态，不用手动关；取消 / 失败 / 超时保持面板（用户可重试）。 */
+async function twinCommand(it: TwinItem, value: 0 | 1): Promise<void> {
+  const field = it.fields.run
+  if (!field) return
+  const dot = field.indexOf('.')
+  if (dot <= 0) return
+  const devid = field.slice(0, dot)
+  const tag = field.slice(dot + 1)
+  const ok = await window.$rsiot?.send(devid, tag, value)
+  if (ok) twinSelected.value = null
+}
+const twinRunWritable = (it: TwinItem): boolean => it.fields.run !== undefined
 
 /** 设备清单：meta.devs 权威；缺省回退画布首个 ah-dev-selector 的 devices JSON（手工授权路径） */
 function faceplateDevs(done: IExportJson): Array<{ id: string; label?: string }> {
@@ -217,6 +359,9 @@ async function mountScreen(done: IExportJson, devOverride?: string): Promise<voi
   const qdev = devOverride ?? (typeof route.query.dev === 'string' ? route.query.dev : '')
   activeDev.value = param ? (qdev || faceplateDevs(done)[0]?.id || '') : ''
   const inst = param && activeDev.value ? applyDevContext(done, activeDev.value) : done
+  // 3D 与 2D 看同一份「已重写设备上下文」的文档；切画面清点位表（旧画面的同名字段不能留给新画面）
+  twinDoc.value = inst
+  pointStore.clear()
   // 插件缺席降级（P3b）：未知 tag → 灰框占位（运行页无保存路径，替换即终态）
   const fb = applyFallback(inst as unknown as Record<string, unknown>)
   previewRef.value?.setImportJson(fb.done as unknown as IExportJson)
@@ -310,6 +455,7 @@ function setDev(dev: string): void {
   activeDev.value = dev
   void router.replace({ path: `/view/${currentSlug.value}`, query: { ...route.query, dev } })
   const inst = applyDevContext(templateDone.value, dev)
+  twinDoc.value = inst
   previewRef.value?.setImportJson(inst)
   previewRef.value?.setDevicePointByID(META_DEV_FIELD, dev)
   resubscribe(inst)
@@ -370,9 +516,10 @@ const jump = async (target: string): Promise<boolean> => {
     setAgentPageScreenInfo({ name: m.name, group: m.group, version })
     currentSlug.value = targetSlug
     screenStale.value = '' // 跳到新画面：旧画面的"已更新/已删除"横幅不再适用
-    void router.replace(targetDev
-      ? `/view/${targetSlug}?dev=${encodeURIComponent(targetDev)}`
-      : `/view/${targetSlug}`)
+    void router.replace({
+      path: `/view/${targetSlug}`,
+      query: { ...(targetDev ? { dev: targetDev } : {}), ...(viewMode.value !== '2d' ? { mode: viewMode.value } : {}) },
+    })
     await mountScreen(done, targetDev)
     return true
   } catch {
@@ -414,6 +561,16 @@ const dispatcher = createDispatcher({
  *  监听必须写 @onEventCallBack（kebab 写法大小写失配收不到事件——见 nav.ts 文件头实证） */
 const onMtEvent = (type: unknown, id: unknown, ...rest: unknown[]): void => {
   dispatcher.dispatch([type, id, ...rest])
+}
+
+/** R51：2D 图元点击 → 打开与 3D 同款的操作面板。MtPreview 上抛 (itemId, item)；
+ *  只有"投影成设备"的图元（连线/文字/区域没有对应 TwinItem）才开面板。 */
+function onMtItemClick(itemId: unknown): void {
+  const id = typeof itemId === 'string' ? itemId : ''
+  if (!id) return
+  const hit = twinLayout.value?.items.find((it) => it.id === id)
+  if (hit) panelSide.value = '2d'
+  twinSelected.value = hit ? id : null
 }
 
 /** hmi-core B1 动作表上抛：emit('onAction', { itemId, action }) → 宿主消费。
@@ -530,9 +687,74 @@ onUnmounted(() => {
     <div v-if="screenStale" class="stale-banner" data-testid="screen-stale-banner" @click="onStaleClick">
       {{ screenStale === 'deleted' ? '画面已被删除——点击返回画面列表' : '画面已更新（他人或 AI 修改）——点击刷新' }}
     </div>
-    <div ref="viewportRef" class="fit-viewport">
-      <div class="fit-stage" :style="stageStyle" :data-fit="fit.toFixed(4)">
-        <MtPreview ref="previewRef" :show-popover="false" class="view-body" @onEventCallBack="onMtEvent" @onAction="onMtAction" />
+    <!-- 运行视图顶部导航（与 hmi-core verification 演示页同款交互）：并排 / 2D / 3D -->
+    <nav class="view-modes" data-testid="view-modes">
+      <span class="vm-name">{{ meta.name ?? currentSlug }}</span>
+      <button class="vm-btn" :class="{ on: viewMode === 'both' }" data-testid="mode-both" @click="setViewMode('both')">并排</button>
+      <button class="vm-btn" :class="{ on: viewMode === '2d' }" data-testid="mode-2d" @click="setViewMode('2d')">2D</button>
+      <button class="vm-btn" :class="{ on: viewMode === '3d' }" data-testid="mode-3d" @click="setViewMode('3d')">3D</button>
+    </nav>
+    <!-- 运行主体：2D / 3D / 并排（同一容器内分栏，顶部导航切换） -->
+    <div class="view-main" :class="`mode-${viewMode}`">
+      <div v-show="viewMode !== '3d'" ref="viewportRef" class="fit-viewport">
+        <div class="fit-stage" :style="stageStyle" :data-fit="fit.scale.toFixed(4)">
+          <MtPreview ref="previewRef" :points="pointStore" :show-popover="false" class="view-body" @onEventCallBack="onMtEvent" @onAction="onMtAction" @onItemClick="onMtItemClick" />
+        </div>
+        <!-- 2D 里的操作面板（R53）：点 2D 图元就开在这一侧 -->
+        <aside v-if="twinItem && panelSide === '2d'" class="twin-panel" data-testid="twin-panel">
+          <div class="tp-head">
+            <span class="tp-label">{{ twinItem.label || twinItem.id }}</span>
+            <button class="tp-close" data-testid="twin-panel-close" @click="twinSelected = null">×</button>
+          </div>
+          <div class="tp-status">{{ twinStatus(twinItem) }}</div>
+          <ul class="tp-fields">
+            <li v-for="(f, role) in twinItem.fields" :key="role">
+              <span class="tp-role">{{ ROLE_LABEL[role] ?? role }}</span>
+              <code>{{ f }}</code>
+              <b>{{ twinLiveText(f) }}</b>
+            </li>
+          </ul>
+          <div v-if="twinRunWritable(twinItem)" class="tp-actions">
+            <button class="tp-btn on" data-testid="twin-open" @click="twinCommand(twinItem, 1)">开</button>
+            <button class="tp-btn off" data-testid="twin-close" @click="twinCommand(twinItem, 0)">关</button>
+          </div>
+        </aside>
+      </div>
+      <!-- 3D 孪生：与 2D 共用同一份 doc + 同一张点位表（PointStore 由 MtPreview 直写填充） -->
+      <div v-if="viewMode !== '2d'" class="twin-pane" data-testid="twin-pane">
+        <MtTwinViewer
+          v-if="twinDoc"
+          :doc="twinDoc"
+          :classify="classifyTwin"
+          :points="pointStore"
+          :fault-of="twinFaultOf"
+          :kpis="twinKpis"
+          :title="meta.name ?? currentSlug"
+          :background="twinBackground"
+          :scene-background="twinSceneBackground"
+          :ground-color="twinSceneBackground"
+          @select="(id: string | null) => { if (id) panelSide = '3d'; twinSelected = id }"
+        />
+        <div v-else class="twin-empty">画面加载中…</div>
+        <!-- 3D 里的操作面板（R53）：点 3D 铭牌就开在这一侧 -->
+        <aside v-if="twinItem && panelSide === '3d'" class="twin-panel" data-testid="twin-panel">
+          <div class="tp-head">
+            <span class="tp-label">{{ twinItem.label || twinItem.id }}</span>
+            <button class="tp-close" data-testid="twin-panel-close" @click="twinSelected = null">×</button>
+          </div>
+          <div class="tp-status">{{ twinStatus(twinItem) }}</div>
+          <ul class="tp-fields">
+            <li v-for="(f, role) in twinItem.fields" :key="role">
+              <span class="tp-role">{{ ROLE_LABEL[role] ?? role }}</span>
+              <code>{{ f }}</code>
+              <b>{{ twinLiveText(f) }}</b>
+            </li>
+          </ul>
+          <div v-if="twinRunWritable(twinItem)" class="tp-actions">
+            <button class="tp-btn on" data-testid="twin-open" @click="twinCommand(twinItem, 1)">开</button>
+            <button class="tp-btn off" data-testid="twin-close" @click="twinCommand(twinItem, 0)">关</button>
+          </div>
+        </aside>
       </div>
     </div>
     <AlarmDrawer v-model="drawerOpen" :active="activeAlarms" :history="historyAlarms" @clear="clearAlarm" />
@@ -596,9 +818,69 @@ onUnmounted(() => {
   border-bottom: 1px solid color-mix(in srgb, var(--el-color-warning) 40%, transparent);
 }
 .stale-banner:hover { background: color-mix(in srgb, var(--el-color-warning) 22%, var(--el-bg-color)); }
-/* W10 自适应：视口裁剪 + 设计分辨率舞台居中缩放（contain），letterbox 随主题底色 */
-.fit-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--el-bg-color-page); }
-.fit-stage { position: absolute; left: 50%; top: 50%; transform-origin: center; }
+/* 顶部导航：并排 / 2D / 3D（与验证页同款分段按钮） */
+.view-modes {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  height: 34px; padding: 0 14px;
+  border-bottom: 1px solid var(--el-border-color-light);
+  background: var(--el-fill-color-lighter);
+  font-size: 12px;
+}
+.vm-name { font-weight: 600; margin-right: 10px; }
+.vm-btn {
+  border: 1px solid var(--el-border-color); background: transparent; color: var(--el-text-color-regular);
+  padding: 2px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;
+}
+.vm-btn:hover { background: var(--el-fill-color-light); }
+.vm-btn.on { background: var(--el-color-primary); border-color: var(--el-color-primary); color: #fff; }
+/* 运行主体：并排时左右各半；单视图时独占 */
+.view-main { flex: 1; min-height: 0; display: flex; position: relative; }
+.view-main.mode-both > .fit-viewport,
+.view-main.mode-both > .twin-pane { flex: 1 1 50%; min-width: 0; }
+/* R50 观感一致：视口容器底色与 3D 舞台/画面画布统一（#10151b），残留 letterbox 不再突兀 */
+.fit-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #10151b; }
+.twin-pane { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #10151b; border-left: 1px solid var(--el-border-color-light); }
+.twin-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8b95a1; font-size: 13px; }
+/* R51：2D 外围浮层——与 3D 面板同一套样式（背景/圆角/边框/字号逐条对齐 mt-twin-viewer 的 .twin-*） */
+.twin-card {
+  position: absolute; z-index: 20; padding: 8px 12px; border-radius: 6px;
+  background: rgba(13, 15, 18, 0.78); border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(4px); color: #e8edf2;
+  font-family: Inter, 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+.twin-title { top: 12px; left: 14px; }
+.twin-title-name { font-size: 16px; font-weight: 700; }
+.twin-title-sub { margin-top: 3px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #8b95a1; }
+.twin-dot { width: 7px; height: 7px; border-radius: 4px; background: #34c47a; }
+.twin-kpis { position: absolute; z-index: 20; top: 12px; right: 12px; display: flex; gap: 8px; max-width: 72%; justify-content: flex-end; }
+.twin-kpi { position: static; min-width: 104px; max-width: 132px; flex: 0 0 auto; padding: 6px 9px; }
+.twin-kpi-label { font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #8b95a1; white-space: nowrap; }
+.twin-kpi-value { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 17px; font-weight: 700; }
+.twin-kpi-value small { font-size: 11px; font-weight: 500; color: #8b95a1; }
+.twin-legend { left: 14px; bottom: 12px; display: flex; gap: 12px; font-size: 11px; color: #c4ccd4; }
+.twin-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+/* 操作面板（R53）：渲染在**点击的那一侧 pane** 里，绝对定位到该 pane 右侧 */
+.twin-panel {
+  position: absolute; z-index: 30; top: 30%; right: 12px; width: 232px;
+  padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #e8edf2;
+  background: rgba(13, 15, 18, 0.88); border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(4px);
+}
+.tp-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.tp-label { font-weight: 700; }
+.tp-close { border: none; background: transparent; color: #8b95a1; cursor: pointer; font-size: 14px; line-height: 1; }
+.tp-status { margin-bottom: 6px; color: #c4ccd4; }
+.tp-fields { margin: 0; padding: 0; list-style: none; }
+.tp-fields li { display: flex; align-items: center; gap: 6px; padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.tp-role { color: #8b95a1; flex-shrink: 0; }
+.tp-fields code { flex: 1; font-family: Consolas, monospace; color: #c4ccd4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-fields b { font-family: Consolas, monospace; }
+.tp-actions { display: flex; gap: 8px; margin-top: 8px; }
+.tp-btn { flex: 1; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #e8edf2; border-radius: 4px; padding: 4px 0; font-size: 12px; cursor: pointer; }
+.tp-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.tp-btn.on { border-color: #34c47a; color: #34c47a; }
+.tp-btn.off { border-color: #8b95a1; color: #c4ccd4; }
+.fit-stage { position: absolute; left: 0; top: 0; transform-origin: top left; }
 .view-body { width: 100%; height: 100%; }
 .view-statusbar {
   display: flex; align-items: center; gap: 12px;

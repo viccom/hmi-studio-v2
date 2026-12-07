@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>孪生组态编辑器 · 交互原型</title>
+<style>
+:root {
+  --bg: #0b0e12;
+  --panel: #12171d;
+  --panel-2: #161c23;
+  --line: #232c36;
+  --line-2: #2e3946;
+  --ink: #e8edf2;
+  --ink-2: #9aa5b1;
+  --ink-3: #6b7683;
+  --stage: #10151b;
+  --stage-canvas: #111721;
+  --accent: #22d3ee;
+  --accent-dim: rgba(34, 211, 238, .14);
+  --run: #34c47a;
+  --stop: #7d8792;
+  --fault: #f04646;
+  --warn: #f5b21b;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  --ui: Inter, 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --radius: 6px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 13px;
+  overflow: hidden;
+}
+button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+button {
+  cursor: pointer;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  border-radius: var(--radius);
+  padding: 4px 9px;
+}
+button:hover { border-color: var(--ink-3); }
+button.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.spacer { flex: 1; }
+.app { height: 100%; display: grid; grid-template-rows: 44px 1fr 30px; }
+
+/* 顶栏 */
+.top { display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top .brand { font-weight: 700; }
+.top .slug { font-family: var(--mono); color: var(--ink-3); }
+.top .chip { font-size: 11px; padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink-2); }
+.top .chip.ok { color: var(--run); border-color: rgba(52, 196, 122, .5); }
+
+/* 三栏 */
+.main { display: grid; grid-template-columns: 264px 1fr 424px; min-height: 0; }
+.col { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); }
+.col.left { border-right: 1px solid var(--line); }
+.col.right { border-left: 1px solid var(--line); }
+.col-head { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: 12px; flex: 0 0 auto; }
+.col-body { overflow: auto; min-height: 0; }
+
+/* 旅程 */
+.journey { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.step { flex: 1; text-align: center; font-size: 11px; padding: 5px 2px; border: 1px solid var(--line-2); border-radius: var(--radius); color: var(--ink-3); }
+.step.done { color: var(--run); border-color: rgba(52, 196, 122, .45); }
+.step.now { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+.step b { display: block; font-family: var(--mono); font-size: 10px; opacity: .75; }
+
+/* 图元库 */
+.grp-title { padding: 8px 10px 4px; color: var(--ink-3); font-size: 11px; letter-spacing: .06em; }
+.pal { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px 6px; }
+.pal-item { display: flex; align-items: center; gap: 7px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); cursor: grab; }
+.pal-item:hover { border-color: var(--line-2); }
+.pal-item svg { width: 26px; height: 26px; flex: 0 0 auto; background: #0d1117; border-radius: 4px; }
+.pal-item .nm { font-size: 11.5px; line-height: 1.3; }
+.pal-item .d3 { display: block; font-size: 9.5px; color: var(--accent); font-family: var(--mono); }
+.pal-item.no3 .d3 { color: var(--ink-3); }
+.pipe-tool { margin: 0 10px 10px; width: calc(100% - 20px); text-align: left; display: flex; align-items: center; gap: 8px; }
+.pipe-tool .k { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+
+/* 画布 */
+.canvas-wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; background: var(--stage); display: flex; align-items: center; justify-content: center; }
+.canvas {
+  position: relative;
+  background: var(--stage-canvas);
+  background-image: linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size: 20px 20px;
+  box-shadow: 0 0 0 1px var(--line);
+  flex: 0 0 auto;
+}
+.node { position: absolute; cursor: pointer; }
+.node.sel { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+.node.hid { opacity: .35; }
+.node .tag { position: absolute; left: 0; top: 100%; margin-top: 2px; font-size: 12px; color: #c9d3dd; white-space: nowrap; }
+.handle { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--accent); border: 2px solid #04121a; display: none; z-index: 5; }
+.piping .handle { display: block; }
+.pipe-layer { position: absolute; inset: 0; pointer-events: none; }
+.card { position: absolute; border: 1px solid rgba(255,255,255,.09); background: rgba(13,15,18,.82); border-radius: var(--radius); color: var(--ink); }
+.card.tcard { padding: 8px 12px; }
+.card.tcard .n { font-size: 16px; font-weight: 700; }
+.card.tcard .s { font-size: 11px; color: var(--ink-3); margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--run); display: inline-block; }
+.kpirow { position: absolute; display: flex; gap: 8px; }
+.kpi { padding: 6px 9px; min-width: 104px; }
+.kpi .l { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--ink-3); }
+.kpi .v { font-family: var(--mono); font-size: 17px; font-weight: 700; margin-top: 3px; }
+.kpi .v small { font-size: 11px; font-weight: 500; color: var(--ink-3); }
+.legend { position: absolute; display: flex; gap: 12px; font-size: 11px; color: #c4ccd4; padding: 8px 12px; }
+.sw { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+.area { position: absolute; border: 1.5px dashed #8a939d; border-radius: 4px; pointer-events: none; }
+.area .t { position: absolute; left: 8px; top: 6px; font-size: 12px; color: #d6a01e; }
+.draft { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+/* 2D 动画靠 CSS（不靠每帧重绘 DOM）：叶轮旋转、管线流动 */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { transform-box: fill-box; transform-origin: center; animation: spin 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -12; } }
+.flowline { animation: flow .55s linear infinite; }
+.hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(13,15,18,.94); border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 12px; font-size: 11.5px; color: var(--ink-2); max-width: 82%; text-align: center; }
+
+/* 右侧 */
+.preview { height: 268px; flex: 0 0 auto; position: relative; background: var(--stage); border-bottom: 1px solid var(--line); }
+.preview canvas { display: block; width: 100%; height: 100%; }
+.preview .hud { position: absolute; left: 10px; top: 8px; display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--ink-2); }
+.live { color: var(--run); }
+.tabs { display: flex; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+/* 窄屏：收窄两侧栏，避免横向溢出 */
+@media (max-width: 1360px) { .main { grid-template-columns: 216px 1fr 360px; } }
+@media (max-width: 1100px) { .main { grid-template-columns: 196px 1fr 320px; } }
+.tab { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 8px 4px; color: var(--ink-3); border-bottom: 2px solid transparent; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); background: rgba(255,255,255,.02); }
+.pane { display: none; padding: 10px; }
+.pane.on { display: block; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .k { color: var(--ink-3); min-width: 74px; font-size: 12px; flex: 0 0 auto; }
+.row .grow { flex: 1; min-width: 0; }
+.mono-cell { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attr-row .k { min-width: 62px; }
+input[type=text], input[type=number], select { background: #0e131a; border: 1px solid var(--line-2); border-radius: 4px; padding: 4px 6px; width: 100%; }
+input[type=checkbox] { width: auto; accent-color: var(--accent); }
+.role { font-size: 10px; padding: 1px 5px; border-radius: 3px; border: 1px solid rgba(34,211,238,.45); color: var(--accent); font-family: var(--mono); white-space: nowrap; }
+.role.none { border-color: var(--line-2); color: var(--ink-3); }
+.empty { color: var(--ink-3); padding: 16px 0; text-align: center; font-size: 12px; }
+.rep { font-size: 12px; }
+.rep .sum { color: var(--ink-2); margin-bottom: 8px; }
+.rep ul { margin: 0; padding: 0; list-style: none; }
+.rep li { padding: 7px 0; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+.rep code { font-family: var(--mono); color: var(--ink-2); }
+.rep .why { color: var(--warn); }
+.rep .fix { color: var(--accent); }
+.badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-3); }
+.badge.warn { color: var(--warn); border-color: rgba(245,178,27,.45); }
+.badge.ok { color: var(--run); border-color: rgba(52,196,122,.45); }
+.binds { list-style: none; margin: 0; padding: 0; }
+.binds li { display: flex; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+
+/* 状态条 */
+.status { display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--panel); border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-2); }
+.status .warn { color: var(--warn); }
+.status button { padding: 1px 7px; font-size: 11px; }
+
+/* 起步页 */
+.start { position: absolute; inset: 0; background: rgba(6,9,12,.88); display: flex; align-items: center; justify-content: center; z-index: 9; }
+.start .box { width: 540px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; padding: 20px; }
+.start h1 { font-size: 17px; margin: 0 0 6px; }
+.start p { color: var(--ink-2); font-size: 12.5px; line-height: 1.65; margin: 0 0 16px; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice button { text-align: left; padding: 12px; line-height: 1.5; white-space: normal; }
+.choice b { display: block; margin-bottom: 3px; }
+.choice span { color: var(--ink-3); font-size: 11.5px; }
+.tip { color: var(--ink-3); font-size: 11.5px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <span class="brand">Voltrus 组态台</span>
+    <span class="slug">twin-demo-pump</span>
+    <span class="chip">编辑器</span>
+    <span class="chip ok" id="topSaved">已保存</span>
+    <span class="spacer"></span>
+    <span class="chip">演示数据</span>
+    <button id="btnDemo" class="on">开</button>
+    <button id="btnReset">重置原型</button>
+  </header>
+
+  <div class="main">
+    <section class="col left">
+      <div class="journey" id="journey">
+        <div class="step" data-step="0"><b>1</b>拖设备</div>
+        <div class="step" data-step="1"><b>2</b>连管线</div>
+        <div class="step" data-step="2"><b>3</b>绑点位</div>
+        <div class="step" data-step="3"><b>4</b>调 3D</div>
+      </div>
+      <div class="col-head">图元库<span class="spacer"></span><span class="badge">拖到画布</span></div>
+      <div class="col-body" id="palette"></div>
+      <button class="pipe-tool" id="pipeTool">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 18h7a4 4 0 0 0 4-4V6h7"/><circle cx="3" cy="18" r="1.6"/><circle cx="21" cy="6" r="1.6"/></svg>
+        <span>工艺管线<span class="k"> · 拖两端设备</span></span>
+      </button>
+    </section>
+
+    <section class="col">
+      <div class="col-head">
+        <span>2D 画面</span>
+        <span class="badge">1280 × 800</span>
+        <span class="spacer"></span>
+        <span class="badge" id="selInfo">未选中</span>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="canvas" id="canvas" style="width:1280px;height:800px"></div>
+        <div class="hint" id="canvasHint">从左侧拖入设备；或点「工艺管线」后，从设备边缘中点的小圆点拖到另一台设备</div>
+        <div class="start" id="start">
+          <div class="box">
+            <h1>新建孪生画面</h1>
+            <p>这一页演示的是：<b>不写代码，只靠拖图元、连管线、绑点位，就得到运行中的 3D 画面</b>。右侧的 3D 与投影报告，是同一份 2D 文档的实时推导结果。</p>
+            <div class="choice">
+              <button id="btnTpl"><b>从孪生模板开始</b><span>已放好标题卡、KPI 卡、图例卡、区域框、三台设备与两条管线</span></button>
+              <button id="btnBlank"><b>从空白开始</b><span>完全自己拖；投影报告会提示每一步还缺什么</span></button>
+            </div>
+            <div class="tip">建议先选「孪生模板」，再照左侧 1 → 4 各做一次。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col right">
+      <div class="col-head">3D 孪生<span class="spacer"></span><span class="badge" id="projBadge">—</span></div>
+      <div class="preview">
+        <canvas id="view3d"></canvas>
+        <div class="hud"><span class="live" id="liveDot">● 实时</span><span id="hudCount"></span></div>
+      </div>
+      <div class="tabs">
+        <button class="tab on" data-tab="bind">绑定</button>
+        <button class="tab" data-tab="t3d">3D 属性</button>
+        <button class="tab" data-tab="rep">投影报告 <span class="badge warn" id="repCount">0</span></button>
+      </div>
+      <div class="col-body">
+        <div class="pane on" id="pane-bind"></div>
+        <div class="pane" id="pane-t3d"></div>
+        <div class="pane" id="pane-rep"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="status">
+    <span id="stDev">设备 0</span>
+    <span id="stPipe">管线 0</span>
+    <span id="stArea">区域 0</span>
+    <span id="stUnproj" class="warn">未投影 0</span>
+    <span class="spacer"></span>
+    <button id="btnRep">查看投影报告</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     图元库：3D 语义声明在**图元定义旁边**（方案 S2 想要的效果）
+     ============================================================ */
+  var CATALOG = [
+    { group: '过程设备', items: [
+      { tag: 'ah-tank',       name: '立式罐', model: 'tank',       ori: 'elevation', role: 'level', d3: '液位 → 罐体液面' },
+      { tag: 'ah-pump',       name: '离心泵', model: 'pump',       ori: 'elevation', role: 'run',   d3: '运行位 → 叶轮旋转' },
+      { tag: 'ah-fan',        name: '风机',   model: 'fan',        ori: 'elevation', role: 'run',   d3: '运行位 → 叶轮旋转' },
+      { tag: 'ah-motor',      name: '电机',   model: 'motor',      ori: 'elevation', role: 'run',   d3: '运行位 → 轴转动' },
+      { tag: 'ah-agitator',   name: '搅拌器', model: 'agitator',   ori: 'elevation', role: 'run',   d3: '运行位 → 桨叶' },
+      { tag: 'ah-level-gauge', name: '液位计', model: 'instrument', ori: 'elevation', role: 'level', d3: '液位 → 柱高' }
+    ] },
+    { group: '阀门管件', items: [
+      { tag: 'ah-gate-valve',      name: '闸阀',   model: 'valve:gate',    ori: 'inline', role: 'run', d3: '阀位 → 阀杆' },
+      { tag: 'ah-butterfly-valve', name: '蝶阀',   model: 'valve:control', ori: 'inline', role: 'run', d3: '阀位 → 蝶板' },
+      { tag: 'ah-ball-valve',      name: '球阀',   model: 'valve:control', ori: 'inline', role: 'run', d3: '开度 → 手柄' },
+      { tag: 'ah-check-valve',     name: '止回阀', model: 'valve:check',   ori: 'inline', role: null,  d3: '单向导通（静态）' },
+      { tag: 'ah-flow-meter',      name: '流量计', model: 'flow-meter',    ori: 'inline', role: 'run', d3: '有流 → 管线亮' }
+    ] },
+    { group: '展示件（不进 3D）', items: [
+      { tag: 'ah-pipe',        name: '管道（装饰）', model: null, ori: null, role: null, d3: '装饰件 · 不投影' },
+      { tag: 'ah-area-card',   name: '区域卡片',     model: null, ori: null, role: null, d3: '展示件 · 不投影' },
+      { tag: 'ah-trend-chart', name: '趋势图',       model: null, ori: null, role: null, d3: '展示件 · 不投影' }
+    ] }
+  ];
+
+  var POINTS = [
+    { p: 'dev_em1.load_status',  label: '1#泵 负荷投入', unit: '',     val: 1,    kind: 'bool' },
+    { p: 'dev_em2.load_status',  label: '2#泵 负荷投入', unit: '',     val: 1,    kind: 'bool' },
+    { p: 'dev_pt1.valve_open',   label: '闸阀 开位',     unit: '',     val: 1,    kind: 'bool' },
+    { p: 'dev_wm1.valve_status', label: '蝶阀 阀位',     unit: '',     val: 0,    kind: 'bool' },
+    { p: 'dev_pt1.level',        label: '吸水罐 液位',   unit: '%',    val: 55,   kind: 'num' },
+    { p: 'dev_wm1.flow_rate',    label: '总流量',        unit: 'm³/h', val: 18.6, kind: 'num' },
+    { p: 'dev_wm1.pressure',     label: '管网压力',      unit: 'MPa',  val: 0.22, kind: 'num' },
+    { p: 'dev_em1.active_power', label: '1#泵 有功功率', unit: 'kW',   val: 31.4, kind: 'num' }
+  ];
+
+  var ROLE_OF_ATTR = { 'props.animation.val': 'run', 'props.h.val': 'level', 'props.value.val': 'value', 'props.text.val': 'value' };
+  var ROLE_CN = { run: '3D 运行位', level: '3D 液位', value: '3D 读数' };
+  var ST_COLOR = { running: '#34c47a', stopped: '#7d8792', idle: '#8b95a1' };
+  var TAG_LABEL = {
+    'ah-tank': 'TK-101 储罐', 'ah-pump': 'P-101 泵', 'ah-fan': 'FN-101 风机', 'ah-motor': 'M-101 电机',
+    'ah-agitator': 'AG-101 搅拌器', 'ah-level-gauge': 'LG-101 液位计', 'ah-gate-valve': 'GV-201 闸阀',
+    'ah-butterfly-valve': 'BFV-201 蝶阀', 'ah-ball-valve': 'BV-201 球阀', 'ah-check-valve': 'CV-201 止回阀',
+    'ah-flow-meter': 'FT-201 流量计', 'ah-pipe': 'PIPE-1 管道', 'ah-area-card': 'CARD-1 区域卡', 'ah-trend-chart': 'TREND-1 趋势'
+  };
+
+  var uid = 0;
+  var doc, sel = null, pipeMode = false, draft = null, demo = true, animT = 0;
+
+  function blank() { return { devices: [], pipes: [], area: null, overlays: [] }; }
+  function findCat(tag) {
+    for (var g = 0; g < CATALOG.length; g++) {
+      for (var i = 0; i < CATALOG[g].items.length; i++) if (CATALOG[g].items[i].tag === tag) return CATALOG[g].items[i];
+    }
+    return null;
+  }
+  function makeDev(tag, id, label, x, y, w, h, init) {
+    var c = findCat(tag);
+    return {
+      id: id, tag: tag, label: label, x: x, y: y, w: w, h: h,
+      model: c ? c.model : null, ori: c ? c.ori : 'elevation',
+      hidden: false, yaw: 0, offX: 0, offZ: 0,
+      binds: [], initial: init || {}
+    };
+  }
+  function template() {
+    var d = blank();
+    d.area = { id: 'zone-pumps', title: '取水泵房', x: 288, y: 180, w: 320, h: 430 };
+    d.overlays = [
+      { id: 'panel-title', tag: 'ah-panel-title', x: 16, y: 12, w: 260, h: 72, props: { title: '取水泵房（孪生演示）', subtitle: '实时读数' } },
+      { id: 'legend-card', tag: 'ah-legend', x: 16, y: 716, w: 240, h: 34, props: {} }
+    ];
+    d.devices = [
+      makeDev('ah-tank', 'dev_pt1', 'PT-501 吸水罐', 70, 300, 125, 166, { level: 55 }),
+      makeDev('ah-pump', 'dev_em1', 'EM-301 1#泵', 360, 240, 128, 128, { run: 1 }),
+      makeDev('ah-gate-valve', 'gate-101', 'GV-101 闸阀', 640, 264, 128, 80, { run: 1 }),
+      makeDev('ah-flow-meter', 'flow-101', 'FT-101 流量计', 860, 240, 128, 128, { run: 1 })
+    ];
+    d.pipes = [
+      { id: 'ln-1', from: { id: 'dev_pt1', side: 'rc' }, to: { id: 'dev_em1', side: 'lc' } },
+      { id: 'ln-2', from: { id: 'dev_em1', side: 'rc' }, to: { id: 'gate-101', side: 'lc' } },
+      { id: 'ln-3', from: { id: 'gate-101', side: 'rc' }, to: { id: 'flow-101', side: 'lc' } }
+    ];
+    return d;
+  }
+
+  function findDev(id) { for (var i = 0; i < doc.devices.length; i++) if (doc.devices[i].id === id) return doc.devices[i]; return null; }
+  function bindField(d, attr) { for (var i = 0; i < d.binds.length; i++) if (d.binds[i].attr === attr) return d.binds[i].point; return null; }
+  function pointMeta(p) { for (var i = 0; i < POINTS.length; i++) if (POINTS[i].p === p) return POINTS[i]; return null; }
+  function valueOf(field) {
+    var pt = pointMeta(field);
+    if (!pt) return null;
+    if (!demo || pt.kind === 'bool') return pt.val;
+    var ph = (field.length % 7) * 0.9;
+    return +(pt.val * (1 + 0.12 * Math.sin(animT / 9 + ph))).toFixed(2);
+  }
+  function runOn(d) {
+    var f = bindField(d, 'props.animation.val');
+    if (f) { var v = valueOf(f); return v === null ? null : v > 0.5; }
+    if (d.initial.run !== undefined) return !!d.initial.run;
+    return null;
+  }
+  function levelOf(d) {
+    var f = bindField(d, 'props.h.val');
+    var raw = f ? valueOf(f) : (d.initial.level !== undefined ? d.initial.level : null);
+    if (raw === null) return null;
+    var n = Number(raw);
+    return isFinite(n) ? Math.max(0, Math.min(1, n / 100)) : null;
+  }
+  function stateOf(d) {
+    var r = runOn(d);
+    if (r === null) return 'idle';
+    return r ? 'running' : 'stopped';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[m]; }); }
+
+  function edge(d, side) {
+    if (side === 'lc') return [d.x, d.y + d.h / 2];
+    if (side === 'rc') return [d.x + d.w, d.y + d.h / 2];
+    if (side === 'tc') return [d.x + d.w / 2, d.y];
+    return [d.x + d.w / 2, d.y + d.h];
+  }
+  function route(a, b) {
+    if (Math.abs(a[1] - b[1]) < 2) return [a, b];
+    var mx = (a[0] + b[0]) / 2;
+    return [a, [mx, a[1]], [mx, b[1]], b];
+  }
+  function nearestAnchor(x, y) {
+    var best = null, bd = 52;
+    doc.devices.forEach(function (d) {
+      ['tc', 'bc', 'lc', 'rc'].forEach(function (s) {
+        var m = edge(d, s), dd = Math.sqrt((m[0] - x) * (m[0] - x) + (m[1] - y) * (m[1] - y));
+        if (dd < bd) { bd = dd; best = { id: d.id, side: s }; }
+      });
+    });
+    return best;
+  }
+  function counts() {
+    var n = { running: 0, stopped: 0, fault: 0 };
+    doc.devices.forEach(function (d) { var s = stateOf(d); if (s === 'running' || s === 'stopped') n[s]++; });
+    return n;
+  }
+
+  /* 投影（对应内核 projectTwin 的口径） */
+  function project() {
+    var items = [], skipped = [], byId = {};
+    doc.devices.forEach(function (d) {
+      if (!d.model) { skipped.push({ id: d.id, why: '图元没有 3D 语义（展示件）', fix: '换成设备类图元，或删掉它' }); return; }
+      items.push(d); byId[d.id] = d;
+    });
+    var links = [];
+    doc.pipes.forEach(function (p) {
+      if (!byId[p.from.id] || !byId[p.to.id]) { skipped.push({ id: p.id, why: '管线两端没有都接到设备', fix: '把端点拖到设备边缘中点的小圆点上' }); return; }
+      links.push(p);
+    });
+    var unbind = items.filter(function (d) {
+      var c = findCat(d.tag);
+      if (!c || !c.role) return false;
+      return !bindField(d, 'props.animation.val') && !bindField(d, 'props.h.val') && !bindField(d, 'props.value.val') && !bindField(d, 'props.text.val');
+    });
+    return { items: items, links: links, skipped: skipped, unbind: unbind, byId: byId };
+  }
+
+  /* ======================= 2D 画布 ======================= */
+  var SCALE = 1;
+  var canvasEl = document.getElementById('canvas');
+
+  function sym(d, fill) {
+    var w = d.w, h = d.h;
+    var s = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">';
+    if (d.tag === 'ah-tank') {
+      var lv = levelOf(d); if (lv === null) lv = 0.55;
+      s += '<rect x="' + (w * 0.21) + '" y="' + (h * 0.08) + '" width="' + (w * 0.58) + '" height="' + (h * 0.84) + '" rx="6" fill="none" stroke="#98a3af" stroke-width="1.6"/>';
+      s += '<rect x="' + (w * 0.25) + '" y="' + (h * 0.08 + h * 0.84 * (1 - lv)) + '" width="' + (w * 0.5) + '" height="' + (h * 0.84 * lv) + '" fill="#1677ff" opacity="0.85"/>';
+    } else if (d.tag === 'ah-pump') {
+      var on = runOn(d) === true;
+      s += '<rect x="2" y="' + (h * 0.4) + '" width="' + (w * 0.25) + '" height="' + (h * 0.2) + '" fill="none" stroke="#262626"/>';
+      s += '<rect x="' + (w * 0.75) + '" y="' + (h * 0.4) + '" width="' + (w * 0.25) + '" height="' + (h * 0.2) + '" fill="none" stroke="#262626"/>';
+      s += '<circle cx="' + (w / 2) + '" cy="' + (h / 2) + '" r="' + (w * 0.28) + '" fill="' + fill + '"/>';
+      s += '<g class="' + (on && demo ? 'spin' : '') + '"><path d="M' + (w / 2) + ' ' + (h * 0.32) + ' L' + (w * 0.63) + ' ' + (h * 0.67) + ' L' + (w * 0.37) + ' ' + (h * 0.67) + ' Z" fill="rgba(0,0,0,0.5)"/></g>';
+    } else if (d.tag === 'ah-fan') {
+      var on2 = runOn(d) === true;
+      s += '<circle cx="' + (w / 2) + '" cy="' + (h / 2) + '" r="' + (w * 0.38) + '" fill="' + fill + '"/>';
+      s += '<g class="' + (on2 && demo ? 'spin' : '') + '">';
+      s += '<path d="M' + (w / 2) + ' ' + (h * 0.18) + ' C' + (w * 0.8) + ' ' + (h * 0.4) + ' ' + (w * 0.8) + ' ' + (h * 0.6) + ' ' + (w / 2) + ' ' + (h * 0.82) + ' C' + (w * 0.2) + ' ' + (h * 0.6) + ' ' + (w * 0.2) + ' ' + (h * 0.4) + ' ' + (w / 2) + ' ' + (h * 0.18) + ' Z" fill="rgba(0,0,0,0.45)"/></g>';
+    } else if (d.tag === 'ah-motor') {
+      s += '<rect x="' + (w * 0.1) + '" y="' + (h * 0.3) + '" width="' + (w * 0.8) + '" height="' + (h * 0.4) + '" rx="5" fill="' + fill + '"/>';
+      s += '<path d="M' + (w * 0.26) + ' ' + (h * 0.3) + 'v' + (h * 0.4) + 'M' + (w * 0.38) + ' ' + (h * 0.3) + 'v' + (h * 0.4) + 'M' + (w * 0.5) + ' ' + (h * 0.3) + 'v' + (h * 0.4) + 'M' + (w * 0.62) + ' ' + (h * 0.3) + 'v' + (h * 0.4) + '" stroke="rgba(0,0,0,0.35)" stroke-width="1.4"/>';
+    } else if (d.tag === 'ah-level-gauge') {
+      var lv2 = levelOf(d); if (lv2 === null) lv2 = 0.55;
+      s += '<rect x="' + (w * 0.34) + '" y="' + (h * 0.05) + '" width="' + (w * 0.32) + '" height="' + (h * 0.9) + '" rx="3" fill="none" stroke="#98a3af"/>';
+      s += '<rect x="' + (w * 0.39) + '" y="' + (h * 0.05 + h * 0.9 * (1 - lv2)) + '" width="' + (w * 0.22) + '" height="' + (h * 0.9 * lv2) + '" fill="#1677ff"/>';
+    } else if (d.tag === 'ah-flow-meter') {
+      var fl = runOn(d) === true;
+      s += '<rect x="0" y="' + (h * 0.36) + '" width="' + w + '" height="' + (h * 0.28) + '" fill="none" stroke="#98a3af"/>';
+      s += '<circle cx="' + (w / 2) + '" cy="' + (h / 2) + '" r="' + (h * 0.3) + '" fill="#1677ff" stroke="#1f4e79"/>';
+      s += '<path d="M' + (w * 0.36) + ' ' + (h * 0.5) + 'h' + (w * 0.28) + 'l-6-5m6 5l-6 5" fill="none" stroke="' + (fl && demo ? '#e6f7ff' : 'rgba(0,0,0,0.5)') + '" stroke-width="2"/>';
+    } else if (d.tag.indexOf('valve') >= 0) {
+      var vo = runOn(d) === true;
+      s += '<path d="M' + (w * 0.22) + ' ' + (h * 0.5) + ' L' + (w * 0.46) + ' ' + (h * 0.26) + ' L' + (w * 0.46) + ' ' + (h * 0.74) + ' Z" fill="' + fill + '"/>';
+      s += '<path d="M' + (w * 0.78) + ' ' + (h * 0.5) + ' L' + (w * 0.54) + ' ' + (h * 0.26) + ' L' + (w * 0.54) + ' ' + (h * 0.74) + ' Z" fill="' + fill + '"/>';
+      s += '<path d="M' + (w * 0.5) + ' ' + (h * 0.26) + 'v-' + (h * 0.14) + '" stroke="#98a3af" stroke-width="2"/>';
+      s += '<path d="M' + (w * 0.42) + ' ' + (h * 0.1) + 'h' + (w * 0.16) + '" stroke="#f5b21b" stroke-width="2.4"/>';
+      if (vo && demo) s += '<circle cx="' + (w * 0.5) + '" cy="' + (h * 0.1) + '" r="3" fill="#34c47a"/>';
+    } else {
+      s += '<rect x="' + (w * 0.12) + '" y="' + (h * 0.12) + '" width="' + (w * 0.76) + '" height="' + (h * 0.76) + '" rx="4" fill="none" stroke="#98a3af"/>';
+    }
+    return s + '</svg>';
+  }
+
+  function renderCanvas(skipEvents) {
+    var pr = project();
+    var html = '';
+
+    if (doc.area) {
+      html += '<div class="area" style="left:' + doc.area.x + 'px;top:' + doc.area.y + 'px;width:' + doc.area.w + 'px;height:' + doc.area.h + 'px"><span class="t">' + esc(doc.area.title) + '</span></div>';
+    }
+
+    html += '<svg class="pipe-layer" viewBox="0 0 1280 800">';
+    html += '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a939d"/></marker></defs>';
+    doc.pipes.forEach(function (p) {
+      var a = pr.byId[p.from.id], b = pr.byId[p.to.id];
+      if (!a || !b) return;
+      var pts = route(edge(a, p.from.side), edge(b, p.to.side));
+      var flowing = demo && (runOn(a) === true || runOn(b) === true);
+      var dash = flowing ? ' stroke-dasharray="7 5" class="flowline"' : '';
+      html += '<path d="M' + pts.map(function (q) { return q[0] + ',' + q[1]; }).join(' L') + '" fill="none" stroke="' + (flowing ? '#4aa3ff' : '#8a939d') + '" stroke-width="2.5"' + dash + ' marker-end="url(#ar)"/>';
+    });
+    if (draft) html += '<line class="draft" x1="' + draft.x1 + '" y1="' + draft.y1 + '" x2="' + draft.x2 + '" y2="' + draft.y2 + '"/>';
+    html += '</svg>';
+
+    doc.devices.forEach(function (d) {
+      var st = stateOf(d);
+      var fill = '#8c8c8c';
+      if (st === 'running') fill = '#52c41a';
+      if (findCat(d.tag) && findCat(d.tag).role === 'level') fill = '#1677ff';
+      html += '<div class="node' + (sel === d.id ? ' sel' : '') + (d.hidden ? ' hid' : '') + '" data-id="' + d.id + '" style="left:' + d.x + 'px;top:' + d.y + 'px;width:' + d.w + 'px;height:' + d.h + 'px">';
+      html += sym(d, fill);
+      html += '<span class="tag">' + esc(d.label) + '</span>';
+      ['tc', 'bc', 'lc', 'rc'].forEach(function (sd) {
+        var m = edge(d, sd);
+        html += '<span class="handle" data-side="' + sd + '" style="left:' + (m[0] - d.x) + 'px;top:' + (m[1] - d.y) + 'px"></span>';
+      });
+      html += '</div>';
+    });
+
+    doc.overlays.forEach(function (o) {
+      if (o.tag === 'ah-panel-title') {
+        html += '<div class="card tcard" style="left:' + o.x + 'px;top:' + o.y + 'px;width:' + o.w + 'px;height:' + o.h + 'px"><div class="n">' + esc(o.props.title) + '</div><div class="s"><i class="dot"></i>' + esc(o.props.subtitle || '') + '</div></div>';
+      } else if (o.tag === 'ah-legend') {
+        var c = counts();
+        html += '<div class="card legend" style="left:' + o.x + 'px;top:' + o.y + 'px;width:' + o.w + 'px"><span><i class="sw" style="background:#34c47a"></i>运行 ' + c.running + '</span><span><i class="sw" style="background:#7d8792"></i>停止 ' + c.stopped + '</span><span><i class="sw" style="background:#f04646"></i>故障 ' + c.fault + '</span></div>';
+      }
+    });
+
+    canvasEl.innerHTML = html;
+    if (skipEvents) return;
+
+    Array.prototype.forEach.call(canvasEl.querySelectorAll('.node'), function (el) {
+      var id = el.getAttribute('data-id');
+      el.addEventListener('mousedown', function (e) {
+        var h = e.target.closest ? e.target.closest('.handle') : null;
+        if (h && pipeMode) {
+          e.preventDefault(); e.stopPropagation();
+          var d = findDev(id), sd = h.getAttribute('data-side'), m = edge(d, sd);
+          draft = { from: { id: id, side: sd }, x1: m[0], y1: m[1], x2: m[0], y2: m[1] };
+          renderCanvas();
+          return;
+        }
+        sel = id;
+        renderAll();
+      });
+    });
+  }
+
+  /* 画布整体事件（在容器上，重绘不丢） */
+  var canvasWrap = document.getElementById('canvasWrap');
+  canvasWrap.addEventListener('mousemove', function (e) {
+    if (!draft) return;
+    var r = canvasEl.getBoundingClientRect();
+    draft.x2 = (e.clientX - r.left) / SCALE;
+    draft.y2 = (e.clientY - r.top) / SCALE;
+    var line = canvasEl.querySelector('.draft');
+    if (line) { line.setAttribute('x2', draft.x2); line.setAttribute('y2', draft.y2); }
+  });
+  canvasWrap.addEventListener('mouseup', function (e) {
+    if (!draft) return;
+    var r = canvasEl.getBoundingClientRect();
+    var mx = (e.clientX - r.left) / SCALE, my = (e.clientY - r.top) / SCALE;
+    var hit = nearestAnchor(mx, my);
+    var from = draft.from;
+    draft = null;
+    if (hit && hit.id !== from.id) {
+      var dup = doc.pipes.some(function (p) { return p.from.id === from.id && p.from.side === from.side && p.to.id === hit.id && p.to.side === hit.side; });
+      if (dup) { flash('这条管线已经有了'); }
+      else {
+        doc.pipes.push({ id: 'ln-' + (++uid), from: from, to: { id: hit.id, side: hit.side } });
+        flash('管线已连接：' + from.id + ' → ' + hit.id + '（3D 里立刻出现管路）');
+      }
+    } else {
+      flash('没接到设备上——端点要落在设备边缘中点的小圆点', true);
+    }
+    renderAll();
+  });
+  canvasWrap.addEventListener('dragover', function (e) { e.preventDefault(); });
+  canvasWrap.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var tag = e.dataTransfer.getData('text/plain');
+    if (!tag || !findCat(tag)) return;
+    var r = canvasEl.getBoundingClientRect();
+    var c = findCat(tag);
+    var id = tag.replace('ah-', '') + '-' + (++uid);
+    var d = makeDev(tag, id, TAG_LABEL[tag] || tag, Math.max(10, Math.round((e.clientX - r.left) / SCALE - 64)), Math.max(10, Math.round((e.clientY - r.top) / SCALE - 64)), 128, 128, {});
+    doc.devices.push(d);
+    sel = id;
+    flash(c.model ? ('已放入「' + c.name + '」——' + c.d3 + '；3D 里已出现这台设备') : ('已放入「' + c.name + '」——它是展示件，不会进 3D'), !c.model);
+    renderAll();
+  });
+
+  function fitCanvas() {
+    var wrap = canvasWrap;
+    var s = Math.min((wrap.clientWidth - 36) / 1280, (wrap.clientHeight - 36) / 800);
+    if (!isFinite(s) || s <= 0) s = 0.5;
+    SCALE = s;
+    canvasEl.style.transform = 'scale(' + s + ')';
+  }
+
+  /* ======================= 3D 预览（等轴投影） ======================= */
+  var v3 = document.getElementById('view3d'), g3 = v3.getContext('2d');
+
+  function render3d() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = v3.getBoundingClientRect();
+    var W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+    v3.width = W * dpr; v3.height = H * dpr;
+    g3.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g3.fillStyle = '#10151b'; g3.fillRect(0, 0, W, H);
+
+    var pr = project();
+    var M = 0.025 * 30;
+    var ox = W / 2, oy = H / 2 + 22;
+    function P(x, y, z) {
+      var mx = (x - 640) * M, mz = (y - 400) * M;
+      return [ox + (mx - mz) * 0.866, oy + (mx + mz) * 0.5 - (z || 0)];
+    }
+
+    // 地面
+    g3.strokeStyle = 'rgba(255,255,255,0.05)'; g3.lineWidth = 1;
+    for (var i = 0; i <= 1280; i += 160) { var a = P(i, 0, 0), b2 = P(i, 800, 0); g3.beginPath(); g3.moveTo(a[0], a[1]); g3.lineTo(b2[0], b2[1]); g3.stroke(); }
+    for (var j = 0; j <= 800; j += 160) { var c1 = P(0, j, 0), c2 = P(1280, j, 0); g3.beginPath(); g3.moveTo(c1[0], c1[1]); g3.lineTo(c2[0], c2[1]); g3.stroke(); }
+
+    // 区域平台
+    if (doc.area) {
+      var A = doc.area;
+      var pa = P(A.x, A.y, 0), pb = P(A.x + A.w, A.y, 0), pc = P(A.x + A.w, A.y + A.h, 0), pd = P(A.x, A.y + A.h, 0);
+      g3.fillStyle = 'rgba(120,130,140,0.13)';
+      g3.beginPath(); g3.moveTo(pa[0], pa[1]); g3.lineTo(pb[0], pb[1]); g3.lineTo(pc[0], pc[1]); g3.lineTo(pd[0], pd[1]); g3.closePath(); g3.fill();
+      g3.strokeStyle = 'rgba(214,160,30,0.75)'; g3.lineWidth = 1.5; g3.stroke();
+      var titlePt = P(A.x + 20, A.y + 26, 0);
+      g3.fillStyle = 'rgba(214,160,30,0.95)';
+      g3.font = '600 11px ' + getUiFont();
+      g3.textAlign = 'left'; g3.fillText(A.title, titlePt[0], titlePt[1]);
+    }
+
+    // 管线
+    pr.links.forEach(function (p) {
+      var a = pr.byId[p.from.id], b = pr.byId[p.to.id];
+      var pts = route(edge(a, p.from.side), edge(b, p.to.side));
+      var flowing = demo && (runOn(a) === true || runOn(b) === true);
+      g3.strokeStyle = flowing ? '#4aa3ff' : '#8a939d';
+      g3.lineWidth = 5; g3.lineCap = 'round';
+      g3.setLineDash(flowing ? [10, 7] : []);
+      g3.lineDashOffset = flowing ? -((animT * 26) % 17) : 0;
+      g3.beginPath();
+      pts.forEach(function (q, k) { var pp = P(q[0], q[1], 15); if (k === 0) g3.moveTo(pp[0], pp[1]); else g3.lineTo(pp[0], pp[1]); });
+      g3.stroke(); g3.setLineDash([]);
+    });
+
+    // 设备（按 z 排序，近似前后遮挡）
+    pr.items.slice().sort(function (a, b) { return (a.x + a.y) - (b.x + b.y); }).forEach(function (d) { drawDev3d(d, P, M); });
+
+    // 铭牌
+    g3.font = '600 10px ' + getUiFont();
+    g3.textAlign = 'center';
+    pr.items.forEach(function (d) {
+      var c = P(d.x + d.w / 2, d.y + d.h / 2, 0);
+      var st = stateOf(d);
+      var label = d.label + (st === 'running' ? ' 运行' : st === 'stopped' ? ' 停止' : '');
+      var tw = g3.measureText(label).width + 14;
+      g3.fillStyle = 'rgba(13,15,18,0.88)';
+      g3.fillRect(c[0] - tw / 2, c[1] - 62, tw, 17);
+      g3.strokeStyle = st === 'running' ? 'rgba(52,196,122,0.55)' : 'rgba(255,255,255,0.12)';
+      g3.lineWidth = 1; g3.strokeRect(c[0] - tw / 2, c[1] - 62, tw, 17);
+      g3.fillStyle = st === 'running' ? '#34c47a' : '#c9d3dd';
+      g3.fillText(label, c[0], c[1] - 49.5);
+    });
+    g3.textAlign = 'left';
+  }
+
+  function getUiFont() { return "Inter, 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif"; }
+
+  function drawDev3d(d, P, M) {
+    if (d.hidden) return;
+    var cxp = d.x + d.w / 2, cyp = d.y + d.h / 2;
+    var hw = d.w / 2 * M, hd = d.h / 2 * M;
+    var st = stateOf(d);
+    var body = st === 'running' ? '#3f8f5f' : '#3a424c';
+
+    if (d.tag === 'ah-tank') {
+      var b = P(cxp, cyp, 0);
+      var rr = Math.min(hw, hd) * 0.46;
+      var hpx = Math.max(30, (d.h * M) * 1.35);
+      var lv = levelOf(d); if (lv === null) lv = 0.55;
+      // 液位（自底向上）
+      var lh = (hpx - 10) * lv;
+      g3.fillStyle = 'rgba(74,163,255,0.85)';
+      g3.beginPath(); g3.rect(b[0] - rr * 0.88, b[1] - 8 - lh, rr * 1.76, lh); g3.fill();
+      // 罐壳
+      g3.strokeStyle = 'rgba(200,210,220,0.62)'; g3.lineWidth = 1.4;
+      g3.beginPath(); g3.ellipse(b[0], b[1] - 8, rr * 0.95, rr * 0.45, 0, 0, Math.PI * 2); g3.stroke();
+      g3.beginPath();
+      g3.moveTo(b[0] - rr * 0.95, b[1] - 8); g3.lineTo(b[0] - rr * 0.95, b[1] - 8 - hpx);
+      g3.moveTo(b[0] + rr * 0.95, b[1] - 8); g3.lineTo(b[0] + rr * 0.95, b[1] - 8 - hpx);
+      g3.stroke();
+      g3.beginPath(); g3.ellipse(b[0], b[1] - 8 - hpx, rr * 0.95, rr * 0.45, 0, 0, Math.PI * 2); g3.stroke();
+      return;
+    }
+
+    if (d.tag === 'ah-pump' || d.tag === 'ah-fan' || d.tag === 'ah-motor' || d.tag === 'ah-agitator') {
+      var base = P(cxp, cyp, 0);
+      var w = hw * 1.35, h = 30;
+      // 基座
+      g3.fillStyle = 'rgba(90,100,110,0.5)';
+      g3.beginPath();
+      g3.moveTo(base[0] - w, base[1] - 6); g3.lineTo(base[0], base[1] - 6 + w * 0.5);
+      g3.lineTo(base[0] + w, base[1] - 6); g3.lineTo(base[0], base[1] - 6 - w * 0.5); g3.closePath(); g3.fill();
+      // 机体（等轴盒）
+      var cxx = base[0], cyy = base[1] - 6 - h - w * 0.25;
+      g3.beginPath();
+      g3.moveTo(cxx - w, cyy); g3.lineTo(cxx, cyy + w * 0.5); g3.lineTo(cxx + w, cyy); g3.lineTo(cxx, cyy - w * 0.5); g3.closePath();
+      g3.fillStyle = body; g3.fill();
+      g3.strokeStyle = 'rgba(255,255,255,0.14)'; g3.stroke();
+      // 左前立面（暗）
+      g3.beginPath();
+      g3.moveTo(cxx - w, cyy); g3.lineTo(cxx, cyy + w * 0.5); g3.lineTo(cxx, cyy + w * 0.5 + h); g3.lineTo(cxx - w, cyy + h); g3.closePath();
+      g3.fillStyle = 'rgba(0,0,0,0.28)'; g3.fill();
+      g3.strokeStyle = 'rgba(255,255,255,0.1)'; g3.stroke();
+      // 右前立面
+      g3.beginPath();
+      g3.moveTo(cxx + w, cyy); g3.lineTo(cxx, cyy + w * 0.5); g3.lineTo(cxx, cyy + w * 0.5 + h); g3.lineTo(cxx + w, cyy + h); g3.closePath();
+      g3.fillStyle = 'rgba(0,0,0,0.16)'; g3.fill();
+      g3.strokeStyle = 'rgba(255,255,255,0.1)'; g3.stroke();
+      // 顶面叶轮（运行即转）
+      if (d.tag === 'ah-pump' || d.tag === 'ah-fan') {
+        var on = runOn(d) === true;
+        g3.save();
+        g3.translate(cxx, cyy);
+        g3.rotate(on && demo ? animT * 0.5 : 0);
+        g3.strokeStyle = on ? '#8ff0b8' : 'rgba(200,210,220,0.5)';
+        g3.lineWidth = 2;
+        g3.beginPath();
+        g3.moveTo(-7, 0); g3.lineTo(7, 0); g3.moveTo(0, -7); g3.lineTo(0, 7);
+        g3.stroke();
+        g3.restore();
+      }
+      // 状态灯
+      g3.fillStyle = st === 'running' ? '#34c47a' : '#7d8792';
+      g3.beginPath(); g3.arc(cxx - w * 0.6, cyy + w * 0.5 + h - 4, 3, 0, Math.PI * 2); g3.fill();
+      return;
+    }
+
+    if (d.tag.indexOf('valve') >= 0 || d.tag === 'ah-flow-meter') {
+      var e = P(cxp, cyp, 16);
+      var on2 = runOn(d) === true;
+      g3.fillStyle = (d.tag.indexOf('valve') >= 0)
+        ? (on2 ? 'rgba(52,196,122,0.88)' : 'rgba(125,135,146,0.88)')
+        : 'rgba(74,163,255,0.88)';
+      g3.beginPath();
+      g3.moveTo(e[0] - 15, e[1]); g3.lineTo(e[0], e[1] - 9); g3.lineTo(e[0] + 15, e[1]); g3.lineTo(e[0], e[1] + 9);
+      g3.closePath(); g3.fill();
+      g3.strokeStyle = 'rgba(255,255,255,0.22)'; g3.lineWidth = 1; g3.stroke();
+      // 阀杆
+      g3.strokeStyle = 'rgba(200,210,220,0.72)'; g3.lineWidth = 1.6;
+      g3.beginPath(); g3.moveTo(e[0], e[1] - 9); g3.lineTo(e[0], e[1] - 20); g3.stroke();
+      if (d.tag === 'ah-gate-valve' || d.tag === 'ah-butterfly-valve') {
+        g3.strokeStyle = '#f5b21b'; g3.lineWidth = 2.2;
+        g3.beginPath(); g3.moveTo(e[0] - 6, e[1] - 20); g3.lineTo(e[0] + 6, e[1] - 20); g3.stroke();
+      }
+      return;
+    }
+
+    // 仪表：立柱 + 表头
+    var q = P(cxp, cyp, 0);
+    g3.strokeStyle = 'rgba(200,210,220,0.6)'; g3.lineWidth = 2;
+    g3.beginPath(); g3.moveTo(q[0], q[1]); g3.lineTo(q[0], q[1] - 36); g3.stroke();
+    g3.fillStyle = 'rgba(140,150,160,0.88)';
+    g3.beginPath(); g3.arc(q[0], q[1] - 40, 7, 0, Math.PI * 2); g3.fill();
+    g3.strokeStyle = 'rgba(255,255,255,0.2)'; g3.lineWidth = 1; g3.stroke();
+  }
+
+  /* ======================= 右侧面板 ======================= */
+  function renderPanels() {
+    var d = sel ? findDev(sel) : null;
+    renderBind(d);
+    render3dProps(d);
+    renderReport();
+  }
+
+  function renderBind(d) {
+    var box = document.getElementById('pane-bind');
+    if (!d) { box.innerHTML = '<div class="empty">在 2D 画布或 3D 里点一台设备</div>'; return; }
+    var c = findCat(d.tag);
+    var html = '';
+    html += '<div class="row"><span class="k">设备</span><span class="grow">' + esc(d.label) + '</span><span class="badge">' + esc(d.tag) + '</span></div>';
+    html += '<div class="row"><span class="k">3D 模型</span><span class="grow" style="font-family:var(--mono);font-size:11.5px;color:var(--ink-2)">' + (d.model ? esc(d.model) + ' · ' + esc(d.ori) : '—（展示件，不进 3D）') + '</span></div>';
+    html += '<div class="col-head" style="border:0;padding:10px 0 2px">可绑属性（选点位即绑定）</div>';
+
+    var attrs = ['props.animation.val', 'props.h.val', 'props.value.val', 'props.text.val'];
+    attrs.forEach(function (attr) {
+      var role = ROLE_OF_ATTR[attr];
+      var cur = bindField(d, attr) || '';
+      var applicable = true;
+      if (role === 'run') applicable = /pump|fan|motor|agitator|valve|meter/.test(d.tag);
+      if (role === 'level') applicable = /tank|level/.test(d.tag);
+      html += '<div class="row attr-row">'
+        + '<span class="k" style="min-width:auto"><span class="role' + (role ? '' : ' none') + '">' + (role ? ROLE_CN[role] : '仅 2D') + '</span></span>'
+        + '<span class="grow mono-cell" title="' + attr + '">' + attr + '</span>'
+        + '<span style="flex:0 0 146px"><select data-attr="' + attr + '"' + (applicable ? '' : ' disabled') + '>'
+        + '<option value="">— 未绑 —</option>';
+      POINTS.forEach(function (pt) {
+        html += '<option value="' + pt.p + '"' + (cur === pt.p ? ' selected' : '') + '>' + esc(pt.label) + '（' + pt.p + '）</option>';
+      });
+      html += '</select></span></div>';
+    });
+
+    if (d.binds.length) {
+      html += '<div class="col-head" style="border:0;padding:12px 0 2px">已绑定</div><ul class="binds">';
+      d.binds.forEach(function (b) {
+        var role = ROLE_OF_ATTR[b.attr];
+        html += '<li>'
+          + '<span class="role' + (role ? '' : ' none') + '">' + (role ? ROLE_CN[role] : '仅 2D') + '</span>'
+          + '<code style="font-family:var(--mono);font-size:11px;color:var(--ink-2)">' + esc(b.point) + '</code>'
+          + '<span style="color:var(--ink-3)">→</span>'
+          + '<span style="font-family:var(--mono);font-size:11px">' + esc(b.attr) + '</span>'
+          + '<span class="spacer"></span>'
+          + '<button data-del="' + esc(b.attr) + '">解除</button></li>';
+      });
+      html += '</ul>';
+    }
+    box.innerHTML = html;
+
+    Array.prototype.forEach.call(box.querySelectorAll('select[data-attr]'), function (s2) {
+      s2.addEventListener('change', function () {
+        var attr = s2.getAttribute('data-attr'), val = s2.value;
+        d.binds = d.binds.filter(function (b) { return b.attr !== attr; });
+        if (val) {
+          d.binds.push({ point: val, attr: attr, role: ROLE_OF_ATTR[attr] || null });
+          applyDemoValue(d, attr, val);
+          var role = ROLE_OF_ATTR[attr];
+          flash(role ? ('已绑定：' + val + ' → ' + attr + '；3D 的' + ROLE_CN[role] + '立刻生效') : ('已绑定：' + val + ' → ' + attr));
+        }
+        renderAll();
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-del]'), function (b2) {
+      b2.addEventListener('click', function () {
+        var attr = b2.getAttribute('data-del');
+        d.binds = d.binds.filter(function (b) { return b.attr !== attr; });
+        renderAll();
+      });
+    });
+  }
+
+  function applyDemoValue(d, attr, point) {
+    var pt = pointMeta(point);
+    if (!pt) return;
+    if (attr === 'props.animation.val' && pt.kind === 'bool') d.initial.run = pt.val;
+    if (attr === 'props.h.val') d.initial.level = pt.val;
+  }
+
+  function render3dProps(d) {
+    var box = document.getElementById('pane-t3d');
+    if (!d) { box.innerHTML = '<div class="empty">在 2D 画布或 3D 里点一台设备</div>'; return; }
+    box.innerHTML =
+      '<div class="row"><span class="k">铭牌文字</span><span class="grow"><input type="text" id="f-label" value="' + esc(d.label) + '"></span></div>'
+      + '<div class="row"><span class="k">朝向</span><span class="grow"><select id="f-ori">'
+      + '<option value="elevation"' + (d.ori === 'elevation' ? ' selected' : '') + '>立视（2D 高 = 3D 高）</option>'
+      + '<option value="plan"' + (d.ori === 'plan' ? ' selected' : '') + '>俯视（2D 高 = 进深）</option>'
+      + '<option value="inline"' + (d.ori === 'inline' ? ' selected' : '') + '>骑在管线上</option>'
+      + '</select></span></div>'
+      + '<div class="row"><span class="k">附加偏航</span><span class="grow" style="display:flex;gap:6px;align-items:center"><input type="number" id="f-yaw" value="' + d.yaw + '"><span style="color:var(--ink-3);font-size:11px">度</span></span></div>'
+      + '<div class="row"><span class="k">平移 X / Z</span><span class="grow" style="display:flex;gap:6px"><input type="number" id="f-ox" value="' + d.offX + '"><input type="number" id="f-oz" value="' + d.offZ + '"></span></div>'
+      + '<div class="row"><span class="k">3D 中隐藏</span><span class="grow"><input type="checkbox" id="f-hid"' + (d.hidden ? ' checked' : '') + '></span></div>'
+      + (d.tag === 'ah-pump' ? '<div class="row"><span class="k">吸入口朝向</span><span class="grow"><button id="f-flip">转向 180°</button><span style="color:var(--ink-3);font-size:11px"> 让吸入口朝来水方向</span></span></div>' : '')
+      + '<div style="color:var(--ink-3);font-size:11.5px;padding:10px 0 0">这些值写进图元的 twin3d 覆写，随画面一起保存。</div>';
+
+    hook('f-label', 'input', function (v) { d.label = v; renderAll(); });
+    hook('f-ori', 'change', function (v) { d.ori = v; renderAll(); });
+    hook('f-yaw', 'input', function (v) { d.yaw = +v || 0; renderAll(); });
+    hook('f-ox', 'input', function (v) { d.offX = +v || 0; renderAll(); });
+    hook('f-oz', 'input', function (v) { d.offZ = +v || 0; renderAll(); });
+    hook('f-hid', 'change', function (v) { d.hidden = v; renderAll(); }, true);
+    var flip = document.getElementById('f-flip');
+    if (flip) flip.addEventListener('click', function () { d.yaw = (d.yaw + 180) % 360; renderAll(); });
+  }
+  function hook(id, ev, fn, isCheck) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(ev, function () { fn(isCheck ? el.checked : el.value); });
+  }
+
+  function renderReport() {
+    var pr = project();
+    var box = document.getElementById('pane-rep');
+    var html = '<div class="rep"><div class="sum">'
+      + pr.items.length + ' 台设备 · ' + pr.links.length + ' 条管线 · ' + (doc.area ? 1 : 0) + ' 个区域 · '
+      + (pr.skipped.length ? '<span class="why">' + pr.skipped.length + ' 项未投影</span>' : '<span class="fix">没有未投影的图元</span>')
+      + '</div>';
+    if (pr.skipped.length) {
+      html += '<ul>';
+      pr.skipped.forEach(function (s) {
+        html += '<li><div><code>' + esc(s.id) + '</code><div class="why">' + esc(s.why) + '</div><div class="fix">→ ' + esc(s.fix) + '</div></div></li>';
+      });
+      html += '</ul>';
+    }
+    if (pr.unbind.length) {
+      html += '<div class="col-head" style="border:0;padding:12px 0 2px">还没绑点位（3D 里不会动）</div><ul>';
+      pr.unbind.forEach(function (u) {
+        html += '<li><div><code>' + esc(u.id) + '</code><div class="why">运行位 / 液位 / 读数都还没绑</div><div class="fix">→ 到「绑定」页选一个点位</div></div></li>';
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+
+    var bad = pr.skipped.length + pr.unbind.length;
+    document.getElementById('repCount').textContent = String(bad);
+    document.getElementById('repCount').className = 'badge' + (bad ? ' warn' : ' ok');
+    document.getElementById('stDev').textContent = '设备 ' + pr.items.length;
+    document.getElementById('stPipe').textContent = '管线 ' + pr.links.length + (doc.pipes.length > pr.links.length ? ' / 断头 ' + (doc.pipes.length - pr.links.length) : '');
+    document.getElementById('stArea').textContent = '区域 ' + (doc.area ? 1 : 0);
+    var el = document.getElementById('stUnproj');
+    el.textContent = '未投影 ' + pr.skipped.length + (pr.unbind.length ? ' · 待绑 ' + pr.unbind.length : '');
+    el.className = bad ? 'warn' : '';
+    document.getElementById('projBadge').textContent = pr.items.length + ' 设备 · ' + pr.links.length + ' 管线';
+    document.getElementById('hudCount').textContent = '设备 ' + pr.items.length + ' · 管线 ' + pr.links.length;
+    document.getElementById('selInfo').textContent = d0() ? (d0().label + '（' + d0().id + '）') : '未选中';
+
+    // 旅程步进
+    var steps = document.querySelectorAll('#journey .step');
+    var hasDev = pr.items.length >= 2;
+    var hasPipe = pr.links.length >= 1;
+    var hasBind = pr.items.some(function (x) { return x.binds.length > 0; });
+    var has3d = pr.items.some(function (x) { return x.yaw !== 0 || x.hidden || x.ori !== (findCat(x.tag) ? findCat(x.tag).ori : x.ori); });
+    var flags = [hasDev, hasPipe, hasBind, has3d];
+    var next = 0;
+    for (var i = 0; i < 4; i++) { steps[i].className = 'step' + (flags[i] ? ' done' : ''); if (flags[i]) next = i + 1; }
+    if (next < 4) steps[next].className = 'step now';
+  }
+  function d0() { return sel ? findDev(sel) : null; }
+
+  /* ======================= 交互与装配 ======================= */
+  function renderAll() { renderCanvas(); render3d(); renderPanels(); }
+
+  var flashTimer = 0;
+  function flash(msg, warn) {
+    var h = document.getElementById('canvasHint');
+    h.textContent = msg;
+    h.style.color = warn ? 'var(--warn)' : 'var(--ink-2)';
+    h.style.borderColor = warn ? 'rgba(245,178,27,.5)' : 'var(--line-2)';
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () {
+      h.textContent = '从左侧拖入设备；或点「工艺管线」后，从设备边缘中点的小圆点拖到另一台设备';
+      h.style.color = 'var(--ink-2)';
+      h.style.borderColor = 'var(--line-2)';
+    }, 4600);
+  }
+
+  function renderPalette() {
+    var html = '';
+    CATALOG.forEach(function (grp) {
+      html += '<div class="grp-title">' + esc(grp.group) + '</div><div class="pal">';
+      grp.items.forEach(function (c) {
+        html += '<div class="pal-item' + (c.model ? '' : ' no3') + '" draggable="true" data-tag="' + c.tag + '" title="' + esc(c.d3) + '">'
+          + thumb(c.tag) + '<span class="nm">' + esc(c.name) + '<span class="d3">' + esc(c.d3) + '</span></span></div>';
+      });
+      html += '</div>';
+    });
+    document.getElementById('palette').innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('.pal-item'), function (el) {
+      el.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', el.getAttribute('data-tag')); });
+    });
+  }
+
+  function thumb(tag) {
+    var s = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">';
+    if (tag === 'ah-tank') s += '<rect x="12" y="6" width="16" height="28" rx="3" fill="none" stroke="#98a3af"/><rect x="14" y="20" width="12" height="12" fill="#4aa3ff" opacity=".8"/>';
+    else if (tag === 'ah-pump') s += '<circle cx="20" cy="20" r="11" fill="none" stroke="#98a3af" stroke-width="1.4"/><path d="M20 12 L27 27 L13 27 Z" fill="#c9d3dd" opacity=".7"/>';
+    else if (tag === 'ah-fan') s += '<circle cx="20" cy="20" r="11" fill="none" stroke="#98a3af"/><path d="M20 10 C26 16 26 24 20 30 C14 24 14 16 20 10 Z" fill="#c9d3dd" opacity=".6"/>';
+    else if (tag === 'ah-motor') s += '<rect x="7" y="13" width="26" height="14" rx="3" fill="none" stroke="#98a3af"/><path d="M12 13v14M18 13v14M24 13v14" stroke="#7d8792" stroke-width=".9"/>';
+    else if (tag === 'ah-agitator') s += '<path d="M20 5v15" stroke="#98a3af" stroke-width="2"/><path d="M11 30h18M15 23l5 7 5-7" stroke="#98a3af" fill="none"/>';
+    else if (tag === 'ah-level-gauge') s += '<rect x="15" y="5" width="10" height="30" rx="2" fill="none" stroke="#98a3af"/><rect x="17" y="18" width="6" height="15" fill="#4aa3ff" opacity=".8"/>';
+    else if (tag.indexOf('valve') >= 0) s += '<path d="M6 20 L16 12 L16 28 Z M34 20 L24 12 L24 28 Z" fill="none" stroke="#98a3af"/><path d="M20 12v-6M15 6h10" stroke="#98a3af"/>';
+    else if (tag === 'ah-flow-meter') s += '<rect x="5" y="15" width="30" height="10" fill="none" stroke="#98a3af"/><circle cx="20" cy="20" r="6" fill="none" stroke="#4aa3ff"/><path d="M17 20h6l-2-2m2 2l-2 2" stroke="#4aa3ff" fill="none"/>';
+    else if (tag === 'ah-pipe') s += '<path d="M5 26h30" stroke="#98a3af" stroke-width="5" opacity=".45"/>';
+    else if (tag === 'ah-area-card') s += '<rect x="6" y="9" width="28" height="22" rx="3" fill="none" stroke="#98a3af"/><rect x="10" y="13" width="18" height="5" fill="#c9d3dd" opacity=".55"/>';
+    else if (tag === 'ah-trend-chart') s += '<path d="M6 30 L14 22 L21 27 L34 11" fill="none" stroke="#4aa3ff" stroke-width="1.6"/>';
+    else s += '<rect x="9" y="9" width="22" height="22" rx="3" fill="none" stroke="#98a3af"/>';
+    return s + '</svg>';
+  }
+
+  /* 起步 / 重置 */
+  var startEl = document.getElementById('start');
+  function showStart() { doc = blank(); sel = null; uid = 0; startEl.style.display = 'flex'; renderAll(); }
+  function hideStart() { startEl.style.display = 'none'; }
+
+  document.getElementById('btnTpl').addEventListener('click', function () {
+    doc = template(); uid = 100; sel = 'dev_em1'; hideStart(); renderAll();
+    flash('已装入孪生模板：4 台设备 + 3 条管线 + 区域框 + 标题卡/图例卡。现在试第 3 步（绑定）和第 4 步（3D 属性）。');
+  });
+  document.getElementById('btnBlank').addEventListener('click', function () {
+    doc = blank(); uid = 0; sel = null; hideStart(); renderAll();
+    flash('空白起步：从左侧拖设备；投影报告会提示每一步还缺什么', true);
+  });
+  document.getElementById('btnReset').addEventListener('click', showStart);
+
+  document.getElementById('pipeTool').addEventListener('click', function () {
+    pipeMode = !pipeMode;
+    this.className = 'pipe-tool' + (pipeMode ? ' on' : '');
+    canvasEl.className = 'canvas' + (pipeMode ? ' piping' : '');
+    flash(pipeMode ? '管线模式已开：从设备边缘中点的小圆点拖到另一台设备' : '已退出管线模式');
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (btn) {
+    btn.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.className = 'tab'; });
+      btn.className = 'tab on';
+      Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.className = 'pane'; });
+      document.getElementById('pane-' + btn.getAttribute('data-tab')).className = 'pane on';
+    });
+  });
+  document.getElementById('btnRep').addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
+      if (x.getAttribute('data-tab') === 'rep') x.click();
+    });
+  });
+  document.getElementById('btnDemo').addEventListener('click', function () {
+    demo = !demo;
+    this.className = demo ? 'on' : '';
+    this.textContent = demo ? '开' : '关';
+    var ld = document.getElementById('liveDot');
+    ld.textContent = demo ? '● 实时' : '● 静态';
+    ld.style.color = demo ? 'var(--run)' : 'var(--ink-3)';
+    renderAll();
+  });
+  // 点画布空白处取消选中
+  canvasWrap.addEventListener('mousedown', function (e) {
+    if (e.target === canvasEl || e.target.className === 'pipe-layer') { sel = null; renderAll(); }
+  });
+
+  window.addEventListener('resize', function () { fitCanvas(); render3d(); });
+
+  /* 帧循环：演示数据开着时推进时间并重绘 2D/3D */
+  /* 帧循环：只重绘 3D（单 canvas，便宜）。2D 画布只在数据变化时重建——
+     每帧重建整棵 2D DOM 既卡又会让元素不断被替换（点击/拖拽会丢目标）。 */
+  var last = 0;
+  function loop(ts) {
+    var dt = last ? (ts - last) / 1000 : 0;
+    last = ts;
+    if (demo) { animT += dt; render3d(); }
+    requestAnimationFrame(loop);
+  }
+
+  renderPalette();
+  showStart();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

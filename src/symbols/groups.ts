@@ -45,7 +45,8 @@ export const SYMBOL_GROUP_DEFS: SymbolGroupDef[] = [
     title: '工业功能件',
     ids: [
       'ah-value-block', 'ah-sparkline', 'ah-status-badge', 'ah-alarm-badge',
-      'ah-quality-badge', 'ah-pipe', 'ah-area-card', 'ah-dev-faceplate', 'ah-hist-trend',
+      'ah-quality-badge', 'ah-pipe', 'ah-area-card', 'ah-zone-frame', 'ah-dev-faceplate', 'ah-hist-trend',
+      'ah-panel-title', 'ah-kpi-card', 'ah-legend',
     ],
   },
   {

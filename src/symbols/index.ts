@@ -55,6 +55,10 @@ import AhStatusBadge from './AhStatusBadge.vue'
 import AhAlarmBadge from './AhAlarmBadge.vue'
 import AhQualityBadge from './AhQualityBadge.vue'
 import AhAreaCard from './AhAreaCard.vue'
+import AhZoneFrame from './AhZoneFrame.vue'
+import AhPanelTitle from './AhPanelTitle.vue'
+import AhKpiCard from './AhKpiCard.vue'
+import AhLegend from './AhLegend.vue'
 import AhDevFaceplate from './AhDevFaceplate.vue'
 import AhHistTrend from './AhHistTrend.vue'
 import AhPluginMissing from './AhPluginMissing.vue'
@@ -113,6 +117,10 @@ export const VUE_SYMBOL_COMPONENTS: Record<string, Component> = {
   [vueTagFor('ah-alarm-badge')]: AhAlarmBadge,
   [vueTagFor('ah-quality-badge')]: AhQualityBadge,
   [vueTagFor('ah-area-card')]: AhAreaCard,
+  [vueTagFor('ah-zone-frame')]: AhZoneFrame,
+  [vueTagFor('ah-panel-title')]: AhPanelTitle,
+  [vueTagFor('ah-kpi-card')]: AhKpiCard,
+  [vueTagFor('ah-legend')]: AhLegend,
   [vueTagFor('ah-dev-faceplate')]: AhDevFaceplate,
   [vueTagFor('ah-hist-trend')]: AhHistTrend,
   // P3b 降级占位（plugin-fallback.ts 的渲染面）：必须启动期就注册——插件缺席时

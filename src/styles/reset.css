@@ -1,0 +1,7 @@
+/* R50：清掉浏览器默认 body margin=8px——100vh 页面（运行页）会被撑出 16px 导致底部状态栏被裁。
+ * 这里是全局 reset，只动外边距，不改任何组件内部布局。 */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}

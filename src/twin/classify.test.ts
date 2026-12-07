@@ -1,0 +1,178 @@
+// 孪生语义表契约（src/twin/classify.ts）。
+//
+// 冻结的不变量：
+// 1. 全覆盖：SYMBOL_GROUP_DEFS 的每个 tag 都有明确判定（symbol/area/link/skip 之一），
+//    未知 tag 判 null 进未投影清单——新增图元忘补孪生语义即红（漏了 = 投影报告里查无此件）。
+// 2. 设备组（过程设备/阀门管件/仪表计量）全部落 symbol；BI 与展示类落 skip。
+// 3. 角色 bind_attr 与宿主点位约定一致（run→props.animation.val、level→props.h.val、
+//    value→props.text.val），fault 不走 bind（运行页 __prio 合成点位 + faultOf）。
+// 4. extents 只断符号与相对关系（占地表征合理即可），不锁死具体数值。
+import { describe, it, expect } from 'vitest'
+import type { IDoneJson } from '@iotgit/hmi-core'
+import { SYMBOL_GROUP_DEFS } from '../symbols/groups'
+import { classifyTwin } from './classify'
+
+/** 造一个最小图元：classify 只读 type/tag/props，其余字段不参与判定。
+ *  props 允许两种形状（平面值 / { val } 描述符），故不收在 IDoneJson 的强类型里 */
+const item = (over: Partial<Omit<IDoneJson, 'props'>> & { props?: Record<string, unknown> }): IDoneJson =>
+  ({ id: 'x1', type: 'svg', props: {}, ...over }) as unknown as IDoneJson
+
+const DEVICE_GROUPS = ['过程设备', '阀门管件', '仪表计量']
+
+describe('classifyTwin 对图元目录全覆盖', () => {
+  it('每个注册 tag 都有明确判定（symbol/area/link/skip 之一；null = 漏配）', () => {
+    for (const g of SYMBOL_GROUP_DEFS) {
+      for (const tag of g.ids) {
+        const cls = classifyTwin(item({ tag }))
+        expect(cls, `组「${g.title}」的 ${tag} 没有孪生判定`).not.toBeNull()
+        const kind = cls!.symbol ? 'symbol' : cls!.area ? 'area' : cls!.link ? 'link' : cls!.skip ? 'skip' : null
+        expect(kind, `${tag} 判定形状非法（四个键都没有）`).not.toBeNull()
+      }
+    }
+  })
+
+  it('设备三组全部落 symbol 且模型键非空', () => {
+    for (const g of SYMBOL_GROUP_DEFS.filter((d) => DEVICE_GROUPS.includes(d.title))) {
+      for (const tag of g.ids) {
+        const rule = classifyTwin(item({ tag }))!.symbol
+        expect(rule, `${tag} 应为 symbol`).toBeDefined()
+        expect(rule!.model, `${tag} 缺模型键`).toBeTruthy()
+        expect(typeof rule!.extents, `${tag} extents 必须是函数`).toBe('function')
+      }
+    }
+  })
+
+  it('BI 组与导航/操作组全部 skip（纯展示不投影、不进未投影清单）', () => {
+    for (const g of SYMBOL_GROUP_DEFS.filter((d) => !DEVICE_GROUPS.includes(d.title) && d.title !== '工业功能件')) {
+      for (const tag of g.ids) {
+        expect(classifyTwin(item({ tag })), `${tag} 应 skip`).toEqual({ skip: true })
+      }
+    }
+  })
+
+  it('工业功能件：区域框是 area，区域卡片（L1 KPI 展示件）与其余都是 skip', () => {
+    const g = SYMBOL_GROUP_DEFS.find((d) => d.title === '工业功能件')!
+    for (const tag of g.ids) {
+      const cls = classifyTwin(item({ tag }))!
+      if (tag === 'ah-zone-frame') expect(cls.area, `${tag} 应为 area`).toBeDefined()
+      else expect(cls, `${tag} 应 skip`).toEqual({ skip: true })
+    }
+    // 区域卡片明确不是区域（旧行为是 area，2026-12-07 改为 KPI 展示件）
+    expect(classifyTwin(item({ tag: 'ah-area-card', props: { title: '水系统' } }))).toEqual({ skip: true })
+  })
+
+  it('未知 tag → null（进未投影清单，不静默）', () => {
+    expect(classifyTwin(item({ tag: 'ah-no-such-thing' }))).toBeNull()
+    expect(classifyTwin(item({ tag: 'some-plugin-widget' }))).toBeNull()
+  })
+
+  it('ah-bi- 前缀整体 skip（含目录之外的新 BI 图元也不会漏成 null）', () => {
+    expect(classifyTwin(item({ tag: 'ah-bi-future-chart' }))).toEqual({ skip: true })
+  })
+})
+
+describe('classifyTwin 连线与区域', () => {
+  it('sys-line 形状的假图元 → link flow（只认 type，不看 tag）', () => {
+    const line = item({ type: 'sys-line', tag: 'sys-line', props: {} })
+    expect(classifyTwin(line)).toEqual({ link: 'flow' })
+  })
+
+  it('区域框 title：平面值与 { val } 描述符两种 props 形状都取到', () => {
+    expect(classifyTwin(item({ tag: 'ah-zone-frame', props: { title: '取水泵房' } })))
+      .toEqual({ area: { title: '取水泵房' } })
+    expect(classifyTwin(item({ tag: 'ah-zone-frame', props: { title: { val: '预处理区' } } })))
+      .toEqual({ area: { title: '预处理区' } })
+  })
+
+  it('区域框没写 title 时回退占位名而不是空串', () => {
+    const cls = classifyTwin(item({ tag: 'ah-zone-frame' }))!
+    expect(cls.area!.title.trim()).not.toBe('')
+  })
+})
+
+describe('classifyTwin 设备规则（角色与点位约定）', () => {
+  it('泵：run 绑 props.animation.val、binding state（switch 语义，阈值走内核缺省）', () => {
+    const rule = classifyTwin(item({ tag: 'ah-pump' }))!.symbol!
+    expect(rule.roles?.run).toBe('props.animation.val')
+    expect(rule.binding).toBe('state')
+    expect(rule.model).toBe('pump')
+  })
+
+  it('罐：binding level、levelRange [0,100]、level 绑 props.h.val', () => {
+    const rule = classifyTwin(item({ tag: 'ah-tank' }))!.symbol!
+    expect(rule.binding).toBe('level')
+    expect(rule.levelRange).toEqual([0, 100])
+    expect(rule.roles?.level).toBe('props.h.val')
+  })
+
+  it('流量计：binding state + run 角色（有流即运行，带动管线流动）', () => {
+    const rule = classifyTwin(item({ tag: 'ah-flow-meter' }))!.symbol!
+    expect(rule.binding).toBe('state')
+    expect(rule.roles?.run).toBeTruthy()
+    expect(rule.orientation).toBe('inline')
+  })
+
+  it('仪表：value 绑 props.text.val（值牌路径约定）', () => {
+    for (const tag of ['ah-gauge-pressure', 'ah-thermometer', 'ah-water-meter', 'ah-gas-meter', 'ah-power-gauge']) {
+      const rule = classifyTwin(item({ tag }))!.symbol!
+      expect(rule.binding, tag).toBe('value')
+      expect(rule.roles?.value, tag).toBe('props.text.val')
+    }
+  })
+
+  it('全表没有任何 fault 角色（告警走 __prio 合成点位 + faultOf，不进 bind）', () => {
+    for (const g of SYMBOL_GROUP_DEFS) {
+      for (const tag of g.ids) {
+        expect(classifyTwin(item({ tag }))!.symbol?.roles?.fault, `${tag} 不该有 fault 角色`).toBeUndefined()
+      }
+    }
+  })
+})
+
+describe('classifyTwin 占地公式（extents：只断符号与相对关系）', () => {
+  it('罐 extents(4,1,8)：top>0、hx>0，且拱顶加高使 top 大于盒高', () => {
+    const e = classifyTwin(item({ tag: 'ah-tank' }))!.symbol!.extents(4, 1, 8)
+    expect(e.top).toBeGreaterThan(0)
+    expect(e.hx).toBeGreaterThan(0)
+    expect(e.hz).toBeGreaterThan(0)
+    expect(e.top).toBeGreaterThan(8)
+  })
+
+  it('立视设备：hx 随宽度单调、top 跟随 2D 高', () => {
+    const ext = classifyTwin(item({ tag: 'ah-pump' }))!.symbol!.extents
+    expect(ext(4, 2, 2).hx).toBeGreaterThan(ext(2, 2, 2).hx)
+    expect(ext(2, 2, 4).top).toBeGreaterThan(ext(2, 2, 1).top)
+  })
+
+  it('inline 管件：顶高是固定管高、不随盒子膨胀；立式设备的顶高随 h 增长', () => {
+    const fit = classifyTwin(item({ tag: 'ah-gate-valve' }))!.symbol!.extents
+    expect(fit(2, 1, 1).top).toBeCloseTo(fit(4, 2, 8).top, 6)
+    const tank = classifyTwin(item({ tag: 'ah-tank' }))!.symbol!.extents
+    expect(tank(2, 2, 6).top).toBeGreaterThan(tank(2, 2, 2).top)
+  })
+
+  // R49 回归（2026-12-07 实测：3D 管线离阀体近 1 m 空隙）：
+  // 占地半长必须与模型管段半长同源——阀门模型 s=min(w,d)*0.85、管段 ±s/2，
+  // 所以占地的 hx 必须 ≈ min(w,d)*0.42，而不是 2D 盒子的宽/2。
+  it('inline 管件占地与模型管段同宽：hx≈短边*0.42（不再是盒子宽/2）', () => {
+    for (const tag of ['ah-gate-valve', 'ah-butterfly-valve', 'ah-flow-meter']) {
+      const ext = classifyTwin(item({ tag }))!.symbol!.extents
+      // 取 2D 盒子 3.2m 宽 / 1.6m 深（inline 朝向时 d = w*0.5 由投影给出，这里两参同传）
+      const e = ext(3.2, 1.6, 2.0)
+      expect(e.hx, tag).toBeCloseTo(Math.min(3.2, 1.6) * 0.42, 5)
+      expect(e.hx, `${tag} 不能按盒子宽/2 取占地`).toBeLessThan(3.2 / 2)
+      expect(e.top, tag).toBeCloseTo(1.35, 5)
+    }
+  })
+
+  it('任何规则对退化盒子（0 尺寸）也给出正的占地', () => {
+    for (const g of SYMBOL_GROUP_DEFS.filter((d) => DEVICE_GROUPS.includes(d.title))) {
+      for (const tag of g.ids) {
+        const e = classifyTwin(item({ tag }))!.symbol!.extents(0, 0, 0)
+        expect(e.hx, tag).toBeGreaterThan(0)
+        expect(e.hz, tag).toBeGreaterThan(0)
+        expect(e.top, tag).toBeGreaterThan(0)
+      }
+    }
+  })
+})

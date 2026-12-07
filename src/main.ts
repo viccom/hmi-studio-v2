@@ -13,6 +13,10 @@ import 'element-plus/theme-chalk/dark/css-vars.css'
 import '@iotgit/hmi-core/dist/style.css'
 // 3D 组件（MtSceneEditor/MtSceneViewer）的 scoped css 打进 hmi-core.css（B2 拆包子构建产物）
 import '@iotgit/hmi-core/dist/hmi-core.css'
+// 孪生视图（MtTwinViewer）的 scoped css 单独成包（./twin ESM 子出口的配套样式，0.16 新增）
+import '@iotgit/hmi-core/dist/hmi-twin.css'
+// 全局盒模型 reset（R50）：去浏览器默认 body margin=8px，100vh 页面不再溢出裁切底部状态栏
+import './styles/reset.css'
 // 画面列表页共享样式（2D / 3D 两页共用：顶栏/卡片墙/分组/新建卡）
 import './styles/screen-list.css'
 // 主题桥（最后加载保证覆盖优先级）：--el-* 色板对齐控制台 main.css——两前端视觉单点统一
