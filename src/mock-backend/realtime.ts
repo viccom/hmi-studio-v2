@@ -50,6 +50,8 @@ const ALL = new Map<string, { dev: SimDevice; tag: TagMeta }>()
 for (const dev of SIM_DEVICES) for (const tag of dev.tags) ALL.set(`${dev.devid}.${tag.tag}`, { dev, tag })
 
 /** 命令可写位：目录里的 bool 控制类（负荷/断路器/风机/阀门）；报警/状态反馈位不可写 */
+// 可写（面板下发后跟随）的布尔控制位。注意 dev_gm1.valve_pos 目前不在目录里：留着不碍事
+// （valueAt 对未知 field 直接返回 null，命令只在目录里存在的点位上生效）
 const WRITABLE = new Set(['dev_em1.load_status', 'dev_em1.breaker_status', 'dev_em2.load_status',
   'dev_em2.breaker_status', 'dev_em3.load_status', 'dev_em3.breaker_status',
   'dev_env1.fan_status', 'dev_pt1.valve_open', 'dev_wm1.valve_status', 'dev_gm1.valve_pos'])
@@ -114,8 +116,14 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
       const c = tSec % PERIOD
       return c >= 120 && c < 150 ? 1 : 0
     }
-    // 断路器/负荷/风机/阀门：默认投运=1（现场语义：停役才 0）
-    return tag.tag === 'breaker_status' || tag.tag === 'load_status' || tag.tag === 'valve_open' || tag.tag === 'fan_status' ? 1 : 0
+    // 断路器/负荷/风机/阀门：默认投运=1（现场语义：停役才 0）。
+    // `valve_status` 与 `valve_open` 同族（水表/燃气表的"阀门"位，标签就叫"阀门"）——此前漏了它，
+    // 结果绑它的图元运行页恒显"停止/关"（2026-12-08 按注释意图补齐）。
+    // 报警/异常类（leak_alarm / reverse_flow / cover_tamper / overload_alarm / *_fault / alarm）不在名单里 → 默认 0。
+    return tag.tag === 'breaker_status' || tag.tag === 'load_status' || tag.tag === 'valve_open' ||
+      tag.tag === 'valve_status' || tag.tag === 'fan_status'
+      ? 1
+      : 0
   }
   /**
    * 正常态必须落在报警限值的安全区内（目录注释的设计前提：HP-HMI 正常态灰阶——

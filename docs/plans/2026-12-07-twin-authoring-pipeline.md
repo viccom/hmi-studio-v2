@@ -867,3 +867,27 @@ e2e 用的是用例自己起的 5295，跑通不代表用户手上的 5274 也�
 **不含 `valve_status`**，而同一行注释写的是"断路器/负荷/风机/**阀门**"。后果：`dev_wm1.valve_status` 恒为 0，
 绑定它的图元（含 `twin-demo` 的蝶阀、`demo-screen` 的状态徽标、iot 工艺画面的阀门状态）运行页恒显"停止/关"。
 初值语义会牵动既有 e2e（`full-flow` 的"关阀"用例依赖 `valve_open` 初值 1），故未擅自改。
+
+### 10.12 布尔投运位初值统一：`valve_status` 默认投运=1（2026-12-08，按用户拍板 A）
+
+**背景**：上一节末尾列出的疑点。白名单写的是 `breaker_status / load_status / valve_open / fan_status`，
+同一行注释写的是"断路器/负荷/风机/**阀门**"——漏了 `valve_status`。它是**水表 / 燃气表的阀门位**
+（目录里标签就叫"阀门"，与 `valve_open` 同族），恒 0 导致绑它的图元运行页恒显"停止/关"：
+`twin-demo` 的蝶阀、`demo-screen` 的状态徽标、iot 工艺画面的阀门状态徽标都受影响。
+
+**用户裁定**：按注释意图（A）——默认投运=1。
+
+**改动**（一处）：`mock-backend/realtime.ts` 的布尔投运位判定纳入 `valve_status`；
+报警 / 异常类（`leak_alarm` / `reverse_flow` / `cover_tamper` / `overload_alarm` / `fault` / `alarm`）仍默认 0。
+
+**验证**：
+- 单测：先写 2 条跑红（`dev_wm1.valve_status: expected +0 to be 1`），实现后 `realtime.test.ts` **8/8**
+  （投运类 7 个点位 = 1、报警类 5 个 = 0、阀门位全程 7 个时刻恒 1）；全量 `npm test` 63 文件 / **986 passed**；
+- 后端实测：`dev_wm1.valve_status = 1`、`dev_gm1.valve_status = 1`、`dev_pt1.valve_open = 1`、
+  `dev_em1.load_status = 1`、`dev_wm1.leak_alarm = 0`；
+- 两页一致性复测（同一张 `twin-demo-pump`）：运行页与编辑器窗格的 `BFV-102 蝶阀` 现在都显"运行"；
+- 全量 `e2e:sim` **30/30**；存量画面投影基线（只锁 id/model/fields）不受影响。
+
+**影响面（如实记录）**：这是**行为变更**——凡绑 `dev_*.valve_status` 的图元，运行页的值从"0/关"变为"1/开"，
+包括 3 张 iot 工艺画面、`demo-screen` 与 `twin-demo`、2 张家庭三表画面。命令下发（`$rsiot.send`）仍可写 0 关阀，
+即"默认开着、可关"；这与 `valve_open` 的既有语义一致。真实 rs-iot 后端不受影响（本改动只在仿真后端）。

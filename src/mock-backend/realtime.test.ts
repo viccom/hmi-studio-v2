@@ -42,6 +42,35 @@ describe('吸水罐液位演示剧本（8–92% 往复）', () => {
   })
 })
 
+// 布尔"投运位"的初值语义（2026-12-08 按注释意图统一）：默认投运=1，停役/报警类默认 0。
+// 起因：白名单原先写了 breaker_status/load_status/valve_open/fan_status，漏了 valve_status，
+// 而注释写的是"阀门"——水表/燃气表的阀门位因此恒 0（运行页恒显"停止/关"）。
+describe('布尔投运位默认值', () => {
+  const ON_FIELDS = [
+    'dev_wm1.valve_status', 'dev_gm1.valve_status', 'dev_pt1.valve_open',
+    'dev_em1.load_status', 'dev_em2.load_status', 'dev_em1.breaker_status',
+    'dev_env1.fan_status',
+  ]
+  const OFF_FIELDS = [
+    'dev_wm1.leak_alarm', 'dev_wm1.reverse_flow', 'dev_wm1.cover_tamper',
+    'dev_em1.overload_alarm', 'rsiot.alarm_active',
+  ]
+
+  it('投运类点位默认 1（阀门/负荷/断路器/风机）', () => {
+    for (const f of ON_FIELDS) expect(Number(valueAt(f, 37)), f).toBe(1)
+  })
+
+  it('报警/异常类点位默认 0', () => {
+    for (const f of OFF_FIELDS) expect(Number(valueAt(f, 37)), f).toBe(0)
+  })
+
+  it('阀门位在整段时间里都是 1（不是只在某个时刻）', () => {
+    for (const f of ['dev_wm1.valve_status', 'dev_gm1.valve_status']) {
+      for (const t of [0, 60, 120, 200, 299]) expect(Number(valueAt(f, t)), `${f}@${t}`).toBe(1)
+    }
+  })
+})
+
 describe('命令位优先', () => {
   it('写命令并生效后，bool 控制位返回命令值（蝶阀 valve_status 可操作）', () => {
     applyCommand('dev_wm1.valve_status', 1, 0) // at=0 → 立即生效
