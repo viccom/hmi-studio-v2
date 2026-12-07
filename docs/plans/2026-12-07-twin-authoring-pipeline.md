@@ -655,7 +655,7 @@ K3 没有归位。已重排（§4）。
 | K5 注册项类型放开 `twin` | 内核 `a5a831c`（R54），发版 `c7743ef` / tag **v0.17.0** | `ILeftAsideConfigItemPublic` 新增可选 `twin?: TwinRegisterMeta`（type-only）；`tests/twin-register.test.ts` **22/22**：registerConfig 原样保留 twin 节、`makeRegistryClassify` 对"只在注册项写 twin"的插件图元给出正确规则；默认出口运行时不依赖 `./twin`（dist 只变 `.d.ts`） | 插件自述语义不可校验（`validateTwinRegisterMeta` 只校形状）；报告目前靠 `model-missing` 提示兜不住"语义写错"（方案 §4ter.5 已列为风险） |
 | v2 消费面（lookup 含插件包） | v2 `cb15681` 后续 + 本阶段提交 | `classify.ts` 的 lookup 先查 **leftAsideStore 注册表**（插件包/行业包条目都在这里）、再退回 `allSymbols()`；用例：注册一个"不在 allSymbols 里"的 `pack-compressor` → classify 命中 `compressor`（改动前是灰盒） | 插件包尚未真实存在，验证用注册表注入模拟（与真实 `plugin-loader` 走同一入口 `registerConfig`） |
 | K4 形状随包 | 内核 R53 + v2 `custom-models.ts` | `registerTwinModel('compressor')` + `pi-compressor` 语义指向该键；运行页 3 台设备、质量角标只计 hp-* 兜底 1 项 | 同上 |
-| 阶段 4 门禁 + 发版 | 内核 tag `v0.17.0`（commit `c7743ef`）；v2 依赖仍钉 `#v0.15.0`（未改，待用户推送后升级） | 内核 Node 22 **86 文件 / 841 passed**、typecheck exit=0、`npm run gate` **79 项全绿**（含版本纪律：tag 与 package.json 一致）；v2 typecheck exit=0、`npm test` **63 文件 / 971 passed**、build exit=0、e2e:sim **23/23**（跑在本地 `npm pack` 的 **0.17.0** 包上） | v2 的 `package.json`/lock **故意未改**（用户要求推送后再做正式升级，最终应钉 `github:viccom/hmi-core#v0.17.0`） |
+| 阶段 4 门禁 + 发版 | 内核 tag `v0.17.0`（commit `c7743ef`）；v2 依赖仍钉 `#v0.15.0`（未改，待用户推送后升级） | 内核 Node 22 **85 文件 / 841 passed**、typecheck exit=0、`npm run gate` **80 项全绿**（打上 `v0.17.0` 后 tag 与版本一致的检查生效，79 → 80）；v2 typecheck exit=0、`npm test` **63 文件 / 971 passed**、build exit=0、e2e:sim **23/23**（跑在本地 `npm pack` 的 **0.17.0** 包上） | v2 的 `package.json`/lock **故意未改**（用户要求推送后再做正式升级，最终应钉 `github:viccom/hmi-core#v0.17.0`） |
 
 ---
 
