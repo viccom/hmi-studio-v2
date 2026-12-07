@@ -355,12 +355,26 @@ function faceplateDevs(done: IExportJson): Array<{ id: string; label?: string }>
   return []
 }
 
+/**
+ * 运行态一律按 100% 渲染：`canvasCfg.scale` 是**编辑器里的视图缩放**（会被存进文档），运行页不该继承——
+ *  MtPreview 会按它缩放画布，而它的滚动容器仍是设计尺寸（`max-height = canvasCfg.height`），
+ *  scale ≠ 1 时画布右侧 / 底部被裁掉（2026-12-08 用户实测：scale=1.8 的球阀右端只露出 28.9%）。
+ * 只改运行态副本，不回写库；3D 投影不读这个字段，不受影响。
+ */
+function at100(done: IExportJson): IExportJson {
+  const cfg = done.canvasCfg
+  const scale = Number(cfg?.scale)
+  if (!cfg || !Number.isFinite(scale) || scale === 1) return done
+  return { ...done, canvasCfg: { ...cfg, scale: 1 } } as IExportJson
+}
+
 /** 画面装载（挂载/跳转/切设备共用管线）。
  *  devOverride：显式设备上下文——jump 传 ''（新画面不继承旧画面 ?dev=，P2 竞态：
  *  replace 是异步导航，紧跟其后的同步代码读 route.query 拿到的是旧画面 query，
  *  旧设备 id 重写到新画面会产生整屏 deadFields）；缺省（深链路径）读 route.query.dev。 */
-async function mountScreen(done: IExportJson, devOverride?: string): Promise<void> {
+async function mountScreen(raw: IExportJson, devOverride?: string): Promise<void> {
   if (disposed) return
+  const done = at100(raw)
   templateDone.value = done
   const param = isDevParamScreen(done)
   const qdev = devOverride ?? (typeof route.query.dev === 'string' ? route.query.dev : '')

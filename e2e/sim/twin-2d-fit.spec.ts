@@ -32,7 +32,9 @@ function doc(): Record<string, unknown> {
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
     gridCfg: { enabled: false, align: false, size: 10 },
-    json: [item('pump-a', 270, 260), item('pump-b', 430, 260)],
+    // pump-c 贴着设计画布右缘（700..750）：画布缩放 1.8 时视觉上超出 MtPreview 的 800 宽窗口，
+    // 修复前会被滚动容器裁掉——这正是用户报的"球阀末端被遮住"
+    json: [item('pump-a', 270, 260), item('pump-b', 430, 260), item('pump-c', 700, 260)],
     eventList: [], eventFlow: [],
   }
 }
@@ -80,13 +82,29 @@ test.describe('运行页 2D 取景（画布缩放 ≠ 1）', () => {
     expect(it.height).toBeGreaterThan(SIZE * 0.02)
   }
 
-  test('并排：2D 侧两台泵都落在 2D 视口内', async ({ page }) => {
+  /** 图元最右 95% 处 elementFromPoint 必须仍命该图元（被祖先裁剪时会命中别的容器） */
+  async function expectHitInside(page: import('@playwright/test').Page, id: string): Promise<void> {
+    const hit = await page.evaluate((itemId) => {
+      const el = document.querySelector(`.fit-viewport [id="${itemId}"]`)
+      if (!el) return 'no-el'
+      const b = el.getBoundingClientRect()
+      const at = document.elementFromPoint(b.x + b.width * 0.95, b.y + b.height / 2)
+      if (!at) return null
+      return at.closest('[data-mt-item]')?.id ?? `other:${String(at.className)}`
+    }, id)
+    expect(hit, `${id} 的右端被裁掉了（应命中它自己）`).toBe(id)
+  }
+
+  test('并排：2D 侧三台泵都落在 2D 视口内，且贴右缘的那台没有被裁', async ({ page }) => {
     await loginSim(page)
     await page.goto('/view/' + SLUG + '?mode=both')
     await expect(page.locator('.fit-viewport')).toBeVisible({ timeout: 40_000 })
     await page.waitForTimeout(800)
     await expectInside(page, 'pump-a')
     await expectInside(page, 'pump-b')
+    await expectInside(page, 'pump-c')
+    // 修复前 pump-c 在 MtPreview 的 800 宽窗口外，右端被裁；这里直接命中验证
+    await expectHitInside(page, 'pump-c')
   })
 
   test('仅 2D：同样落在视口内（ResizeObserver 重算后）', async ({ page }) => {
@@ -95,5 +113,6 @@ test.describe('运行页 2D 取景（画布缩放 ≠ 1）', () => {
     await expect(page.locator('.fit-viewport')).toBeVisible({ timeout: 40_000 })
     await page.waitForTimeout(800)
     await expectInside(page, 'pump-a')
+    await expectHitInside(page, 'pump-c')
   })
 })

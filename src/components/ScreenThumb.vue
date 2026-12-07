@@ -22,6 +22,17 @@ const cfg = props.done?.canvasCfg as { width?: number; height?: number } | undef
 const w = cfg?.width ?? 800
 const h = cfg?.height ?? 600
 const compatible = computed(() => Array.isArray(props.done?.json) && !!props.done?.canvasCfg)
+/**
+ * 缩略图按 100% 渲染：`canvasCfg.scale` 是编辑器视图缩放，MtPreview 会照它放大画布，
+ * 而外层按设计尺寸再 CSS 缩小 —— scale≠1 时画面右侧/底部被裁。只改副本，不回写。
+ */
+const thumbDoc = computed<IExportJson | undefined>(() => {
+  const d = props.done
+  const cfg = d?.canvasCfg
+  const scale = Number(cfg?.scale)
+  if (!d || !cfg || !Number.isFinite(scale) || scale === 1) return d
+  return { ...d, canvasCfg: { ...cfg, scale: 1 } } as IExportJson
+})
 const pelCount = computed(() => (Array.isArray(props.done?.json) ? props.done?.json?.length ?? 0 : 0))
 
 const wrapRef = ref<HTMLElement>()
@@ -59,7 +70,7 @@ onBeforeUnmount(() => { ro?.disconnect(); ro = undefined })
       class="thumb-scale"
       :style="{ width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` }"
     >
-      <MtPreview :export-json="done" :show-popover="false" :can-drag="false" :can-zoom="false" mode="thumbnail" />
+      <MtPreview :export-json="thumbDoc" :show-popover="false" :can-drag="false" :can-zoom="false" mode="thumbnail" />
     </div>
     <!-- 非 maotu 画面（如 agent-hmi 旧格式）：占位块 + 徽章（兼容守卫降级） -->
     <div v-else-if="visible" class="thumb-fallback">
