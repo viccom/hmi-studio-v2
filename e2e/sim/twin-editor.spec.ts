@@ -109,6 +109,12 @@ async function saveAndGet(page: import('@playwright/test').Page, slug = SLUG): P
 
 const itemOf = (doc: SavedDoc, id: string) => doc.doc.json.find((it) => it.id === id)!
 
+/** 铭牌 style 里的 transform（= 它在屏幕上的位置）；border-color 会随状态变，不能整串比 */
+function transformOf(style: string | null): string {
+  const m = /transform:\s*([^;]+)/.exec(style ?? '')
+  return m ? m[1]! : ''
+}
+
 async function cleanupSim(): Promise<void> {
   const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
   const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
@@ -163,6 +169,9 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     // 没有 twin3d.label 时铭牌文案是图元 tag（ah-pump），不是 id
     const pumpPlate = view.locator('[data-testid="twin-plate"]', { hasText: 'ah-pump' })
     const styleBefore = await pumpPlate.getAttribute('style')
+    // 相机没跳回总览：没动的设备（罐）铭牌在屏幕上的位置应保持不变
+    const tankPlate = view.locator('[data-testid="twin-plate"]', { hasText: 'ah-tank' })
+    const tankTransformBefore = transformOf(await tankPlate.getAttribute('style'))
     const box = await page.locator('#dev_em1').boundingBox()
     if (!box) throw new Error('dev_em1 不可见')
     await page.mouse.move(box.x + 40, box.y + 40)
@@ -172,6 +181,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     // 等预览真的更新（节流 200ms + 去抖 500ms + 一帧），再核对两件事
     await expect(pumpPlate, '设备挪了，铭牌在 3D 里的位置应跟着变').not.toHaveAttribute('style', styleBefore ?? '', { timeout: 15_000 })
     expect(await canvasBefore.evaluate((el) => el.isConnected && el === document.querySelector('[data-testid="twin-pane-host"] .twin-stage canvas'))).toBe(true)
+    expect(transformOf(await tankPlate.getAttribute('style')), '没动的设备铭牌位置不应变（相机没跳 / 没重取景）').toBe(tankTransformBefore)
   })
 
   test('E2 改铭牌 → 保存 → twin3d 持久（刷新后仍在），且不抹掉文档里已有的 model / extents 覆写', async ({ page }) => {
@@ -211,6 +221,26 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
   // 说明：这不是缺陷修复用例，是**行为锁定**——撤销会清空选中（内核 onUndo 末尾 setSelectItems([])），
   // 3D 属性页随之回到"未选中"，重新选中必然从文档重载。若将来内核改成撤销时保留选中，
   // 本用例会红：那时需要给 3D 属性页补"twin3d 变了就重载草稿"，否则会把已撤销的铭牌写回。
+  test('所见即所得：改铭牌后**不保存**，切回 3D 预览铭牌文字已经变了', async ({ page }) => {
+    await loginSim(page)
+    await seed(page)
+    await openEditor(page)
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+    const input = page.getByTestId('tp-label')
+    await input.fill('P-901 即时铭牌')
+    await input.press('Enter')
+    await page.waitForTimeout(900) // 内核节流 200ms + 宿主去抖 500ms + 一帧
+
+    // 不点保存：预览里的铭牌已是新文字
+    const view = page.getByTestId('twin-pane-host').getByTestId('twin-view')
+    await page.getByTestId('tp-tab-preview').click()
+    await expect(view.locator('[data-testid="twin-plate"]', { hasText: 'P-901 即时铭牌' })).toBeVisible({ timeout: 10_000 })
+    await expect(view.locator('[data-testid="twin-plate"]', { hasText: 'ah-pump' })).toHaveCount(0)
+  })
+
   test('E2 撤销上一次 3D 属性编辑后，再选中时表单反映撤销后的文档；接着只改偏航不会把铭牌写回', async ({ page }) => {
     await loginSim(page)
     await seed(page)

@@ -141,7 +141,8 @@ function link(id: string, from: [string, Side], to: [string, Side], points: [num
   const [x0, y0] = points[0]!
   return {
     active: false, hide: false, lock: false, resize: false, rotate: false,
-    id, title: '自由连线', type: 'sys-line', tag: 'sys-line',
+    // 标题与左面板的显示名一致（K2/S4）：结构树、属性面板里看到的都是「管线（进 3D）」，不与内核旧名混用
+    id, title: '管线（进 3D）', type: 'sys-line', tag: 'sys-line',
     binfo: { angle: 0, width: 0, height: 0, left: x0, top: y0 },
     common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
     events: [], ports: [],
