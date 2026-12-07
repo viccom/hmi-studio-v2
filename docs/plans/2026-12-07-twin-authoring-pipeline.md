@@ -595,3 +595,19 @@ K3 没有归位。已重排（§4）。
 4. **S3 的范围**：只做 30 个 `pi-*`；112 个 `hp-*` 靠 S5 兜底。
 
 至此方案没有未决项。**尚未开工**——阶段 0 的第一步就要提交与发版，需用户明示后再动。
+
+---
+
+## 9. 实施进度
+
+> 2026-12-07 开工（用户离线授权，见会话指令）。每完成一个条目记一行：编号 / 提交哈希 / 验证证据 / 未覆盖点。
+
+### 阶段 0（执行前置）
+
+| # | 提交 | 验证证据 | 未覆盖点 |
+|---|---|---|---|
+| 0.1 内核 R49/R50 落地 LF 工作区 | `1c64f73`（feat）+ `ec68e64`（CHANGES 门禁结果） | 主克隆 `git diff` 取补丁 → `git apply` 到 `hmi-core-twin`；`git ls-files --eol` 无 `w/crlf`；`npm run purity` 绿；`npm run typecheck` exit=0；Node 22 `vitest run` **82 文件 / 817 passed / 0 failed**；`npm run build` exit=0；`npm run gate` exit=0（**79 项全绿 / 0 红**） | 主克隆工作区原本 199 个 CRLF 检出文件在 `git status` 里长期显示 M（非本次改动）；合并时因工作区脏无法 `merge --ff-only`，改用等价的 `git update-ref refs/heads/main ec68e64` + `git reset --mixed`（不改工作树、纯快进、未改写历史），随后 `git add -A`/`git reset` 刷新索引。两处未跟踪用例先备份/比对（逐字节相同）再恢复 |
+| 0.2 打 tag v0.16.0 + 装进 v2 | tag `v0.16.0` → `ec68e64`；`npm pack ./hmi-core-twin` → `iotgit-hmi-core-0.16.0.tgz`（shasum `6f9bbea8…`） | v2 `npm install --no-save <tgz>` exit=0；`node_modules/@iotgit/hmi-core` 版本 0.16.0；`dist/twin/hmi-twin.js` 命中 `groundColor`/`sceneBackground` 5 处；v2 `package.json` 依赖行未动、lock 未动（正式升级待用户推送后做，应钉 `#v0.16.0`） | 未 push（本机 GitHub SSH 不通；推送由用户执行） |
+| 0.3 v2 基线提交 | `4f5a559`（分支 `feat/twin-authoring-pipeline`，47 个文件） | 现有 17 个改动 + 19 个未跟踪项原样入库（含方案、原型、仿真后端、浮层图元、`twin-demo`）；只有 `demo-screen.test.ts.snap` 一并提交——它的 diff 是**真内容**（陈列室 +浮层图元、高度 4620→5130），不是跑单测的行尾噪声 | `.snap` 行尾噪声：今后每次跑 v2 单测后按记忆的处置只 `git add` 自己改的文件 |
+| 0.4 存量画面投影基线 | `6e75e0f` | 新增 `src/twin/baseline.test.ts` + 快照：**28 份**构建产物，逐台设备 `id/model/fields` + 管线数 + 平台数 + 未投影清单；断言 28 份 / 未判定 0 / 未投影只有 2 条 `hidden`（与 §1 基线一致） | 基线只锁投影结果，不锁 3D 渲染像素（既有 e2e 负责观感） |
+| 0.5 三条手势浏览器实测 | 探针脚本（仓外 `pwtool/probe-*.mjs`，未入库） | ① **通过**：点中 `sys-line` 描边选中（2 个端点手柄）→ 拖起点手柄 → 出现 4 个 `.adsorb-point`（tc/bc/lc/rc，距泵-a 边中点 2px）→ 悬停 `tc` → 存档 `bind_anchors.start = {type:'tc', id:'probe-pump-a'}`（PUT 200）。② **缺陷复现**：添加绑定（角标「点位 1」）→ 拖动泵 40px → 工具栏撤销 → 角标消失、面板绑定 0 条、存档 `binds = []`。③ **缺陷复现**：Ctrl+A / Ctrl+C / Ctrl+V 后存档 6 个图元，粘贴出的连线 `bind_anchors = {start:null,end:null}`，原连线锚点保留 | ① 的坐标换算：连线 svg 的 `left = -(binfo.left+offset)` 与路径 `d` 里的 `+binfo.left+offset` 相抵，实际屏幕坐标 = 画布原点 + `binfo.left + 点`（探针踩了两次）；②按 E1 ④ 修（面板改动后 `commitHistory`） |
