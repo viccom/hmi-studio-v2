@@ -11,6 +11,7 @@
  * - iot-bi-station（历史分析大屏——history/batch 有数可回）
  * - sim-demo-a / sim-demo-b（M3 演示：泵房工艺 + 操作按钮命令闭环）
  * - catalog-demo（图元陈列室）
+ * - twin-template（孪生模板：4 设备 / 3 管线 / 1 区域，新建画面的起点）
  * - sim-scene-plant（3D 厂区场景）
  * 生成器产物的 slug 与 protected.ts 相同（iot-* / water-demo-m3 等）——**仿真库是内存态、
  * 进程重启即回 seed，不会写坏真后端数据**；但 protected 名单画面在仿真里同样可编辑，
@@ -20,7 +21,7 @@ import type { MockDb } from './store'
 import { buildIotScreens, buildIotFaceplates } from '../screen-assets/iot-screens'
 import { buildIotBiStationScreen } from '../screen-assets/iot-bi-screen'
 import { buildDemoScreen, buildCatalogScreen } from '../screen-assets/demo-screen'
-import { buildTwinDemoScreen } from '../screen-assets/twin-demo'
+import { buildTwinDemoScreen, buildTwinTemplateScreen } from '../screen-assets/twin-demo'
 import { buildHomeScreens } from '../screen-assets/home-screens'
 import { buildPlantScene } from '../modules3d/adapter/plant-scene'
 
@@ -46,6 +47,8 @@ export function seedAll(db: MockDb): void {
   put('screens', 'catalog-demo', buildCatalogScreen() as unknown as Record<string, unknown>)
   // 孪生演示画面（sys-line 连线 + id=devid + 角色绑定——运行页「并排/2D/3D」的主演示对象）
   put('screens', 'twin-demo-pump', buildTwinDemoScreen() as unknown as Record<string, unknown>)
+  // 孪生模板（T1）：新建画面的「从孪生模板创建」内容；也 seed 一份，便于直接打开观察
+  put('screens', 'twin-template', buildTwinTemplateScreen() as unknown as Record<string, unknown>)
 
   const home = buildHomeScreens()
   put('screens', 'home-meter-power', home.power as unknown as Record<string, unknown>)

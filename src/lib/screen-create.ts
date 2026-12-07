@@ -5,6 +5,7 @@
  */
 import { ApiError } from './api'
 import { blankScreen, screensApi, wrapDoc, type ScreenMeta } from './screens'
+import { buildTwinTemplateScreen } from '../screen-assets/twin-demo'
 
 /** slug 规则：小写字母/数字开头，仅含小写字母、数字、中划线（与两处对话框校验一致） */
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/
@@ -13,10 +14,14 @@ export type CreateResult = 'ok' | 'exists' | 'failed'
 
 type ScreensClient = ReturnType<typeof screensApi>
 
+/** 新建内容：空白画面 / 孪生模板（T1：4 设备 / 3 管线 / 1 区域，预绑仿真点位） */
+export type CreateTemplate = 'blank' | 'twin'
+
 export async function createScreen(
   client: ScreensClient = screensApi(),
   id: string,
   meta: ScreenMeta,
+  options: { template?: CreateTemplate } = {},
 ): Promise<CreateResult> {
   try {
     await client.get(id)
@@ -26,7 +31,8 @@ export async function createScreen(
     if (!(e instanceof ApiError) || e.status !== 404) return 'failed'
   }
   try {
-    await client.put(id, wrapDoc(blankScreen(id), meta))
+    const doc = options.template === 'twin' ? buildTwinTemplateScreen() : blankScreen(id)
+    await client.put(id, wrapDoc(doc, meta))
     return 'ok'
   } catch {
     return 'failed'

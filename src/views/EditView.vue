@@ -15,7 +15,7 @@ import { setAgentPageScreenInfo, setAgentPageSelection } from '../lib/agent-cont
 import { ApiError } from '../lib/api'
 import { sanitizeBiProps } from '../lib/bi-sanitize'
 import { loadScreenCards, groupSections, type ScreenCard } from '../lib/screen-list'
-import { createScreen, SLUG_PATTERN } from '../lib/screen-create'
+import { createScreen, SLUG_PATTERN, type CreateTemplate } from '../lib/screen-create'
 import { fetchDeviceTree, type IDeviceInfo } from '../lib/device-tree'
 import { getAuthedUser, logout } from '../lib/auth'
 import { installBridge } from '../lib/bridge'
@@ -211,7 +211,7 @@ async function onSwitch(id: string) {
 // 两处对话框共用，分组字段一致）——
 const dlgVisible = ref(false)
 const formRef = ref<FormInstance>()
-const form = ref({ slug: '', name: '', group: '' })
+const form = ref({ slug: '', name: '', group: '', template: 'blank' as CreateTemplate })
 const rules: FormRules = {
   slug: [
     { required: true, message: '必填', trigger: 'blur' },
@@ -221,15 +221,15 @@ const rules: FormRules = {
 }
 
 function openCreate() {
-  form.value = { slug: '', name: '', group: '' }
+  form.value = { slug: '', name: '', group: '', template: 'blank' }
   dlgVisible.value = true
 }
 
 async function create() {
   const valid = await formRef.value?.validate().then(() => true).catch(() => false)
   if (!valid) return
-  const { slug: id, name, group } = form.value
-  const r = await createScreen(sApi, id, { name, group: group || undefined })
+  const { slug: id, name, group, template } = form.value
+  const r = await createScreen(sApi, id, { name, group: group || undefined }, { template })
   if (r === 'exists') {
     ElMessage.error(`画面 ID "${id}" 已存在（PUT 为全量覆盖，已阻止）`)
     return
@@ -362,6 +362,12 @@ async function onRollbackDone(): Promise<void> {
     </MtEdit>
     <el-dialog v-model="dlgVisible" title="新建画面" width="420px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="72px">
+        <el-form-item label="内容">
+          <el-radio-group v-model="form.template">
+            <el-radio value="blank">空白画面</el-radio>
+            <el-radio value="twin">孪生模板（4 设备 / 3 管线 / 1 区域，已绑演示点位）</el-radio>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item label="画面 ID" prop="slug">
           <el-input v-model="form.slug" placeholder="screen-id" autocomplete="off" />
         </el-form-item>

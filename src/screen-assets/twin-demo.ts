@@ -304,3 +304,90 @@ export function buildTwinDemoScreen(): ScreenDoc {
     json: [...devices, ...links, ...texts, ...overlays], eventList: [], eventFlow: [],
   }
 }
+
+/**
+ * "孪生模板"画面（T1，方案 2026-12-07-twin-authoring-pipeline 阶段 1）：
+ * 新建画面时可选"从孪生模板创建"，拿到一张**已按投影契约组态好**的起点画面——
+ * 4 台设备（罐/泵/闸阀/流量计）+ 3 条 sys-line 管线 + 1 个区域框，全部预绑仿真点位，
+ * 打开就是"会动"的（罐液位、泵叶轮、管线流动）。组态人员在这张画面上加设备、连管线、改铭牌即可。
+ *
+ * 与 twin-demo 的区别：只保留最小可教集合（不是演示画面，是**起点**），id 用可读的语义名。
+ */
+export function buildTwinTemplateScreen(): ScreenDoc {
+  type TplBox = { left: number; top: number; width: number; height: number }
+  const devices: IExportDoneJson[] = [
+    svgItem('ah-zone-frame', 'zone-example', {
+      left: 120, top: 140, width: 760, height: 420, props: { title: '示例泵房' },
+    }),
+    svgItem('ah-tank', 'dev_pt1', {
+      left: 150, top: 300, scale: 2, props: {}, twin3d: { label: 'TK-101 示例罐' },
+      binds: [bind('dev_pt1', 'dev_pt1.level', 'props.h.val')],
+    }),
+    svgItem('ah-pump', 'dev_em1', {
+      left: 380, top: 300, scale: 1.8, props: { animation: false, fill: '#8c8c8c' },
+      twin3d: { label: 'P-101 示例泵' },
+      binds: pumpBinds('dev_em1'),
+    }),
+    svgItem('ah-gate-valve', 'gate-101', {
+      left: 560, top: 316, scale: 1.8, props: { fill: '#8c8c8c' },
+      twin3d: { label: 'GV-101 示例阀' },
+      binds: valveBinds('gate-101', 'dev_pt1.valve_open'),
+    }),
+    svgItem('ah-flow-meter', 'flow-101', {
+      left: 740, top: 316, scale: 1.6, props: {}, twin3d: { label: 'FT-101 示例流量计' },
+      binds: [bind('flow-101', 'dev_wm1.flow_rate', 'props.animation.val')],
+    }),
+  ]
+
+  const boxOf = (id: string): TplBox => {
+    const it = devices.find((d) => d.id === id)
+    if (!it) throw new Error(`twin-template: 连线端点 ${id} 不是本画面的设备`)
+    return it.binfo as TplBox
+  }
+  const port = (id: string, side: Side): [number, number] => sideMid(boxOf(id), side)
+
+  const links: IExportDoneJson[] = [
+    link('ln-tk-pump', ['dev_pt1', 'rc'], ['dev_em1', 'lc'], route(port('dev_pt1', 'rc'), port('dev_em1', 'lc'))),
+    link('ln-pump-gate', ['dev_em1', 'rc'], ['gate-101', 'lc'], route(port('dev_em1', 'rc'), port('gate-101', 'lc'))),
+    link('ln-gate-flow', ['gate-101', 'rc'], ['flow-101', 'lc'], route(port('gate-101', 'rc'), port('flow-101', 'lc'))),
+  ]
+
+  const labelTop = (id: string): number => boxOf(id).top + boxOf(id).height + 4
+  const texts: IExportDoneJson[] = [
+    textItem('text-vue-tpl-lbl-tk', { text: 'TK-101 示例罐', left: 150, top: labelTop('dev_pt1'), width: 150, fontSize: 12 }),
+    textItem('text-vue-tpl-lbl-pump', { text: 'P-101 示例泵', left: 380, top: labelTop('dev_em1'), width: 140, fontSize: 12 }),
+    textItem('text-vue-tpl-lbl-gate', { text: 'GV-101 示例阀', left: 560, top: labelTop('gate-101'), width: 140, fontSize: 12 }),
+    textItem('text-vue-tpl-lbl-flow', { text: 'FT-101 示例流量计', left: 740, top: labelTop('flow-101'), width: 150, fontSize: 12 }),
+  ]
+
+  const kpiRows: KpiRow[] = [
+    { id: 'kpi-tpl-flow', label: '总流量', field: 'dev_wm1.flow_rate', unit: 'm³/h' },
+    { id: 'kpi-tpl-level', label: '罐液位', field: 'dev_pt1.level', unit: '%' },
+  ]
+  const overlays: IExportDoneJson[] = [
+    svgItem('ah-panel-title', 'panel-title', {
+      left: 16, top: 12, width: 300, height: 72,
+      props: { title: '孪生画面模板', subtitle: '从这台泵开始改', show_dot: true, dot_color: '#34c47a' },
+    }),
+    ...kpiRows.map((r, i) =>
+      svgItem('ah-kpi-card', r.id, {
+        left: 340 + i * 150, top: 12, width: 140, height: 64,
+        props: { label: r.label, unit: r.unit, precision: 1 },
+        binds: [bind(r.id, r.field, 'props.value.val')],
+      })),
+    svgItem('ah-legend', 'legend-card', {
+      left: 16, top: 736, width: 240, height: 34,
+      props: { run: 0, stop: 0, fault: 0 },
+      binds: [
+        bind('legend-card', '__sys.running', 'props.run.val'),
+        bind('legend-card', '__sys.stopped', 'props.stop.val'),
+        bind('legend-card', '__sys.fault', 'props.fault.val'),
+      ],
+    }),
+  ]
+
+  return {
+    name: '孪生画面模板（示例泵房）', ...canvas(),
+    json: [...devices, ...links, ...texts, ...overlays], eventList: [], eventFlow: [],
+  }
+}

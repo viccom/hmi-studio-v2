@@ -10,7 +10,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { screensApi } from '../lib/screens'
 import { loadScreenCards, groupSections, type ScreenCard } from '../lib/screen-list'
-import { createScreen, SLUG_PATTERN } from '../lib/screen-create'
+import { createScreen, SLUG_PATTERN, type CreateTemplate } from '../lib/screen-create'
 import { updateScreenMeta, renameGroup, disbandGroup } from '../lib/screen-group'
 import { registerSymbols } from '../symbols'
 import ThemeToggle from '../components/ThemeToggle.vue'
@@ -61,7 +61,7 @@ const dlgVisible = ref(false)
 const dlgMode = ref<'create' | 'edit'>('create')
 const editId = ref('')
 const formRef = ref<FormInstance>()
-const form = ref({ slug: '', name: '', group: '' })
+const form = ref({ slug: '', name: '', group: '', template: 'blank' as CreateTemplate })
 const rules: FormRules = {
   slug: [
     { required: true, message: '必填', trigger: 'blur' },
@@ -72,14 +72,14 @@ const rules: FormRules = {
 
 function openCreate() {
   dlgMode.value = 'create'
-  form.value = { slug: '', name: '', group: '' }
+  form.value = { slug: '', name: '', group: '', template: 'blank' }
   dlgVisible.value = true
 }
 
 function openEdit(c: ScreenCard) {
   dlgMode.value = 'edit'
   editId.value = c.id
-  form.value = { slug: c.id, name: c.name ?? '', group: c.group ?? '' }
+  form.value = { slug: c.id, name: c.name ?? '', group: c.group ?? '', template: 'blank' }
   dlgVisible.value = true
 }
 
@@ -92,8 +92,8 @@ function openView(id: string) {
 async function create() {
   const valid = await formRef.value?.validate().then(() => true).catch(() => false)
   if (!valid) return
-  const { slug, name, group } = form.value
-  const r = await createScreen(sApi, slug, { name, group: group || undefined })
+  const { slug, name, group, template } = form.value
+  const r = await createScreen(sApi, slug, { name, group: group || undefined }, { template })
   if (r === 'exists') {
     ElMessage.error(`画面 ID "${slug}" 已存在（PUT 为全量覆盖，已阻止）`)
     return
@@ -278,6 +278,12 @@ async function doDisbandGroup(g: string) {
 
     <el-dialog v-model="dlgVisible" :title="dlgMode === 'create' ? '新建画面' : `编辑画面信息 — ${editId}`" width="420px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="72px">
+        <el-form-item v-if="dlgMode === 'create'" label="内容">
+          <el-radio-group v-model="form.template">
+            <el-radio value="blank">空白画面</el-radio>
+            <el-radio value="twin">孪生模板（4 设备 / 3 管线 / 1 区域，已绑演示点位）</el-radio>
+          </el-radio-group>
+        </el-form-item>
         <el-form-item label="画面 ID" prop="slug">
           <el-input v-model="form.slug" placeholder="screen-id" autocomplete="off" :disabled="dlgMode === 'edit'" />
         </el-form-item>

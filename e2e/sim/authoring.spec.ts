@@ -153,3 +153,47 @@ test.describe('人机组态闭环（E1 绑定角色项 + S4/K2 管线叫法）',
     await expect(page.locator('.el-popper').filter({ hasText: '管线（仅 2D，带流向箭头）' }).first()).toBeVisible({ timeout: 8_000 })
   })
 })
+
+test.describe('孪生模板（T1）', () => {
+  test('新建对话框选「孪生模板」→ 画面就地可编辑且有 4 设备 / 3 管线', async ({ page }) => {
+    await loginSim(page)
+    await sweepSimScreens(page)
+    await page.goto('/')
+    await page.locator('.new-btn').click()
+    const dlg = page.locator('.el-dialog')
+    await expect(dlg).toBeVisible()
+    await dlg.getByText('孪生模板（4 设备 / 3 管线 / 1 区域，已绑演示点位）').click()
+    await dlg.getByPlaceholder('screen-id').fill(V2_SIM_PREFIX + 'tpl-01')
+    await dlg.getByPlaceholder('画面名称').fill('E2E 模板画面')
+    await dlg.getByRole('button', { name: '创建' }).click()
+    // 列表页的"创建"停留原页（只有编辑页的新建才跳转）——用 API 核对落库内容，再进编辑器看画布
+    const api = await simApi(page)
+    await expect
+      .poll(async () => {
+        const r = await api.get('/api/v1/screens/' + V2_SIM_PREFIX + 'tpl-01')
+        if (!r.ok()) return 0
+        const body = (await r.json()) as { doc: { json: Array<{ tag?: string; type: string }> } }
+        return body.doc.json.filter((it) => it.type === 'sys-line').length
+      }, { timeout: 20_000 })
+      .toBe(3)
+    await page.goto('/edit/' + V2_SIM_PREFIX + 'tpl-01')
+    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    // 模板内容落进画布：4 个设备 id + 3 条 sys-line
+    await expect(page.locator('#dev_pt1')).toHaveCount(1)
+    await expect(page.locator('#dev_em1')).toHaveCount(1)
+    await expect(page.locator('#gate-101')).toHaveCount(1)
+    await expect(page.locator('#flow-101')).toHaveCount(1)
+    await expect(page.locator('[id^="ln-"]')).toHaveCount(3)
+  })
+
+  test('运行页 3D：模板画面 4 台设备 / 3 条管线 / 报告零缺漏', async ({ page }) => {
+    await loginSim(page)
+    await page.goto('/view/twin-template?mode=3d')
+    const host = page.getByTestId('twin-view')
+    await expect(host).toBeVisible({ timeout: 40_000 })
+    await expect(host.locator('.twin-title-sub')).toContainText('4 台设备', { timeout: 20_000 })
+    await expect(host.locator('.twin-title-sub')).toContainText('3 条管线')
+    await host.getByTestId('twin-report').click()
+    await expect(host.getByTestId('twin-report-panel')).toContainText('没有未投影的图元')
+  })
+})
