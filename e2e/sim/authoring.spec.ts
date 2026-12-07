@@ -91,6 +91,7 @@ test.describe('人机组态闭环（E1 绑定角色项 + S4/K2 管线叫法）',
 
     // 一次可撤销编辑：拖动泵 40px
     const box = await page.locator('#auth-valve').boundingBox()
+    if (!box) throw new Error('auth-valve 不可见')
     await page.mouse.move(box.x + 60, box.y + 60)
     await page.mouse.down()
     await page.mouse.move(box.x + 100, box.y + 60, { steps: 6 })

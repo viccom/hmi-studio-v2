@@ -27,6 +27,7 @@ import { symbolsApi } from '../lib/symbols-api'
 import { uid } from '../lib/uid'
 import ThemeToggle from '../components/ThemeToggle.vue'
 import BindPanel from '../components/BindPanel.vue'
+import TwinPane from '../components/TwinPane.vue'
 import VersionPanel from '../components/VersionPanel.vue'
 
 const route = useRoute()
@@ -59,7 +60,30 @@ onUnmounted(() => {
  */
 function onEditorSelectionChange(ids: string[]): void {
   setAgentPageSelection(ids.length ? { selectedWidgetId: ids[0] } : undefined)
+  selIds.value = ids
 }
+
+// ── 阶段 2：右侧孪生窗格（E3 实时预览 / E2 3D 属性 / E4 报告）──
+const twinPane = ref(false)
+/** 预览用的文档快照：onDocChange 去抖后更新（拖动中不推，停顿 500ms 才推——K7 已让内核不重建场景，
+ *  这里再去抖是为了不把每一帧的拖动都送进投影） */
+const liveDoc = ref<IExportJson | null>(null)
+const selIds = ref<string[]>([])
+let twinTimer: ReturnType<typeof setTimeout> | undefined
+function onEditorDocChange(doc: IExportJson): void {
+  if (!twinPane.value) return
+  if (twinTimer) clearTimeout(twinTimer)
+  twinTimer = setTimeout(() => {
+    twinTimer = undefined
+    liveDoc.value = doc
+  }, 500)
+}
+function toggleTwinPane(): void {
+  twinPane.value = !twinPane.value
+  // 首帧没有事件可等：打开窗格时主动取一次（K1 的 getDoc）
+  if (twinPane.value) liveDoc.value = editRef.value?.getDoc() ?? null
+}
+onUnmounted(() => { if (twinTimer) clearTimeout(twinTimer) })
 
 const loadFailed = ref(false)
 /** 保存三态锁（P1）：加载成功才放开保存。loadFailed 只覆盖"加载失败"，
@@ -331,6 +355,7 @@ async function onRollbackDone(): Promise<void> {
       <span class="screen-slug">{{ slug }}</span>
       <el-tag v-if="meta.group" size="small" type="info">{{ meta.group }}</el-tag>
       <span class="topbar-right">
+        <el-button size="small" text data-testid="twin-pane-btn" @click="toggleTwinPane">3D 预览</el-button>
         <el-button size="small" text data-testid="version-btn" @click="verDrawer = true">版本</el-button>
         <span v-if="user" class="topbar-user">{{ user.user_id }}</span>
         <el-button size="small" text @click="doLogout">退出</el-button>
@@ -343,23 +368,34 @@ async function onRollbackDone(): Promise<void> {
          #deviceBind（插槽名以 d.ts 为准，F15 教训）：绑定 tab 整面板替换为 BindPanel，
          item 为 store 响应式对象，直改驱动保存链路（见 BindPanel 头注释） -->
     <!-- A6：data-hmi-theme=host 停用 hmi-core 内置 EP 深色覆盖，chrome 色走本仓 theme-bridge -->
-    <MtEdit
-      ref="editRef"
-      :key="slug"
-      class="edit-body"
-      data-hmi-theme="host"
-      :device-info="deviceInfo"
-      :use-theme-toggle="false"
-      @on-save-click="(payload: IExportJson) => save(payload)"
-      @on-return-click="router.replace('/')"
-      @on-preview-click="openPreview"
-      @on-selection-change="onEditorSelectionChange"
-    >
-      <template #deviceBind="{ item }">
-        <!-- commit：绑定/触发器改完记入撤销栈（E1 ④）——不传的话撤销会连带抹掉绑定（阶段 0.5② 实测） -->
-        <BindPanel :item="item" :commit="() => editRef?.commitHistory()" @save-symbol="onSaveSymbol" />
-      </template>
-    </MtEdit>
+    <div class="edit-main">
+      <MtEdit
+        ref="editRef"
+        :key="slug"
+        class="edit-body"
+        data-hmi-theme="host"
+        :device-info="deviceInfo"
+        :use-theme-toggle="false"
+        @on-save-click="(payload: IExportJson) => save(payload)"
+        @on-return-click="router.replace('/')"
+        @on-preview-click="openPreview"
+        @on-selection-change="onEditorSelectionChange"
+        @on-doc-change="onEditorDocChange"
+      >
+        <template #deviceBind="{ item }">
+          <!-- commit：绑定/触发器改完记入撤销栈（E1 ④）——不传的话撤销会连带抹掉绑定（阶段 0.5② 实测） -->
+          <BindPanel :item="item" :commit="() => editRef?.commitHistory()" @save-symbol="onSaveSymbol" />
+        </template>
+      </MtEdit>
+      <!-- 右侧孪生窗格：E3 实时 3D / E2 3D 属性 / E4 投影报告（宿主 UI，不扩内核插槽面） -->
+      <TwinPane
+        v-if="twinPane && liveDoc"
+        :doc="liveDoc"
+        :doc-key="slug"
+        :selection="selIds"
+        :editor="editRef ?? null"
+      />
+    </div>
     <el-dialog v-model="dlgVisible" title="新建画面" width="420px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="72px">
         <el-form-item label="内容">
@@ -406,7 +442,8 @@ async function onRollbackDone(): Promise<void> {
 .screen-slug { color: var(--el-text-color-secondary); font-size: 12px; font-family: monospace; }
 .topbar-right { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
 .topbar-user { color: var(--el-text-color-secondary); font-size: 12px; }
-.edit-body { flex: 1; min-height: 0; }
+.edit-main { flex: 1; min-height: 0; display: flex; }
+.edit-body { flex: 1; min-width: 0; min-height: 0; }
 /* W8 切换器两层：下拉加宽容纳「组 → 画面」两级 */
 .screen-switcher { width: 190px; }
 /* maotu 底部版本横幅：外层是固定 40px 的 <footer class="el-footer">（实测 DOM，

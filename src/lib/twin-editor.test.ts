@@ -1,0 +1,132 @@
+/**
+ * E3 演示数据曲线（`src/lib/sim-curve.ts`）与 E2 表单逻辑（`src/lib/twin-props.ts`）、
+ * E4 报告建议（`src/twin/report.ts`）的单元测试。
+ *
+ * 这几个模块的共同要求：**可重放、可断言**（编辑器演示数据不能每次刷新都不同），
+ * 以及量程由宿主守（内核只校验形状）。
+ */
+import { describe, it, expect } from 'vitest'
+import { projectTwin, twinExtentsOf } from '@iotgit/hmi-core/twin'
+import type { TwinClassify, TwinExtents, TwinLayout, TwinSkipReason } from '@iotgit/hmi-core/twin'
+import type { IDoneJson, IExportJson } from '@iotgit/hmi-core'
+import { demoPointValues, demoValueAt, isBoolField } from './sim-curve'
+import { buildOverride, draftOf, EMPTY_DRAFT, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG } from './twin-props'
+import { twinReport } from '../twin/report'
+
+describe('sim-curve：编辑器演示数据', () => {
+  it('同一字段同一时刻值稳定（可重放），时间推进后变化', () => {
+    expect(demoValueAt('dev_em1.load_status', 10)).toBe(demoValueAt('dev_em1.load_status', 10))
+    const seq = [0, 30, 60, 90].map((t) => demoValueAt('dev_wm1.flow_rate', t))
+    expect(new Set(seq).size).toBeGreaterThan(1)
+  })
+
+  it('布尔类点位只出 0/1；液位落在 0–100；其余在 0–100', () => {
+    for (const f of ['dev_em1.load_status', 'dev_pt1.valve_open', 'rsiot.alarm_active', 'dev_pt1.fault']) {
+      expect(isBoolField(f), f).toBe(true)
+      expect([0, 1], f).toContain(demoValueAt(f, 7))
+    }
+    for (let t = 0; t < 300; t += 17) {
+      const lv = demoValueAt('dev_pt1.level', t)
+      expect(lv).toBeGreaterThanOrEqual(0)
+      expect(lv).toBeLessThanOrEqual(100)
+    }
+  })
+
+  it('demoPointValues 覆盖全部字段', () => {
+    const fields = ['dev_pt1.level', 'dev_em1.load_status', 'dev_wm1.flow_rate']
+    const out = demoPointValues(fields, 12)
+    expect(Object.keys(out).sort()).toEqual([...fields].sort())
+  })
+})
+
+describe('twin-props：E2 表单 ↔ twin3d', () => {
+  it('draftOf 兼容空 / 脏数据；buildOverride 只写差异', () => {
+    expect(draftOf(undefined)).toEqual(EMPTY_DRAFT)
+    expect(draftOf({ label: 'P-1', yawDeg: 180, offset: { x: 0.3 }, hidden: true })).toEqual({
+      label: 'P-1', orientation: '', yawDeg: 180, offsetX: 0.3, offsetZ: 0, hidden: true,
+    })
+    expect(buildOverride(EMPTY_DRAFT)).toBeUndefined()
+    expect(buildOverride({ ...EMPTY_DRAFT, yawDeg: 180 })).toEqual({ yawDeg: 180 })
+    expect(buildOverride({ ...EMPTY_DRAFT, label: '  QT-9  ', hidden: true })).toEqual({ label: 'QT-9', hidden: true })
+    expect(buildOverride({ ...EMPTY_DRAFT, offsetX: 0, offsetZ: -0.5 })).toEqual({ offset: { z: -0.5 } })
+  })
+
+  it('validateOverride：宿主量程（±1 m / ±180°）挡在写回之前', () => {
+    expect(validateOverride({ yawDeg: YAW_LIMIT_DEG })).toEqual([])
+    expect(validateOverride({ yawDeg: YAW_LIMIT_DEG + 1 })).toContain(`偏航超出 ±${YAW_LIMIT_DEG}°`)
+    expect(validateOverride({ offset: { x: OFFSET_LIMIT_M + 0.01 } })).toContain(`平移 x 超出 ±${OFFSET_LIMIT_M} m`)
+    // 内核形状校验照旧兜底（非法朝向string 不是 TwinOrientation，这里用 as 绕过类型模拟脏数据）
+    expect(validateOverride({ orientation: 'diagonal' as never }).length).toBeGreaterThan(0)
+    expect(validateOverride({ label: '   ' } as never).length).toBeGreaterThan(0)
+  })
+
+  it('overrideWarnings：朝向/平移/隐藏各有一句提示，空覆写没有', () => {
+    expect(overrideWarnings(undefined)).toEqual([])
+    expect(overrideWarnings({ orientation: 'plan' })).toHaveLength(1)
+    expect(overrideWarnings({ offset: { x: 0.2 } })).toHaveLength(1)
+    expect(overrideWarnings({ hidden: true })).toHaveLength(1)
+  })
+})
+
+describe('twinReport：E4 编辑器版投影报告', () => {
+  const ext: TwinExtents = { hx: 1, hz: 1, top: 1 }
+  const rule = { extents: twinExtentsOf('box'), model: 'pump', binding: 'none' as const }
+  const classify = (item: IDoneJson): TwinClassify | null | undefined => {
+    if (item.tag === 'ah-pump') return { symbol: rule }
+    if (item.type === 'sys-line') return { link: 'flow' }
+    if (item.tag === 'text-vue' || item.tag === 'ah-pipe') return { skip: true }
+    return null
+  }
+  const box = (id: string, tag: string, left: number, top: number): IDoneJson =>
+    ({ id, tag, type: 'svg', binfo: { left, top, width: 80, height: 80, angle: 0 }, props: {} }) as unknown as IDoneJson
+  const line = (id: string, anchors: unknown): IDoneJson =>
+    ({ id, tag: 'sys-line', type: 'sys-line', binfo: { left: 0, top: 0, width: 0, height: 0, angle: 0 }, props: { bind_anchors: anchors, point_position: [{ x: 0, y: 0 }, { x: 100, y: 0 }] } }) as unknown as IDoneJson
+  const doc = (json: IDoneJson[]): IExportJson => ({ canvasCfg: { width: 800, height: 600, scale: 1 }, gridCfg: {}, json }) as unknown as IExportJson
+
+  it('统计设备/管线/平台，并按原因给建议；hidden 不计入阻塞', () => {
+    const d = doc([
+      box('pump-1', 'ah-pump', 100, 100),
+      line('ln-1', { start: null, end: { id: 'pump-1' } }),
+      line('ln-2', { start: { id: 'pump-1' }, end: { id: 'gone' } }),
+      { ...box('pump-hidden', 'ah-pump', 300, 100), hide: true } as unknown as IDoneJson,
+      box('mystery', 'some-plugin-widget', 30, 30),
+    ])
+    const layout: TwinLayout = projectTwin(d, { classify })
+    const rep = twinReport(d, layout)
+    expect(rep.devices).toBe(1)
+    expect(rep.areas).toBe(0)
+    const byId = Object.fromEntries(rep.rows.map((r) => [r.id, r]))
+    expect(byId['ln-1'].reason).toBe('link-end-unbound')
+    expect(byId['ln-1'].text).toContain('端点小圆点')
+    expect(byId['ln-2'].reason).toBe('link-end-missing')
+    expect(byId['mystery'].text).toContain('没有孪生语义')
+    // 可投影的图元被隐藏才进报告（展示件的 skip 优先于 hidden，不报）
+    expect(byId['pump-hidden'].reason).toBe('hidden')
+    // hidden 不阻塞（是主动行为），unbound/missing/unclassified 阻塞
+    expect(rep.blocking).toBe(3)
+  })
+
+  it('ah-pipe 的未投影给"改用管线（进 3D）"的直白建议', () => {
+    const d = doc([box('p1', 'ah-pump', 100, 100), box('pipe-1', 'ah-pipe', 10, 10)])
+    // ah-pipe 在宿主 classify 里是 skip（永不进 3D，也不进未投影清单）——这里模拟"判定缺失"的场景
+    const classify2 = (item: IDoneJson): TwinClassify | null | undefined =>
+      item.tag === 'ah-pump' ? { symbol: rule } : null
+    const layout = projectTwin(d, { classify: classify2 })
+    const rep = twinReport(d, layout)
+    const row = rep.rows.find((r) => r.id === 'pipe-1')!
+    expect(row.reason).toBe('unclassified')
+    expect(row.text).toContain('管线（进 3D）')
+  })
+
+  it('没有未投影项时 blocking = 0（"报告零缺漏"的机械判据）', () => {
+    const d = doc([box('pump-1', 'ah-pump', 100, 100)])
+    const layout = projectTwin(d, { classify })
+    const rep = twinReport(d, layout)
+    expect(rep.rows).toEqual([])
+    expect(rep.blocking).toBe(0)
+  })
+})
+
+// 避免未使用告警（TwinSkipReason 在类型层被引用）
+const _t: TwinSkipReason = 'unclassified'
+void _t
