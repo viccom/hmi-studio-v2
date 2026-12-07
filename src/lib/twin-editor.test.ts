@@ -7,10 +7,11 @@
  */
 import { describe, it, expect } from 'vitest'
 import { projectTwin, twinExtentsOf } from '@iotgit/hmi-core/twin'
-import type { TwinClassify, TwinExtents, TwinLayout, TwinSkipReason } from '@iotgit/hmi-core/twin'
+import type { TwinClassify, TwinExtents, TwinLayout } from '@iotgit/hmi-core/twin'
 import type { IDoneJson, IExportJson } from '@iotgit/hmi-core'
 import { demoPointValues, demoValueAt, isBoolField } from './sim-curve'
-import { buildOverride, draftOf, EMPTY_DRAFT, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG } from './twin-props'
+import { buildOverride, draftOf, EMPTY_DRAFT, mergeTwinOverride, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG } from './twin-props'
+import { classifyTwin } from '../twin/classify'
 import { twinReport } from '../twin/report'
 
 describe('sim-curve：编辑器演示数据', () => {
@@ -43,12 +44,34 @@ describe('twin-props：E2 表单 ↔ twin3d', () => {
   it('draftOf 兼容空 / 脏数据；buildOverride 只写差异', () => {
     expect(draftOf(undefined)).toEqual(EMPTY_DRAFT)
     expect(draftOf({ label: 'P-1', yawDeg: 180, offset: { x: 0.3 }, hidden: true })).toEqual({
-      label: 'P-1', orientation: '', yawDeg: 180, offsetX: 0.3, offsetZ: 0, hidden: true,
+      label: 'P-1', orientation: 'inherit', yawDeg: 180, offsetX: 0.3, offsetZ: 0, hidden: true,
     })
     expect(buildOverride(EMPTY_DRAFT)).toBeUndefined()
     expect(buildOverride({ ...EMPTY_DRAFT, yawDeg: 180 })).toEqual({ yawDeg: 180 })
     expect(buildOverride({ ...EMPTY_DRAFT, label: '  QT-9  ', hidden: true })).toEqual({ label: 'QT-9', hidden: true })
     expect(buildOverride({ ...EMPTY_DRAFT, offsetX: 0, offsetZ: -0.5 })).toEqual({ offset: { z: -0.5 } })
+  })
+
+  it('朝向「默认」用非空哨兵 inherit：下拉有可见选中项，且不写进覆写', () => {
+    // 空串会被 el-select 当成"没有值"而显示占位符（浏览器实测显示英文 "Select"）
+    expect(EMPTY_DRAFT.orientation).toBe('inherit')
+    expect(draftOf(undefined).orientation).toBe('inherit')
+    expect(draftOf({ orientation: 'plan' }).orientation).toBe('plan')
+    expect(buildOverride({ ...EMPTY_DRAFT })).toBeUndefined()
+    expect(buildOverride({ ...EMPTY_DRAFT, orientation: 'inherit', yawDeg: 10 })).toEqual({ yawDeg: 10 })
+    expect(buildOverride({ ...EMPTY_DRAFT, orientation: 'plan' })).toEqual({ orientation: 'plan' })
+  })
+
+  it('mergeTwinOverride：保留文档里已有的非 UI 键（model / extents），UI 拥有的键以表单为准', () => {
+    const extents = { hx: 1, hz: 1, top: 2 }
+    const prev = { model: 'tank', extents, label: '旧铭牌', hidden: true }
+    // 改铭牌：model / extents 必须还在；hidden 未勾 → 以表单为准被清掉
+    expect(mergeTwinOverride(prev, { ...EMPTY_DRAFT, label: '新铭牌' })).toEqual({ model: 'tank', extents, label: '新铭牌' })
+    // 表单全空也不能把 model / extents 一起删了（它们是文档里写的、本页不编辑）
+    expect(mergeTwinOverride(prev, EMPTY_DRAFT)).toEqual({ model: 'tank', extents })
+    expect(mergeTwinOverride(undefined, EMPTY_DRAFT)).toBeUndefined()
+    expect(mergeTwinOverride('garbage', { ...EMPTY_DRAFT, yawDeg: 90 })).toEqual({ yawDeg: 90 })
+    expect(mergeTwinOverride([1, 2], EMPTY_DRAFT)).toBeUndefined()
   })
 
   it('validateOverride：宿主量程（±1 m / ±180°）挡在写回之前', () => {
@@ -132,6 +155,19 @@ describe('twinReport：E4 编辑器版投影报告', () => {
     expect(rep.blocking).toBe(1)
   })
 
+  it('ah-pipe（只画 2D 的工艺线）在编辑器报告里单列并给"改用管线（进 3D）"——用生产 classify', () => {
+    // 生产路径：ah-pipe 是显式 skip → 既不在 skipped 也不在 notes；运行页默认不列（它是合法的 2D 画法）
+    const d = doc([box('pump-1', 'ah-pump', 100, 100), box('pipe-1', 'ah-pipe', 10, 10)])
+    const layout = projectTwin(d, { classify: classifyTwin })
+    expect(twinReport(d, layout).rows.some((r) => r.id === 'pipe-1')).toBe(false)
+    // 编辑器要的是"怎么改"：单列一条并计入阻塞（孪生画面不该用它当管路）
+    const rep = twinReport(d, layout, { pipes2d: true })
+    const row = rep.rows.find((r) => r.id === 'pipe-1')!
+    expect(row.reason).toBe('pipe-2d')
+    expect(row.text).toContain('管线（进 3D）')
+    expect(rep.blocking).toBe(1)
+  })
+
   it('没有未投影项时 blocking = 0（"报告零缺漏"的机械判据）', () => {
     const d = doc([box('pump-1', 'ah-pump', 100, 100)])
     const layout = projectTwin(d, { classify })
@@ -141,6 +177,3 @@ describe('twinReport：E4 编辑器版投影报告', () => {
   })
 })
 
-// 避免未使用告警（TwinSkipReason 在类型层被引用）
-const _t: TwinSkipReason = 'unclassified'
-void _t

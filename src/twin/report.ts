@@ -7,8 +7,8 @@
 import type { IExportJson } from '@iotgit/hmi-core'
 import type { TwinLayout, TwinNoteCode, TwinSkipReason } from '@iotgit/hmi-core/twin'
 
-/** 报告条目原因：内核的未投影原因 + K6 的提示原因（兜底 / 模型键未注册） */
-export type TwinReportReason = TwinSkipReason | TwinNoteCode
+/** 报告条目原因：内核的未投影原因 + K6 的提示原因（兜底 / 模型键未注册）+ 宿主的"只画 2D 的管线" */
+export type TwinReportReason = TwinSkipReason | TwinNoteCode | 'pipe-2d'
 
 export interface TwinReportRow {
   id: string
@@ -17,6 +17,15 @@ export interface TwinReportRow {
   tag: string
   /** 面向组态人员的行动建议 */
   text: string
+}
+
+export interface TwinReportOptions {
+  /**
+   * 把"只画在 2D 的管线"（`ah-pipe`）也列进来（编辑器版报告用）。
+   * 它是**显式 skip** 的合法 2D 画法——内核既不进 skipped 也不进 notes，运行页不该为它报警；
+   * 但组态人员做孪生画面时最需要这一句"改用管线（进 3D）"。默认 false。
+   */
+  pipes2d?: boolean
 }
 
 export interface TwinReport {
@@ -55,7 +64,22 @@ function tagMap(doc: IExportJson): Map<string, string> {
   return out
 }
 
-export function twinReport(doc: IExportJson, layout: TwinLayout): TwinReport {
+/** 递归收集某个 tag 的图元 id（组合里的也要算——孪生画面里本就不该成组，但报告不能因此漏报） */
+function idsOfTag(doc: IExportJson, tag: string): string[] {
+  const out: string[] = []
+  const walk = (items: unknown): void => {
+    for (const raw of Array.isArray(items) ? items : []) {
+      const it = raw as { id?: unknown; tag?: unknown; children?: unknown } | null
+      if (!it || typeof it !== 'object') continue
+      if (it.tag === tag && it.id !== undefined && it.id !== null) out.push(String(it.id))
+      walk(it.children)
+    }
+  }
+  walk(doc.json)
+  return out
+}
+
+export function twinReport(doc: IExportJson, layout: TwinLayout, options: TwinReportOptions = {}): TwinReport {
   const tags = tagMap(doc)
   const rows: TwinReportRow[] = []
   for (const s of layout.skipped) {
@@ -68,6 +92,10 @@ export function twinReport(doc: IExportJson, layout: TwinLayout): TwinReport {
   // K6：兜底 / 模型键未注册的提示也进报告（这些图元已投影，不是"未投影"）
   for (const n of layout.notes ?? []) {
     rows.push({ id: n.id, reason: n.code, tag: tags.get(n.id) ?? '', text: NOTE_ADVICE[n.code] })
+  }
+  // 编辑器版：只画在 2D 的管线单列（它是显式 skip，上面两条通道都到不了它）
+  if (options.pipes2d) {
+    for (const id of idsOfTag(doc, 'ah-pipe')) rows.push({ id, reason: 'pipe-2d', tag: 'ah-pipe', text: PIPE_ADVICE })
   }
   const blocking = rows.filter((r) => r.reason !== 'hidden' && r.reason !== 'override-hidden').length
   return { devices: layout.items.length, links: layout.links.length, areas: layout.areas.length, rows, blocking }

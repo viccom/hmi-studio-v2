@@ -7,7 +7,7 @@
 // 3. 角色 bind_attr 与宿主点位约定一致（run→props.animation.val、level→props.h.val、
 //    value→props.text.val），fault 不走 bind（运行页 __prio 合成点位 + faultOf）。
 // 4. extents 只断符号与相对关系（占地表征合理即可），不锁死具体数值。
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import type { IDoneJson } from '@iotgit/hmi-core'
 import { SYMBOL_GROUP_DEFS } from '../symbols/groups'
 import { classifyTwin, createTwinClassify, twinRolesOf } from './classify'
@@ -35,12 +35,15 @@ describe('classifyTwin 对图元目录全覆盖', () => {
     }
   })
 
-  it('设备三组全部落 symbol 且模型键非空', () => {
+  it('设备三组全部落 symbol，且模型键是**真语义**而不是 S5 兜底（generic）', () => {
+    // S5 之后"有判定"恒真（未知图元也落兜底灰盒），所以这里必须卡住"没写语义"：
+    // 设备图元的覆盖表条目和 twin 节同时丢失时，它会静默退化成 generic——那就是漏配。
     for (const g of SYMBOL_GROUP_DEFS.filter((d) => DEVICE_GROUPS.includes(d.title))) {
       for (const tag of g.ids) {
         const rule = classifyTwin(item({ tag }))!.symbol
         expect(rule, `${tag} 应为 symbol`).toBeDefined()
         expect(rule!.model, `${tag} 缺模型键`).toBeTruthy()
+        expect(rule!.model, `${tag} 落了兜底：覆盖表与 twin 节都没命中`).not.toBe('generic')
         expect(typeof rule!.extents, `${tag} extents 必须是函数`).toBe('function')
       }
     }
@@ -289,5 +292,30 @@ describe('K5：第三方图元包只写 twin 节就能进 3D', () => {
     // 宿主的语义表没有这条（改动前它会是兜底灰盒）
     expect(cls.symbol!.model).not.toBe('generic')
     leftAsideStore.config.delete('@k5-e2e-pack')
+  })
+})
+
+// ── S2 的注册期校验（方案 §3.1 S2 ③）：非法 twin 节不能静默 ──
+describe('非法的 twin 节：告警一次并当作没有（落 S5 兜底，而不是拿坏规则投影）', () => {
+  it('roles 路径不合法的图元 → 兜底 + console.warn 恰好一次 + 角色路径为空', async () => {
+    const { leftAsideStore } = await import('@iotgit/hmi-core')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    leftAsideStore.registerConfig('@bad-twin-pack', [{
+      id: 'bad-twin', title: '坏语义图元', type: 'svg', thumbnail: '', props: {},
+      twin: { model: 'pump', roles: { run: 'not-a-props-path' } },
+    } as never])
+    try {
+      const cls = classifyTwin(item({ tag: 'bad-twin' }))!
+      expect(cls.symbol!.model).toBe('generic')
+      classifyTwin(item({ tag: 'bad-twin' }))
+      classifyTwin(item({ tag: 'bad-twin' }))
+      const calls = warn.mock.calls.filter((c) => String(c[0]).includes('bad-twin'))
+      expect(calls.length, '同一个图元只告警一次').toBe(1)
+      expect(String(calls[0]![0])).toContain('twin')
+      expect(twinRolesOf('bad-twin')).toEqual([])
+    } finally {
+      warn.mockRestore()
+      leftAsideStore.config.delete('@bad-twin-pack')
+    }
   })
 })

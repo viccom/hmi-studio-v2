@@ -32,7 +32,7 @@
  * 覆盖表里的公式是本仓自写的占地表征，不搬内核验证工程的具体数值。
  */
 import type { IDoneJson } from '@iotgit/hmi-core'
-import { makeRegistryClassify, twinExtentsOf, twinRuleOf } from '@iotgit/hmi-core/twin'
+import { makeRegistryClassify, twinExtentsOf, twinRuleOf, validateTwinRegisterMeta } from '@iotgit/hmi-core/twin'
 import type { TwinClassify, TwinExtents, TwinRegisterMeta, TwinSymbolRule } from '@iotgit/hmi-core/twin'
 import { leftAsideStore } from '@iotgit/hmi-core'
 import { allSymbols } from '../symbols/registry'
@@ -198,34 +198,48 @@ const FALLBACK: TwinSymbolRule = {
   },
 }
 
-/** symbol tag → 注册项索引（S2：图元定义自带 `twin` 节） */
+/** 宿主自有图元的 tag → 定义索引（S2：图元定义自带 `twin` 节）。面板里没有时才用（单测环境不注册面板） */
 let symbolIndex: Map<string, HmiSymbol> | null = null
 
+/** 已告警过的坏 twin 节（按图元 id）：同一个图元只说一次，免得每投影一次刷一屏 */
+const warnedTwin = new Set<string>()
+
 /**
- * 左面板注册表索引（K5）：插件包/行业包的条目经 `registerConfig` 进 leftAsideStore，
- * 它们不在 `allSymbols()` 里——**装包即带 3D 靠的就是这张索引**。按条目总数判失效（注册是追加式）。
+ * 读注册项上的 `twin` 节并**校验**（方案 S2 ③：内核对非法的 twin 节是"静默当作没有"，
+ * 宿主要自己拦下、不能让插件 / 图元作者无从得知）。
+ * 返回一个剔除了坏 `twin` 的浅拷贝——判定于是落到兜底灰盒（报告里有 fallback 提示），而不是拿坏规则去投影。
  */
-let panelIndex: Map<string, { twin?: TwinRegisterMeta }> | null = null
-let panelCount = -1
-function lookupPanel(tag: string): { twin?: TwinRegisterMeta } | undefined {
-  let n = 0
-  for (const items of leftAsideStore.config.values()) n += items.length
-  if (!panelIndex || n !== panelCount) {
-    panelIndex = new Map()
-    for (const items of leftAsideStore.config.values()) {
-      for (const it of items) panelIndex.set(it.id, it as unknown as { twin?: TwinRegisterMeta })
-    }
-    panelCount = n
+function withCheckedTwin(entry: HmiSymbol): HmiSymbol {
+  const meta: unknown = entry.twin
+  if (meta === undefined) return entry
+  const problems = validateTwinRegisterMeta(meta)
+  if (problems.length === 0) return entry
+  if (!warnedTwin.has(entry.id)) {
+    warnedTwin.add(entry.id)
+    console.warn(`[twin] 图元「${entry.id}」的 twin 节不合法，已按"没有孪生语义"处理（3D 落兜底灰盒）：${problems.join('；')}`)
   }
-  return panelIndex.get(tag)
+  return { ...entry, twin: undefined }
 }
 
-/** 先查左面板注册表（含插件包/行业包），再退回宿主自有图元表 */
+/**
+ * 按 tag 找注册项：**先查左面板注册表**（K5：插件包 / 行业包 / 宿主图元都在这里——装包即带 3D 靠的就是它），
+ * 再退回宿主自有图元表。
+ *
+ * 这里不做缓存：面板注册表没有变更信号，按"条目总数"判失效会漏掉同数替换（插件热更改了 twin 节但条目数不变）；
+ * 而每次判定本来就要遍历一遍注册表，直接扫反而更简单、也不会读到陈旧条目。
+ * 多组同 id 时后注册的组优先（与 `registerConfig` 的 Map 覆盖语义一致）。
+ */
 function lookupSymbol(tag: string): HmiSymbol | undefined {
-  const fromPanel = lookupPanel(tag)
-  if (fromPanel) return fromPanel as HmiSymbol
-  if (!symbolIndex) symbolIndex = new Map(allSymbols().map((s) => [s.id, s]))
-  return symbolIndex.get(tag)
+  let hit: HmiSymbol | undefined
+  for (const items of leftAsideStore.config.values()) {
+    const found = items.find((it) => it.id === tag)
+    if (found) hit = found as HmiSymbol
+  }
+  if (!hit) {
+    if (!symbolIndex) symbolIndex = new Map(allSymbols().map((s) => [s.id, s]))
+    hit = symbolIndex.get(tag)
+  }
+  return hit ? withCheckedTwin(hit) : undefined
 }
 
 /** 兜底判定：连线 / 区域 / 展示件 / 纯媒体 / 其余 → S5 灰盒 */
@@ -278,8 +292,10 @@ export interface TwinRolePath {
  */
 export function twinRolesOf(tag: string | null | undefined): TwinRolePath[] {
   if (!tag) return []
+  // 只认自有键：tag 是文档数据，`constructor` / `__proto__` 这类名字走原型链会取到函数（内核 R48 同款纪律）
+  const own = Object.prototype.hasOwnProperty.call(OVERRIDES, tag) ? OVERRIDES[tag] : undefined
   const roles: Partial<Record<'run' | 'level' | 'value', string>> =
-    OVERRIDES[tag]?.roles ?? lookupSymbol(tag)?.twin?.roles ?? {}
+    own?.roles ?? lookupSymbol(tag)?.twin?.roles ?? {}
   const out: TwinRolePath[] = []
   for (const role of ROLE_ORDER) {
     const path = roles[role]

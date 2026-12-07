@@ -6,7 +6,6 @@ import { logout, bootstrapCookieSession } from './lib/auth'
 import { initTheme } from './lib/theme'
 import { registerSymbolComponents } from './symbols'
 import { applyTwinLeftTitles } from './twin/left-titles'
-import { registerDemoTwinModels } from './twin/custom-models'
 import { setPluginHost } from './symbols/plugin-loader'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
@@ -39,8 +38,6 @@ const app = createApp(App)
 registerSymbolComponents(app)
 // 左面板两条系统连线的显示名（K2）：内核零行业词，名字由宿主决定；漏改竖向那条就会留下两个'管线'
 applyTwinLeftTitles()
-// K4：宿主自带的 3D 形状（行业包 pi-compressor 的模型键指向这里；插件包同款用法）
-registerDemoTwinModels()
 // 插件宿主（P3b）：app.component 续注的持有者（loader 注册 vue 型插件组件用）
 setPluginHost(app)
 import { createPinia } from 'pinia'

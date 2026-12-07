@@ -10,9 +10,15 @@
 import { twinOverrideErrors } from '@iotgit/hmi-core/twin'
 import type { TwinItemOverride, TwinOrientation } from '@iotgit/hmi-core/twin'
 
+/**
+ * 朝向的"默认"用非空哨兵 `inherit`：el-select 把空串当成"没有值"（显示占位符——实测是英文
+ * "Select"），用户看不出当前是默认；哨兵让下拉有一个可见的选中项，写回时再丢掉。
+ */
+export type TwinOrientationDraft = TwinOrientation | 'inherit'
+
 export interface TwinOverrideDraft {
   label: string
-  orientation: TwinOrientation | ''
+  orientation: TwinOrientationDraft
   yawDeg: number
   offsetX: number
   offsetZ: number
@@ -23,15 +29,19 @@ export const OFFSET_LIMIT_M = 1
 export const YAW_LIMIT_DEG = 180
 
 export const EMPTY_DRAFT: TwinOverrideDraft = {
-  label: '', orientation: '', yawDeg: 0, offsetX: 0, offsetZ: 0, hidden: false,
+  label: '', orientation: 'inherit', yawDeg: 0, offsetX: 0, offsetZ: 0, hidden: false,
 }
+
+/** 本页（E2）拥有写回权的键；`model` / `extents` 不在其中——它们是文档里写的图元语义 / 占地，本页只保留、不编辑 */
+export const UI_OWNED_KEYS: ReadonlyArray<keyof TwinItemOverride> = ['label', 'orientation', 'yawDeg', 'offset', 'hidden']
 
 /** 图元当前的 twin3d（宽松读取：文档可能来自别处）→ 表单初值 */
 export function draftOf(override: unknown): TwinOverrideDraft {
   const o = (override && typeof override === 'object' ? override : {}) as TwinItemOverride
   const offset = (o.offset && typeof o.offset === 'object' ? o.offset : {}) as { x?: unknown; z?: unknown }
   const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
-  const orientation = o.orientation === 'elevation' || o.orientation === 'plan' || o.orientation === 'inline' ? o.orientation : ''
+  const orientation: TwinOrientationDraft =
+    o.orientation === 'elevation' || o.orientation === 'plan' || o.orientation === 'inline' ? o.orientation : 'inherit'
   return {
     label: typeof o.label === 'string' ? o.label : '',
     orientation,
@@ -49,13 +59,33 @@ export function draftOf(override: unknown): TwinOverrideDraft {
 export function buildOverride(draft: TwinOverrideDraft): TwinItemOverride | undefined {
   const out: TwinItemOverride = {}
   if (draft.label.trim()) out.label = draft.label.trim()
-  if (draft.orientation) out.orientation = draft.orientation
+  if (draft.orientation && draft.orientation !== 'inherit') out.orientation = draft.orientation
   if (draft.yawDeg) out.yawDeg = draft.yawDeg
   const x = draft.offsetX || 0
   const z = draft.offsetZ || 0
   if (x || z) out.offset = { ...(x ? { x } : {}), ...(z ? { z } : {}) }
   if (draft.hidden) out.hidden = true
   return Object.keys(out).length ? out : undefined
+}
+
+/**
+ * 表单 → 写回文档的 `twin3d`（深度审查补正）。
+ *
+ * 规则：**UI 拥有的键以表单为准，其余键原样保留**。文档里可能已有 `model` / `extents` 覆写
+ * （文档作者 / 导入文件写的；本页按方案不编辑它们）——只写 `buildOverride(draft)` 会把它们整段删掉，
+ * 模型键一丢就直接掉回 generic 灰盒。什么都剩不下时返回 `undefined`（调用方据此删掉图元顶层的 `twin3d`）。
+ */
+export function mergeTwinOverride(prev: unknown, draft: TwinOverrideDraft): TwinItemOverride | undefined {
+  const base: TwinItemOverride = prev && typeof prev === 'object' && !Array.isArray(prev) ? { ...(prev as TwinItemOverride) } : {}
+  for (const key of UI_OWNED_KEYS) delete base[key]
+  Object.assign(base, buildOverride(draft) ?? {})
+  return Object.keys(base).length ? base : undefined
+}
+
+/** 文档里已有、但本页不编辑的覆写键（面板据此提示"还有模型 / 占地覆写，本页不会动它们"） */
+export function foreignOverrideKeys(prev: unknown): string[] {
+  if (!prev || typeof prev !== 'object' || Array.isArray(prev)) return []
+  return Object.keys(prev).filter((key) => !(UI_OWNED_KEYS as readonly string[]).includes(key))
 }
 
 /**

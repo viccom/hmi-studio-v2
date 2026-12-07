@@ -8,18 +8,23 @@
  *
  * 这里是**宿主 UI**：不新增内核插槽面（方案 §4bis.3 B 被否的原因），MtEdit 原样在左。
  */
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { MtTwinViewer, projectTwin } from '@iotgit/hmi-core/twin'
 import type { IDoneJson, IExportJson } from '@iotgit/hmi-core'
 import { classifyTwin } from '../twin/classify'
 import { pickTwinKpis } from '../twin/kpis'
 import { twinReport } from '../twin/report'
+import { registerDemoTwinModels } from '../twin/custom-models'
 import { demoPointValues } from '../lib/sim-curve'
 import {
-  buildOverride, draftOf, EMPTY_DRAFT, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG,
-  type TwinOverrideDraft,
+  buildOverride, draftOf, EMPTY_DRAFT, foreignOverrideKeys, mergeTwinOverride, OFFSET_LIMIT_M,
+  overrideWarnings, validateOverride, YAW_LIMIT_DEG, type TwinOverrideDraft, type TwinOrientationDraft,
 } from '../lib/twin-props'
+
+// K4 的宿主形状（compressor）：跟着 3D 的消费方走。**不放 main.ts**——那会把 three 拉进登录页 / 列表页的入口包
+// （路由是懒加载的，改之前 three 只在 /view、/edit 的 chunk 里）。幂等，重复调用无副作用。
+registerDemoTwinModels()
 
 interface EditorApi {
   getItem(id: string): IDoneJson | undefined
@@ -42,7 +47,8 @@ const viewerRef = ref<InstanceType<typeof MtTwinViewer>>()
 
 const layout = computed(() => projectTwin(props.doc, { classify: classifyTwin }))
 const kpis = computed(() => pickTwinKpis(props.doc))
-const report = computed(() => twinReport(props.doc, layout.value))
+/** 编辑器版报告：把"只画在 2D 的管线"也列出来——组态人员做孪生画面时最需要这一句（运行页不列） */
+const report = computed(() => twinReport(props.doc, layout.value, { pipes2d: true }))
 
 // ── 演示数据（E3）：按投影出来的角色字段 + KPI 字段喂点，让作者看到运行/流动/液位 ──
 const demoFields = computed(() => {
@@ -53,6 +59,8 @@ const demoFields = computed(() => {
   for (const k of kpis.value) out.add(k.field)
   return [...out]
 })
+/** 喂点次数（挂在 DOM 上）：让 e2e 能确定性地区分"真的在随时间喂"与"只喂了一帧" */
+const demoTicks = ref(0)
 let demoTimer: ReturnType<typeof setInterval> | undefined
 function feedDemo(): void {
   const v = viewerRef.value
@@ -60,6 +68,7 @@ function feedDemo(): void {
   const tSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000
   const values = demoPointValues(demoFields.value, tSec)
   for (const [field, value] of Object.entries(values)) v.setPoint(field, value)
+  demoTicks.value += 1
 }
 function startDemo(): void {
   stopDemo()
@@ -71,54 +80,112 @@ function stopDemo(): void {
   if (demoTimer) clearInterval(demoTimer)
   demoTimer = undefined
 }
-watch(demo, (on) => { if (on) startDemo(); else stopDemo() })
+/**
+ * 关掉演示数据要把已喂的点值清掉：viewer 的点值表不会自己过期，不清的话铭牌继续显示"运行"，
+ * 与界面上的"设备显示离线"自相矛盾。写 `undefined` = "绑了但没有值" → 状态判离线（内核 deriveEquipState）。
+ */
+function clearDemo(): void {
+  const v = viewerRef.value
+  if (!v) return
+  for (const field of demoFields.value) v.setPoint(field, undefined)
+}
+watch(demo, (on) => {
+  if (on) {
+    startDemo()
+  } else {
+    stopDemo()
+    clearDemo()
+  }
+})
 watch(demoFields, () => { if (demo.value) feedDemo() })
+// 挂载即启动：demo 默认开，但 watch(demo) 不是 immediate——不在挂载时起定时器，预览就只有（最多）一帧静态值。
+onMounted(startDemo)
 onBeforeUnmount(stopDemo)
 
 // ── E2：3D 属性页（单选图元） ──
 const selId = computed(() => (props.selection.length === 1 ? props.selection[0] : null))
-const itemTag = ref('')
 const draft = reactive<TwinOverrideDraft>({ ...EMPTY_DRAFT })
-const currentOverride = computed(() => buildOverride(draft))
-const warnings = computed(() => overrideWarnings(currentOverride.value))
+const itemTag = ref('')
+/** 文档里已有、本页不编辑的覆写键（model / extents…） */
+const foreignKeys = ref<string[]>([])
+/**
+ * 选中图元在 3D 里是什么。3D 属性不是对什么都生效：
+ *  - symbol：五项都生效；
+ *  - area / link：只有「在 3D 隐藏」生效（内核在区域 / 连线分支之前只认 twin3d.hidden）；
+ *  - group：组合本身不投影（内核只展开子图元），全部不生效；
+ *  - none：展示件 / 不投影，全部不生效。
+ * 不给提示的话，用户会以为改了却"没效果"。
+ */
+const kind = ref<'symbol' | 'area' | 'link' | 'group' | 'none'>('none')
+const editable = computed(() => kind.value === 'symbol' || kind.value === 'area' || kind.value === 'link')
+const hiddenOnly = computed(() => kind.value === 'area' || kind.value === 'link')
+const twin3dKey = (v: unknown): string => {
+  try {
+    return JSON.stringify(v ?? null)
+  } catch {
+    return ''
+  }
+}
 
 function reload(): void {
   const id = selId.value
   const item = id && props.editor ? props.editor.getItem(id) : undefined
-  itemTag.value = String((item as { tag?: unknown } | undefined)?.tag ?? '')
-  Object.assign(draft, draftOf((item as { twin3d?: unknown } | undefined)?.twin3d))
+  itemTag.value = String(item?.tag ?? '')
+  const prev = item?.twin3d
+  Object.assign(draft, draftOf(prev))
+  foreignKeys.value = foreignOverrideKeys(prev)
+  const cls = item ? classifyTwin(item) : undefined
+  kind.value = cls?.symbol
+    ? 'symbol'
+    : cls?.area
+      ? 'area'
+      : cls?.link
+        ? 'link'
+        : item?.type === 'group' ? 'group' : 'none'
 }
 watch([selId, () => props.editor, () => props.docKey], reload, { immediate: true })
+// 不监听"外部改了 twin3d 就重载草稿"：内核的撤销 / 重做 / 导入都会清空选中（onUndo 末尾
+// setSelectItems([])），选中一变上面的 watch 就重载了；拖动 / 缩放替换图元对象但 twin3d 不变。
+// 若将来内核改成撤销时保留选中，这里需要补"twin3d 指纹变化即重载"。
 
-/** 写回：校验（宿主量程 + 内核形状）通过才落档；然后自己 commitHistory（内核不替宿主记） */
+/**
+ * 写回：先按**表单那部分**校验（宿主量程 + 内核形状），通过后与文档里已有的覆写合并——
+ * UI 拥有的键以表单为准，`model` / `extents` 这类本页不编辑的键原样保留。
+ * 然后自己 commitHistory（内核不替宿主记）。
+ */
 async function apply(): Promise<void> {
   const id = selId.value
-  if (!id || !props.editor) return
-  const override = buildOverride(draft)
-  const problems = validateOverride(override)
+  if (!id || !props.editor || !editable.value) return
+  const ui = buildOverride(draft)
+  const problems = validateOverride(ui)
   if (problems.length) {
     ElMessage.error(problems[0])
     reload() // 非法值不入档，回到已存值
     return
   }
-  const ok = props.editor.patchItem(id, { twin3d: override })
-  if (!ok) return
+  const prev = props.editor.getItem(id)?.twin3d
+  const next = mergeTwinOverride(prev, draft)
+  if (twin3dKey(next) === twin3dKey(prev)) return // 没有实际变化：不写、不记撤销步、不弹提示
+  if (!props.editor.patchItem(id, { twin3d: next })) return
   await props.editor.commitHistory()
-  ElMessage.success(override ? '3D 属性已更新' : '已清空 3D 覆写')
+  ElMessage.success('3D 属性已更新')
   reload()
 }
-function resetOverride(): void {
-  draft.label = ''
-  draft.orientation = ''
-  draft.yawDeg = 0
-  draft.offsetX = 0
-  draft.offsetZ = 0
-  draft.hidden = false
-  void apply()
+/** 「清空本图元 3D 覆写」= 删掉图元顶层的 twin3d（方案 E2 的复原入口，连 model / extents 一起删） */
+async function resetOverride(): Promise<void> {
+  const id = selId.value
+  if (!id || !props.editor || !editable.value) return
+  if (!props.editor.patchItem(id, { twin3d: undefined })) return
+  await props.editor.commitHistory()
+  ElMessage.success('已清空本图元 3D 覆写')
+  reload()
 }
 
-const ORIENTATIONS: Array<{ value: '' | 'elevation' | 'plan' | 'inline'; label: string }> = [
-  { value: '', label: '默认（随图元语义）' },
+const currentOverride = computed(() => buildOverride(draft))
+const warnings = computed(() => overrideWarnings(currentOverride.value))
+
+const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
+  { value: 'inherit', label: '默认（随图元语义）' },
   { value: 'elevation', label: '立视 elevation（2D 高 = 3D 高）' },
   { value: 'plan', label: '俯视 plan（2D 高 = 进深）' },
   { value: 'inline', label: '管件 inline（骑在管线上）' },
@@ -137,7 +204,7 @@ const ORIENTATIONS: Array<{ value: '' | 'elevation' | 'plan' | 'inline'; label: 
     </div>
 
     <!-- E3：实时 3D（未保存也即时刷新；文档由 EditView 去抖后推过来） -->
-    <div v-show="tab === 'preview'" class="tp-stage">
+    <div v-show="tab === 'preview'" class="tp-stage" :data-demo-ticks="demoTicks">
       <MtTwinViewer
         ref="viewerRef"
         :doc="doc"
@@ -150,41 +217,51 @@ const ORIENTATIONS: Array<{ value: '' | 'elevation' | 'plan' | 'inline'; label: 
         <input v-model="demo" type="checkbox" data-testid="tp-demo" />
         演示数据
       </label>
-      <div v-if="!demo" class="tp-note">演示数据关闭：设备显示离线。勾选「演示数据」看运行 / 流动 / 液位。</div>
+      <div v-if="!demo" class="tp-note">演示数据已关闭：设备显示离线。勾选「演示数据」看运行 / 流动 / 液位。</div>
     </div>
 
     <!-- E2：3D 属性（只给 3D 侧的东西；尺寸在 2D 的框上改） -->
     <div v-if="tab === 'props'" class="tp-props" data-testid="tp-props">
       <div v-if="!selId" class="tp-empty">在画布上选中**一个**图元后再改 3D 属性（多选 / 未选不显示）。</div>
+      <div v-else-if="kind === 'group'" class="tp-empty" data-testid="tp-props-ineffective">
+        组合：3D 属性对组合本身不生效（3D 只投影组合里的设备）。请进入组合、选单个设备再改。
+      </div>
+      <div v-else-if="kind === 'none'" class="tp-empty" data-testid="tp-props-ineffective">
+        这个图元不进 3D（展示件 / 未投影），3D 属性不会生效。
+      </div>
       <template v-else>
         <div class="tp-head">
           <span class="tp-id">{{ selId }}</span>
           <span class="tp-tag">{{ itemTag }}</span>
         </div>
+        <div v-if="hiddenOnly" class="tp-warn">区域 / 连线只支持「在 3D 隐藏」，其余 3D 属性对它不生效。</div>
         <label class="tp-row">
           <span class="tp-label">铭牌文字</span>
-          <el-input v-model="draft.label" size="small" placeholder="缺省用位号 / tag" data-testid="tp-label" @change="apply" />
+          <el-input v-model="draft.label" size="small" placeholder="缺省用位号 / tag" data-testid="tp-label" :disabled="hiddenOnly" @change="apply" />
         </label>
         <label class="tp-row">
           <span class="tp-label">朝向</span>
-          <el-select v-model="draft.orientation" size="small" class="tp-control" data-testid="tp-orientation" @change="apply">
+          <el-select v-model="draft.orientation" size="small" class="tp-control" data-testid="tp-orientation" :disabled="hiddenOnly" @change="apply">
             <el-option v-for="o in ORIENTATIONS" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
         </label>
         <label class="tp-row">
           <span class="tp-label">附加偏航（°）</span>
-          <el-input v-model.number="draft.yawDeg" type="number" size="small" :min="-YAW_LIMIT_DEG" :max="YAW_LIMIT_DEG" data-testid="tp-yaw" @change="apply" />
+          <el-input v-model.number="draft.yawDeg" type="number" size="small" :min="-YAW_LIMIT_DEG" :max="YAW_LIMIT_DEG" data-testid="tp-yaw" :disabled="hiddenOnly" @change="apply" />
         </label>
         <div class="tp-row tp-offset">
           <span class="tp-label">平移（m）</span>
-          <el-input v-model.number="draft.offsetX" type="number" size="small" step="0.1" :min="-OFFSET_LIMIT_M" :max="OFFSET_LIMIT_M" title="x 向右" @change="apply" />
-          <el-input v-model.number="draft.offsetZ" type="number" size="small" step="0.1" :min="-OFFSET_LIMIT_M" :max="OFFSET_LIMIT_M" title="z 沿画面向下" @change="apply" />
+          <el-input v-model.number="draft.offsetX" type="number" size="small" step="0.1" :min="-OFFSET_LIMIT_M" :max="OFFSET_LIMIT_M" title="x 向右" :disabled="hiddenOnly" @change="apply" />
+          <el-input v-model.number="draft.offsetZ" type="number" size="small" step="0.1" :min="-OFFSET_LIMIT_M" :max="OFFSET_LIMIT_M" title="z 沿画面向下" :disabled="hiddenOnly" @change="apply" />
         </div>
         <label class="tp-row">
           <span class="tp-label">在 3D 隐藏</span>
           <el-switch v-model="draft.hidden" size="small" data-testid="tp-hidden" @change="apply" />
         </label>
         <div v-for="w in warnings" :key="w" class="tp-warn">{{ w }}</div>
+        <div v-if="foreignKeys.length" class="tp-note" data-testid="tp-foreign-keys">
+          此图元另有本页不编辑的覆写：{{ foreignKeys.join(' /') }}——改上面的项不会动它们；「清空」会把它们一起删掉。
+        </div>
         <div class="tp-note">尺寸不在这里改：3D 的占地来自 2D 的框，直接拖图元边框。占地覆写会让两套尺寸并存。</div>
         <el-button size="small" data-testid="tp-reset" @click="resetOverride">清空本图元 3D 覆写</el-button>
       </template>
@@ -229,8 +306,9 @@ const ORIENTATIONS: Array<{ value: '' | 'elevation' | 'plan' | 'inline'; label: 
   padding: 3px 8px; border-radius: 4px;
 }
 .tp-note { color: var(--el-text-color-secondary); font-size: 11px; padding: 6px 10px; }
+.tp-note:last-of-type { padding-bottom: 2px; }
 .tp-props, .tp-report { flex: 1; overflow: auto; padding: 10px; }
-.tp-empty { color: var(--el-text-color-secondary); font-size: 12px; padding: 8px 2px; }
+.tp-empty { color: var(--el-text-color-secondary); font-size: 12px; padding: 8px 2px; line-height: 1.6; }
 .tp-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
 .tp-id { font-family: monospace; font-weight: 600; }
 .tp-tag { color: var(--el-text-color-secondary); font-size: 11px; font-family: monospace; }
