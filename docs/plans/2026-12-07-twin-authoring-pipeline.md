@@ -622,3 +622,15 @@ K3 没有归位。已重排（§4）。
 | T1 孪生模板 | v2 `0030eea` | `twin-template.test.ts` 4/4：4 设备/3 管线/1 区域、端点全部可解析、投影 4 设备/3 管线/1 平台/0 未投影、字段预绑；`screen-create.test.ts` 5/5（模板 PUT 的是模板不是空白）；e2e：新建对话框选模板→落库 3 条管线→画布可见；运行页 3D「4 台设备 / 3 条管线 / 没有未投影」 | 模板只含 1 张标题卡 + 2 张 KPI + 图例（不是完整 KPI 排），够"会动"即可 |
 | T2 组态指引 | v2 `0030eea` | `docs/twin-authoring-guide.md`：三步 + 常见问题 + 6 条陷阱清单（复制粘贴丢锚点/成组清锚点/组合内绑定不生效/子画面不投影/颜色直写/布尔别用 `= 1`） | "3D 属性"一节等 E2 落地后按实际 UI 复核（阶段 2 更新） |
 | 阶段 1 全量门禁 | — | v2 `npm run typecheck` exit=0；`npm test` **61 文件 / 949 passed**；`npm run build --script-shell=bash` exit=0；`npm run e2e:sim` **17/17** | `npm run e2e`（真后端）**未执行**：rs-iot 20000 未监听（`curl` 000）；CHROME_PATH 有系统 Chrome，失败原因是后端不可达 |
+
+### 阶段 2（所见即所得）
+
+| # | 提交 | 验证证据 | 未覆盖点 |
+|---|---|---|---|
+| K1 编辑器接口三件套 | 内核 `39a4d07`（R52，含 K7 同一批） | 先写 6 条用例跑红，实现后 `tests/editor-doc-api.test.ts` **6/6**：getDoc 副本 / getItem 副本 / patchItem 顶层合并与删键 / patch 后宿主 commitHistory 可撤销 / onDocChange 捕获"属性面板直改"（不提交历史也能收到）/ 节流窗口内只上报最后一次 | `onDocChange` 载荷是整份序列化文档（大画面有一次序列化开销）；这是设计取舍（宿主只需一份完整文档） |
+| K7 viewer 不整场景重建 | 内核 `39a4d07` + 修复提交（LF 归一重建） | `tests/twin-viewer.test.ts` **21/21**：同一画面编辑 → `scene.update` 一次、不 dispose、不新建场景、选中保留；`docKey` 变 → 复用场景但清选中并 emit(null)。新增 `docKey` prop：缺省 = 旧行为（每次变化都按换画面清态） | 真实 WebGL 下相机不动只有浏览器 e2e 间接覆盖（场景单测要 WebGL，jsdom 起不来）；`TwinScene.update` 的几何/材质释放逻辑靠代码审查 + 浏览器连续拖动 1.2s 不崩 |
+| E3 实时 3D 预览 | v2 `16a2a96` | `src/lib/sim-curve.ts`（7-D：演示数据独立成无依赖模块，**不把 iot-catalog 打进编辑页**）+ 3 条单测；`TwinPane.vue` 的 3D 页：`onDocChange` → EditView 去抖 500ms → 投影；e2e：打开窗格 2 设备/1 管线、演示数据出状态词、拖动 80px 后 canvas 仍只有 1 个（没重建） | 大画面（上百图元）拖动性能未压测（方案 §6 把它列为风险） |
+| E2 3D 属性页 | v2 `16a2a96` | `src/lib/twin-props.ts` + 3 条单测（表单↔覆写、±1 m/±180° 量程、非法值回滚）；e2e：改铭牌 → 保存 → 文档 `twin3d.label` 持久 → 刷新回填；「清空覆写」→ 存档无 `twin3d` 键 | 朝向/平移逐项浏览器用例未单列（同一写回通路已由铭牌覆盖）；`extents`/`model` 按方案不给 UI |
+| E4 编辑器投影报告 | v2 `16a2a96` | `src/twin/report.ts` + 3 条单测（统计/建议/hidden 不计阻塞）；e2e：零缺漏文案 + 角标；未接端点 + 未知图元 → 角标 2、两条建议（"端点小圆点"/"没有孪生语义"） | 运行页浮层报告未改文案（用内核原有文案） |
+| T2 指引按实际 UI 复核 | v2 `16a2a96` | 指引改为「六步」，新增 3D 属性页签表格、演示数据说明、清空覆写 | — |
+| 阶段 2 全量门禁 | — | v2 `npm run typecheck` exit=0；`npm test` **62 文件 / 958 passed**；`npm run build --script-shell=bash` exit=0；e2e:sim 新增 7 项（authoring 5 + twin-editor 4，共 21 项）全绿；内核 Node 22 **84 文件 / 829 passed**、`npm run gate` **79 项全绿** | `npm run e2e`（真后端）仍未执行：rs-iot 20000 未监听 |
