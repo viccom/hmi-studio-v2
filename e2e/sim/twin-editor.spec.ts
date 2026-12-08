@@ -594,6 +594,10 @@ test.describe('模型设计器（P3）', () => {
     expect(specId).toMatch(/^[a-z0-9][a-z0-9-]*$/)
     await expect(page.locator('[data-testid="tmd-preview"] canvas')).toHaveCount(1)
 
+    // 设计器预览里不渲染内核导航条（hide-nav）；3D 预览页签的 viewer 仍有导航（不能误伤）
+    await expect(page.locator('[data-testid="tmd-preview"] .twin-nav')).toHaveCount(0)
+    await expect(page.locator('.tp-stage .twin-nav')).toHaveCount(1)
+
     // 切到「3D 属性」（页签切换，不是关抽屉）→ 回填刚挂上的键
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-model-current')).toContainText(`spec:${specId}`)

@@ -715,6 +715,7 @@ async function save(): Promise<void> {
             :doc="previewDoc"
             :classify="previewClassify"
             :model-builder="previewBuilder"
+            hide-nav
             title="模型预览"
             @select="() => {}"
           />
