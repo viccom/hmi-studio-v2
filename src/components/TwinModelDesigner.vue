@@ -16,8 +16,9 @@ import type { TwinItem } from '@iotgit/hmi-core/twin'
 import type { IDoneJson, IExportJson } from '@iotgit/hmi-core'
 import { classifyTwin } from '../twin/classify'
 import {
-  copySpec, deleteSpec, exportSpecs, listSpecs, renameSpec, saveSpec, usedByInDoc,
+  copySpec, deleteSpec, exportSpecs, importSpecs, listSpecs, renameSpec, saveSpec, usedByInDoc,
 } from '../twin/spec-store'
+import { parseSpecBundle } from '../twin/spec-io'
 import { registerSpecModel, specToBuilder, unregisterSpecModel } from '../twin/spec-models'
 import { validateSpec } from '../twin/spec-validate'
 import { SPEC_TEMPLATES, specFromTemplate } from '../twin/spec-templates'
@@ -396,6 +397,30 @@ function onExport(spec: TwinModelSpec): void {
   ElMessage.success('已导出 JSON（本机文件）')
 }
 
+const importInput = ref<HTMLInputElement>()
+/** 导入：合法件入库并注册；坏件跳过并回报第一条原因（不整包失败） */
+async function onImportFile(ev: Event): Promise<void> {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const r = parseSpecBundle(await file.text())
+  if (!r.specs.length) {
+    ElMessage.error(r.errors[0] ?? '文件里没有可导入的模型')
+    return
+  }
+  const used = new Set(listSpecs().map((s) => s.id))
+  const prepared = r.specs.map((s) => (used.has(s.id) ? { ...s, id: newSpecId(s.name) } : s))
+  const saved = importSpecs({ specs: prepared })
+  for (const s of saved) registerSpecModel(s)
+  refreshSpecs()
+  if (saved[0]) loadSpec(saved[0])
+  ElMessage.success(
+    `已导入 ${saved.length} 个模型（同 id 的自动换新 id）` +
+    (r.errors.length ? `；跳过 ${r.errors.length} 条：${r.errors[0]}` : ''),
+  )
+}
+
 function onUsage(spec: TwinModelSpec): void {
   const users = usedByInDoc(props.doc, specKey(spec.id))
   ElMessageBox.alert(
@@ -484,6 +509,8 @@ async function save(): Promise<void> {
           <span class="tmd-sub">造一个参数化 3D 模型（形状 + 行为），保存后自动挂到当前选中的设备</span>
         </div>
         <div class="tmd-head-actions">
+          <el-button size="small" data-testid="tmd-import" @click="importInput?.click()">导入</el-button>
+          <input ref="importInput" type="file" accept=".json,application/json" hidden @change="onImportFile" />
           <el-dropdown trigger="click" @command="(k: string) => startNew(SPEC_TEMPLATES.find((t) => t.key === k))">
             <el-button size="small" data-testid="tmd-new">+ 新建 ▾</el-button>
             <template #dropdown>

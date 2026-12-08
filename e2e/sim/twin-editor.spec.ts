@@ -664,6 +664,36 @@ test.describe('模型设计器（P3）', () => {
     await page.waitForTimeout(600)
     await expect(page.locator('[data-testid^="tmd-spec-"]')).toHaveCount(1)
   })
+
+  test('导入 JSON：合法件入库并出现在「我的模型」，键可被 3D 属性选中', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG4)
+    await openEditor(page, SLUG4)
+    await page.getByTestId('tp-tab-design').click()
+    await expect(page.getByTestId('tmd-root')).toBeVisible()
+    const bundle = {
+      version: 1,
+      specs: [{
+        version: 1, id: 'imported-valve', name: '导入的阀', orientation: 'elevation',
+        ref: { w: 0.5, h: 0.5, d: 0.5 },
+        parts: [
+          { id: 'body', shape: 'box', size: [0.4, 0.3, 0.3], pos: [0, 0.15, 0], mat: 'paint' },
+          { id: 'lamp', shape: 'sphere', size: { r: 0.03 }, pos: [0.2, 0.32, 0], mat: 'steel' },
+        ],
+        behaviors: [{ part: 'lamp', type: 'lamp', colorOn: '#34c47a', colorOff: '#9aa3ad' }],
+      }],
+    }
+    await page.locator('[data-testid="tmd-root"] input[type="file"]').setInputFiles({
+      name: 'spec.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bundle)),
+    })
+    await expect(page.locator('[data-testid="tmd-spec-imported-valve"]')).toHaveCount(1)
+    // 下拉里也能选到（导入即注册）
+    await page.getByRole('button', { name: '关闭' }).click()
+    await page.locator('#dev_em1').click()
+    await page.getByTestId('tp-tab-props').click()
+    await page.getByTestId('tp-model').click()
+    await expect(page.locator('.el-select-dropdown__item', { hasText: '导入的阀' })).toHaveCount(1)
+  })
 })
 
 test.describe('K2：画线模式的产物标题跟随左面板显示名', () => {
