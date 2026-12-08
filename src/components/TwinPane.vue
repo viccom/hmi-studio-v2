@@ -23,12 +23,15 @@ import {
 } from '../lib/twin-props'
 import { modelKeyGroups, modelKeyLabel } from '../lib/model-key-options'
 import { assetKey, importGlbAsset, registerSavedGlbAssets, type GlbAsset } from '../twin/glb-assets'
+import { modelsRev, registerSavedSpecs } from '../twin/spec-models'
 
 // K4 的宿主形状（compressor）：跟着 3D 的消费方走。**不放 main.ts**——那会把 three 拉进登录页 / 列表页的入口包
 // （路由是懒加载的，改之前 three 只在 /view、/edit 的 chunk 里）。幂等，重复调用无副作用。
 registerDemoTwinModels()
 // 本机导入的 GLB 资产（localStorage）→ 孪生注册表；与 demo/阀/风机一起在投影前就位
 registerSavedGlbAssets()
+// 本机 spec 模型（模型设计器产物）；保存/删除后 modelsRev +1 → 下方 viewer 重挂
+registerSavedSpecs()
 
 interface EditorApi {
   getItem(id: string): IDoneJson | undefined
@@ -258,6 +261,7 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
     <div v-show="tab === 'preview'" class="tp-stage" :data-demo-ticks="demoTicks">
       <MtTwinViewer
         ref="viewerRef"
+        :key="'spec-rev-' + modelsRev"
         :doc="doc"
         :doc-key="docKey"
         :classify="classifyTwin"

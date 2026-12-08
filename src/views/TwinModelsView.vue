@@ -23,6 +23,7 @@ import ThemeToggle from '../components/ThemeToggle.vue'
 import { classifyTwin } from '../twin/classify'
 import { registerDemoTwinModels } from '../twin/custom-models'
 import { registerSavedGlbAssets } from '../twin/glb-assets'
+import { registerSavedSpecs } from '../twin/spec-models'
 import { modelCatalogOf } from '../twin/model-catalog'
 import { symbolTwinRows, symbolTwinSummary, symbolUniverse } from '../twin/symbol-twin-map'
 import type { SymbolTwinRow, SymbolTwinSummary, SymbolTwinTier } from '../twin/symbol-twin-map'
@@ -63,6 +64,7 @@ onMounted(() => {
   // 注册表键（compressor 等）由宿主注册后才可解析——否则清单会把它们误报成"未注册"
   registerDemoTwinModels()
   registerSavedGlbAssets()
+  registerSavedSpecs()
   for (const s of symbolUniverse()) {
     sizeOf.set(s.id, { w: s.width ?? 64, h: s.height ?? 48 })
   }

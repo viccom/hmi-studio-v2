@@ -18,6 +18,7 @@ import { twinReport } from '../twin/report'
 // K4 的宿主形状（compressor）：跟 3D 的消费方走。不放 main.ts——那会把 three 拉进登录页 / 列表页的入口包。
 import { registerDemoTwinModels } from '../twin/custom-models'
 import { registerSavedGlbAssets } from '../twin/glb-assets'
+import { modelsRev, registerSavedSpecs } from '../twin/spec-models'
 import { pickTwinKpis } from '../twin/kpis'
 import { screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
 import { setAgentPageScreenInfo } from '../lib/agent-context'
@@ -265,6 +266,8 @@ const twinReportInfo = computed(() => (twinDoc.value && twinLayout.value ? twinR
 registerDemoTwinModels()
 // 本机导入的 GLB 资产（localStorage）：运行页与编辑器同一套模型键
 registerSavedGlbAssets()
+// 本机 spec 模型（模型设计器产物，spec: 键）；modelsRev 变化时重挂 viewer
+registerSavedSpecs()
 /** KPI 当前值（读同一点位表）。格式与 3D viewer 的 kpiValue 逐字对齐：
  *  可解析为有限数 → 保留 1 位小数；否则 '----'。两侧数值格式必须一致（R51 图像核验）。 */
 function kpiValue(field: string): string {
@@ -748,6 +751,7 @@ onUnmounted(() => {
       <div v-if="viewMode !== '2d'" class="twin-pane" data-testid="twin-pane">
         <MtTwinViewer
           v-if="twinDoc"
+          :key="'spec-rev-' + modelsRev"
           :doc="twinDoc"
           :classify="classifyTwin"
           :points="pointStore"

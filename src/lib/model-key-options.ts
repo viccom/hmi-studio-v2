@@ -11,6 +11,8 @@
 import { BUILTIN_MODEL_KEYS, registeredTwinModelKeys } from '@iotgit/hmi-core/twin'
 import { MODEL_CATALOG } from '../twin/model-catalog'
 import { assetKey, listGlbAssets } from '../twin/glb-assets'
+import { listSpecs } from '../twin/spec-store'
+import { specKey } from '../twin/spec-types'
 
 export interface ModelKeyOption {
   key: string
@@ -47,6 +49,14 @@ export function modelKeyGroups(current?: string | null): ModelKeyGroup[] {
     groups.push({
       label: '我导入的 GLB',
       options: assets.map((a) => ({ key: assetKey(a.id), label: a.name, hint: `${(a.bytes / 1024).toFixed(0)} KB` })),
+    })
+  }
+
+  const specs = listSpecs()
+  if (specs.length) {
+    groups.push({
+      label: '我创建的模型',
+      options: specs.map((s) => ({ key: specKey(s.id), label: s.name, hint: `${s.parts.length} 个部件` })),
     })
   }
 

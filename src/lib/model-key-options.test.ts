@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { modelKeyGroups, modelKeyLabel } from './model-key-options'
 import { registerDemoTwinModels } from '../twin/custom-models'
 import { assetKey, importGlbAsset } from '../twin/glb-assets'
+import { saveSpec } from '../twin/spec-store'
 
 registerDemoTwinModels()
 
@@ -45,5 +46,18 @@ describe('3D 模型键下拉', () => {
     expect(g.at(-1)!.label).toContain('目录外')
     // 已在列表里的键不会重复兜底
     expect(keysIn(modelKeyGroups('pump')).filter((k) => k === 'pump')).toHaveLength(1)
+  })
+
+  it('我创建的模型（spec:）：排在 GLB 之后、内置之前，标签用模型名', () => {
+    saveSpec({
+      version: 1, id: 'my-valve', name: '我的阀', orientation: 'elevation',
+      ref: { w: 1, h: 1, d: 1 },
+      parts: [{ id: 'b', shape: 'box', size: [1, 1, 1], pos: [0, 0, 0], mat: 'steel' }],
+    })
+    const g = modelKeyGroups(null)
+    const at = g.findIndex((x) => x.label === '我创建的模型')
+    const builtinAt = g.findIndex((x) => x.label === '内置 / 已注册模型')
+    expect(at).toBe(builtinAt - 1)
+    expect(g[at]!.options[0]).toMatchObject({ key: 'spec:my-valve', label: '我的阀' })
   })
 })
