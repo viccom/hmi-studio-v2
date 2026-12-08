@@ -61,11 +61,6 @@ function pickTab(t: PaneTab): void {
   tab.value = t
   emit('update:active-tab', t)
 }
-/** 「模型设计」抽屉：开着 = 当前页签是 design；抽屉自己关闭时回预览 */
-const designOpen = computed({
-  get: () => tab.value === 'design',
-  set: (v: boolean) => pickTab(v ? 'design' : 'preview'),
-})
 /** 设计器保存并挂载后：下拉要出现新键，3D 属性草稿要反映新的 model */
 function onSpecSaved(): void {
   glbRev.value += 1
@@ -260,12 +255,31 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
 
 <template>
   <aside class="twin-pane" data-testid="twin-pane-host">
+    <!-- 高度与 2D 工具栏（.edit-body .el-header，45px）对齐；图标 18px 同款细线风格（自绘 SVG，不引图标包） -->
     <div class="tp-tabs">
-      <button class="tp-tab" :class="{ on: tab === 'preview' }" data-testid="tp-tab-preview" @click="pickTab('preview')">3D 预览</button>
-      <button class="tp-tab" :class="{ on: tab === 'props' }" data-testid="tp-tab-props" @click="pickTab('props')">3D 属性</button>
-      <button class="tp-tab" :class="{ on: tab === 'design' }" data-testid="tp-tab-design" @click="pickTab('design')">模型设计</button>
+      <button class="tp-tab" :class="{ on: tab === 'preview' }" data-testid="tp-tab-preview" @click="pickTab('preview')">
+        <svg class="tp-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z" /><path d="M3 7.5 12 12l9-4.5M12 12v9" />
+        </svg>
+        <span>3D 预览</span>
+      </button>
+      <button class="tp-tab" :class="{ on: tab === 'props' }" data-testid="tp-tab-props" @click="pickTab('props')">
+        <svg class="tp-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+        </svg>
+        <span>3D 属性</span>
+      </button>
+      <button class="tp-tab" :class="{ on: tab === 'design' }" data-testid="tp-tab-design" @click="pickTab('design')">
+        <svg class="tp-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z" /><path d="M4 7l8 4 8-4M12 11v10" /><path d="M8.5 5.2 16.5 9.5" />
+        </svg>
+        <span>模型设计</span>
+      </button>
       <button class="tp-tab" :class="{ on: tab === 'report' }" data-testid="tp-tab-report" @click="pickTab('report')">
-        投影报告
+        <svg class="tp-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4" /><path d="M9 12h6M9 16h6" />
+        </svg>
+        <span>投影报告</span>
         <span v-if="report.blocking" class="tp-badge" data-testid="tp-report-badge">{{ report.blocking }}</span>
       </button>
     </div>
@@ -386,16 +400,17 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
       </ul>
     </div>
 
-    <!-- P3：模型设计抽屉（我的模型 / 部件树 / 实时预览 / 参数行为 / 校验） -->
-    <TwinModelDesigner
-      v-model="designOpen"
-      :doc="doc"
-      :selection="selection"
-      :editor="editor"
-      @saved="onSpecSaved"
-    />
-  </aside>
-</template>
+    <!-- P3：模型设计（页签内的容器，不用模态抽屉——抽屉会盖住整页，"切页签"才是正确的心智模型） -->
+    <div v-show="tab === 'design'" class="tp-design">
+      <TwinModelDesigner
+        :doc="doc"
+        :selection="selection"
+        :editor="editor"
+        :active="tab === 'design'"
+        @saved="onSpecSaved"
+      />
+    </div>
+  </aside></template>
 
 <style scoped>
 .twin-pane {
@@ -404,17 +419,30 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
   border-left: 1px solid var(--el-border-color-light); background: var(--el-bg-color);
   min-height: 0;
 }
-.tp-tabs { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--el-border-color-lighter); }
-.tp-tab {
-  border: none; background: transparent; color: var(--el-text-color-secondary);
-  font-size: 12px; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+/* 与 2D 工具栏（.edit-body .el-header 实测 45px）逐字对齐：同高、同底色、同分界线。
+   两者并排时上边缘必须齐平，否则一串 45px 的图标条旁边挂个 37px 的标签条很难看。 */
+.tp-tabs {
+  box-sizing: border-box;
+  display: flex; align-items: center; gap: 2px;
+  height: 45px; padding: 0 8px; flex: 0 0 45px;
+  background: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
 }
+.tp-tab {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px;
+  border: none; background: transparent; color: var(--el-text-color-secondary);
+  font-size: 12px; padding: 0 8px; border-radius: 4px; cursor: pointer;
+}
+.tp-ico { flex: 0 0 auto; }
+.tp-tab:hover { background: var(--el-fill-color); color: var(--el-text-color-primary); }
 .tp-tab.on { background: var(--el-color-primary-light-9); color: var(--el-color-primary); }
 .tp-badge {
-  display: inline-block; margin-left: 4px; min-width: 15px; padding: 0 4px;
+  display: inline-block; margin-left: 2px; min-width: 15px; padding: 0 4px;
   border-radius: 8px; background: var(--el-color-warning); color: #fff; font-size: 10px;
 }
 .tp-stage { position: relative; flex: 1; min-height: 0; }
+.tp-design { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; }
+.tp-design > * { flex: 1 1 auto; min-width: 0; }
 .tp-demo {
   position: absolute; left: 10px; bottom: 10px; z-index: 30;
   display: inline-flex; gap: 4px; align-items: center;

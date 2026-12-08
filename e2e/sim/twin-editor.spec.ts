@@ -265,7 +265,8 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await page.getByTestId('tp-tab-props').click()
 
     // 真实的 Forma 产物（4 孔支架，44 KB，glTF 魔数已验）——隐藏 input 也能直接 setInputFiles
-    await page.locator('.twin-pane input[type="file"]').setInputFiles('public/models/bracket.glb')
+    // 选择器按 accept 收紧：模型设计器也有一个 .json 的隐藏 input 在同一个 .twin-pane 里
+    await page.locator('.twin-pane input[type="file"][accept*="glb"]').setInputFiles('public/models/bracket.glb')
     await page.waitForTimeout(1200)
 
     await expect(page.getByTestId('tp-model-current')).toContainText('glb:')
@@ -593,8 +594,7 @@ test.describe('模型设计器（P3）', () => {
     expect(specId).toMatch(/^[a-z0-9][a-z0-9-]*$/)
     await expect(page.locator('[data-testid="tmd-preview"] canvas')).toHaveCount(1)
 
-    // 关抽屉（模态）→ 3D 属性回填刚挂上的键
-    await page.getByRole('button', { name: '关闭' }).click()
+    // 切到「3D 属性」（页签切换，不是关抽屉）→ 回填刚挂上的键
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-model-current')).toContainText(`spec:${specId}`)
 
@@ -646,7 +646,6 @@ test.describe('模型设计器（P3）', () => {
     await expect(box).toContainText('朝向不一致')
     await box.getByRole('button', { name: '改朝向' }).click()
     await page.waitForTimeout(800)
-    await page.getByRole('button', { name: '关闭' }).click()
     const saved = await saveAndGet(page, SLUG4)
     const twin = itemOf(saved, 'dev_em1').twin3d
     expect(String(twin?.model)).toMatch(/^spec:/)
@@ -688,11 +687,35 @@ test.describe('模型设计器（P3）', () => {
     })
     await expect(page.locator('[data-testid="tmd-spec-imported-valve"]')).toHaveCount(1)
     // 下拉里也能选到（导入即注册）
-    await page.getByRole('button', { name: '关闭' }).click()
     await page.locator('#dev_em1').click()
     await page.getByTestId('tp-tab-props').click()
     await page.getByTestId('tp-model').click()
     await expect(page.locator('.el-select-dropdown__item', { hasText: '导入的阀' })).toHaveCount(1)
+  })
+
+  test('未选设备：明确提示"不会挂到任何图元"，保存只进「我的模型」，画面里不出现任何 spec: 引用', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG4)
+    await openEditor(page, SLUG4)
+    // 不选任何图元（点空白处取消选中）
+    await page.locator('#mtCanvasArea').click({ position: { x: 4, y: 4 } })
+    await page.waitForTimeout(300)
+    await page.getByTestId('tp-tab-design').click()
+    await expect(page.getByTestId('tmd-root')).toBeVisible()
+    // 明确提示 + 按钮文案变化
+    await expect(page.getByTestId('tmd-target')).toContainText('不会挂到任何图元')
+    await expect(page.getByTestId('tmd-save')).toContainText('未选设备，只存模型')
+
+    await page.getByTestId('tmd-new').click()
+    await page.getByTestId('tmd-new-vessel').click()
+    await page.getByTestId('tmd-name').fill('E2E 无关联件')
+    await page.getByTestId('tmd-save').click()
+    await expect(page.locator('[data-testid^="tmd-spec-"]').filter({ hasText: 'E2E 无关联件' })).toHaveCount(1)
+
+    // 画面文档里没有任何图元挂上 spec: 键
+    const saved = await saveAndGet(page, SLUG4)
+    const models = saved.doc.json.map((it) => it.twin3d?.model).filter(Boolean)
+    expect(models.filter((m) => String(m).startsWith('spec:'))).toHaveLength(0)
   })
 })
 

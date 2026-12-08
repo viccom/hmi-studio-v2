@@ -34,21 +34,19 @@ interface EditorApi {
 }
 
 const props = defineProps<{
-  modelValue: boolean
   doc: IExportJson
   selection: string[]
   editor: EditorApi | null
+  /** 页签是否可见（v-show 常挂载）：只在可见时跑演示数据，隐藏时不空转 */
+  active?: boolean
 }>()
 const emit = defineEmits<{
-  'update:modelValue': [open: boolean]
   /** 保存并挂载完成（TwinPane 据此刷新模型下拉 / 3D 属性草稿） */
   saved: [key: string]
 }>()
 
-const open = computed({
-  get: () => props.modelValue,
-  set: (v: boolean) => emit('update:modelValue', v),
-})
+/** 挂载目标：编辑器当前单选的那一台（未选 / 多选 = 不挂，只存模型） */
+const targetId = computed<string | null>(() => (props.selection.length === 1 ? props.selection[0]! : null))
 
 // ── 草稿与列表 ──────────────────────────────────────────────────────────────
 function blankSpec(): TwinModelSpec {
@@ -86,15 +84,12 @@ function startNew(template?: (typeof SPEC_TEMPLATES)[number]): void {
   ElMessage.info(template ? `已用模板「${template.name}」新建，改完点保存` : '已新建空白模型')
 }
 
-watch(() => props.modelValue, (v) => {
-  if (!v) return
+// 容器常挂载（TwinPane 用 v-show）：挂载即备好列表与草稿
+onMounted(() => {
   refreshSpecs()
-  if (!specs.value.length) {
-    startNew()
-  } else if (!specs.value.some((s) => s.id === draft.value.id)) {
-    loadSpec(specs.value[0]!)
-  }
-}, { immediate: true })
+  if (!specs.value.length) startNew()
+  else loadSpec(specs.value[0]!)
+})
 
 // ── 部件树与参数 ────────────────────────────────────────────────────────────
 interface TreeRow {
@@ -345,8 +340,7 @@ function stopDemo(): void {
   demoTimer = undefined
 }
 
-watch(() => props.modelValue, (v) => { if (v) startDemo(); else stopDemo() })
-onMounted(() => { if (props.modelValue) startDemo() })
+watch(() => props.active, (v) => { if (v) startDemo(); else stopDemo() }, { immediate: true })
 onBeforeUnmount(() => {
   stopDemo()
   if (revTimer) clearTimeout(revTimer)
@@ -503,69 +497,88 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <el-drawer
-    v-model="open"
-    size="min(900px, 92vw)"
-    :with-header="false"
-    :destroy-on-close="false"
-    modal-class="tmd-overlay"
-    class="tmd-drawer"
-  >
-    <div class="tmd" data-testid="tmd-root">
-      <header class="tmd-head">
-        <div class="tmd-title">
-          <b>模型设计</b>
-          <span class="tmd-sub">造一个参数化 3D 模型（形状 + 行为），保存后自动挂到当前选中的设备</span>
-        </div>
-        <div class="tmd-head-actions">
-          <el-button size="small" data-testid="tmd-import" @click="importInput?.click()">导入</el-button>
-          <input ref="importInput" type="file" accept=".json,application/json" hidden @change="onImportFile" />
-          <el-dropdown trigger="click" @command="(k: string) => startNew(SPEC_TEMPLATES.find((t) => t.key === k))">
-            <el-button size="small" data-testid="tmd-new">+ 新建 ▾</el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="" data-testid="tmd-new-blank">空白模型</el-dropdown-item>
-                <el-dropdown-item
-                  v-for="t in SPEC_TEMPLATES" :key="t.key" :command="t.key" :data-testid="'tmd-new-' + t.key"
-                  divided
-                >{{ t.name }} —— {{ t.hint }}</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-          <el-button size="small" text @click="open = false">关闭</el-button>
-        </div>
-      </header>
+  <div class="tmd" data-testid="tmd-root">
+    <header class="tmd-head">
+      <div class="tmd-title">
+        <b>模型设计</b>
+        <span class="tmd-sub">造参数化 3D 模型（形状 + 行为）；保存后自动挂到选中的设备</span>
+      </div>
+      <div class="tmd-head-actions">
+        <el-button size="small" data-testid="tmd-import" @click="importInput?.click()">导入</el-button>
+        <input ref="importInput" type="file" accept=".json,application/json" hidden @change="onImportFile" />
+        <el-dropdown trigger="click" @command="(k: string) => startNew(SPEC_TEMPLATES.find((t) => t.key === k))">
+          <el-button size="small" type="primary" plain data-testid="tmd-new">+ 新建 ▾</el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="" data-testid="tmd-new-blank">空白模型</el-dropdown-item>
+              <el-dropdown-item
+                v-for="t in SPEC_TEMPLATES" :key="t.key" :command="t.key" :data-testid="'tmd-new-' + t.key"
+                divided
+              >{{ t.name }} —— {{ t.hint }}</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
+    </header>
 
-      <!-- 我的模型（管理面）：只负责管理，选键在「3D 属性」下拉里 -->
-      <section class="tmd-mine">
-        <div class="tmd-mine-title">我的模型（本机浏览器）</div>
-        <ul class="tmd-mine-list">
-          <li
-            v-for="s in specs" :key="s.id" class="tmd-mine-item"
-            :class="{ on: s.id === draft.id }" :data-testid="'tmd-spec-' + s.id"
-            @click="loadSpec(s)"
-          >
-            <div class="tmd-mine-name">{{ s.name }}<span class="tmd-mine-meta">{{ s.parts.length }} 件 · {{ s.id }}</span></div>
-            <div class="tmd-mine-ops" @click.stop>
-              <button class="tmd-mini" data-testid="tmd-rename" @click="onRename(s)">重命名</button>
-              <button class="tmd-mini" data-testid="tmd-copy" @click="onCopy(s)">复制</button>
-              <button class="tmd-mini" data-testid="tmd-usage" @click="onUsage(s)">谁在用</button>
-              <button class="tmd-mini" data-testid="tmd-export" @click="onExport(s)">导出</button>
-              <button class="tmd-mini danger" data-testid="tmd-delete" @click="onDelete(s)">删除</button>
-            </div>
-          </li>
-          <li v-if="!specs.length" class="tmd-mine-empty">还没有自建模型——用右上「+ 新建」开始</li>
-        </ul>
-      </section>
+    <!-- 挂载目标：显式写清"这一台是谁"，未选设备时明说不会挂到任何图元 -->
+    <div class="tmd-target" :class="{ unattached: !targetId }" data-testid="tmd-target">
+      <template v-if="targetId">
+        <span class="tmd-dot ok" />保存后挂到：<b>{{ targetId }}</b>
+      </template>
+      <template v-else>
+        <span class="tmd-dot warn" />未选中设备：保存只进「我的模型」，<b>不会挂到任何图元</b>——在左侧 2D 里点一台设备即可挂上
+      </template>
+    </div>
 
-      <div class="tmd-body">
-        <!-- 部件树 -->
-        <section class="tmd-tree">
+    <!-- 我的模型：横向条（省纵向空间，预览列能拿满高度） -->
+    <section class="tmd-mine">
+      <div class="tmd-sec-title">我的模型 <span class="tmd-meta">本机 · {{ specs.length }}</span></div>
+      <ul class="tmd-mine-list">
+        <li
+          v-for="s in specs" :key="s.id" class="tmd-mine-item"
+          :class="{ on: s.id === draft.id }" :data-testid="'tmd-spec-' + s.id"
+          @click="loadSpec(s)"
+        >
+          <div class="tmd-mine-name">{{ s.name }}<span class="tmd-mine-meta">{{ s.parts.length }} 件</span></div>
+          <div class="tmd-mine-ops" @click.stop>
+            <button class="tmd-mini" data-testid="tmd-rename" @click="onRename(s)">重命名</button>
+            <button class="tmd-mini" data-testid="tmd-copy" @click="onCopy(s)">复制</button>
+            <button class="tmd-mini" data-testid="tmd-usage" @click="onUsage(s)">谁在用</button>
+            <button class="tmd-mini" data-testid="tmd-export" @click="onExport(s)">导出</button>
+            <button class="tmd-mini danger" data-testid="tmd-delete" @click="onDelete(s)">删除</button>
+          </div>
+        </li>
+        <li v-if="!specs.length" class="tmd-mine-empty">还没有自建模型——用右上「+ 新建」开始</li>
+      </ul>
+    </section>
+
+    <!-- 模型级设置（当前正在编辑的那个模型）：单独一条，不占左右两栏的宽度 -->
+    <div class="tmd-modelbar">
+      <label>模型名</label>
+      <el-input v-model="draft.name" size="small" class="tmd-name-input" data-testid="tmd-name" />
+      <label>朝向</label>
+      <el-select v-model="draft.orientation" size="small" class="tmd-orient" data-testid="tmd-orientation">
+        <el-option value="elevation" label="立视 elevation" />
+        <el-option value="plan" label="俯视 plan" />
+        <el-option value="inline" label="管件 inline" />
+      </el-select>
+      <label>参考尺寸</label>
+      <el-input-number :model-value="draft.ref.w" :step="0.05" :min="0.01" size="small" controls-position="right" data-testid="tmd-ref-w" @update:model-value="(v: number | undefined) => (draft.ref.w = v ?? 0)" />
+      <el-input-number :model-value="draft.ref.h" :step="0.05" :min="0.01" size="small" controls-position="right" data-testid="tmd-ref-h" @update:model-value="(v: number | undefined) => (draft.ref.h = v ?? 0)" />
+      <el-input-number :model-value="draft.ref.d" :step="0.05" :min="0.01" size="small" controls-position="right" data-testid="tmd-ref-d" @update:model-value="(v: number | undefined) => (draft.ref.d = v ?? 0)" />
+      <span class="tmd-meta">（w · h · d，米）</span>
+    </div>
+
+    <div class="tmd-body">
+      <!-- 左块：部件树 + 选中部件参数（上下排，共用一个滚动区） -->
+      <section class="tmd-col tmd-left">
+        <div class="tmd-card">
           <div class="tmd-sec-title">部件树 <span class="tmd-meta">{{ draft.parts.length }} 件</span></div>
           <ul class="tmd-tree-list">
             <li
               v-for="row in treeRows" :key="row.part.id" class="tmd-tree-item"
-              :class="{ on: row.part.id === selectedPartId }" :style="{ paddingLeft: 8 + row.depth * 14 + 'px' }"
+              :class="{ on: row.part.id === selectedPartId }" :style="{ paddingLeft: 6 + row.depth * 14 + 'px' }"
               :data-testid="'tmd-part-' + row.part.id" @click="selectedPartId = row.part.id"
             >
               <span class="tmd-shape">{{ SHAPE_LABEL[row.part.shape] }}</span>
@@ -576,45 +589,9 @@ async function save(): Promise<void> {
           <div class="tmd-add">
             <button v-for="sh in SHAPES" :key="sh" class="tmd-add-btn" :data-testid="'tmd-add-' + sh" @click="addPart(sh)">+ {{ SHAPE_LABEL[sh] }}</button>
           </div>
-          <div class="tmd-field-row">
-            <label>模型名</label>
-            <el-input v-model="draft.name" size="small" data-testid="tmd-name" />
-          </div>
-          <div class="tmd-field-row">
-            <label>朝向</label>
-            <el-select v-model="draft.orientation" size="small" data-testid="tmd-orientation">
-              <el-option value="elevation" label="立视 elevation" />
-              <el-option value="plan" label="俯视 plan" />
-              <el-option value="inline" label="管件 inline" />
-            </el-select>
-          </div>
-          <div class="tmd-field-row">
-            <label>参考尺寸</label>
-            <el-input-number :model-value="draft.ref.w" :step="0.05" :min="0.01" size="small" controls-position="right" data-testid="tmd-ref-w" @update:model-value="(v: number | undefined) => (draft.ref.w = v ?? 0)" />
-            <el-input-number :model-value="draft.ref.h" :step="0.05" :min="0.01" size="small" controls-position="right" data-testid="tmd-ref-h" @update:model-value="(v: number | undefined) => (draft.ref.h = v ?? 0)" />
-            <el-input-number :model-value="draft.ref.d" :step="0.05" :min="0.01" size="small" controls-position="right" data-testid="tmd-ref-d" @update:model-value="(v: number | undefined) => (draft.ref.d = v ?? 0)" />
-          </div>
-        </section>
+        </div>
 
-        <!-- 实时预览 -->
-        <section class="tmd-preview">
-          <div class="tmd-sec-title">实时预览 <span class="tmd-meta">当前图元尺寸</span></div>
-          <div class="tmd-stage" data-testid="tmd-preview">
-            <MtTwinViewer
-              :key="'pv-' + previewRev"
-              ref="pvRef"
-              :doc="previewDoc"
-              :classify="previewClassify"
-              :model-builder="previewBuilder"
-              title="模型预览"
-              @select="() => {}"
-            />
-          </div>
-          <div class="tmd-hint">演示数据开着：运行位/液位会驱动行为（转/滑/灯/液位）。保存后预览仍按草稿实时刷新。</div>
-        </section>
-
-        <!-- 参数 / 行为 -->
-        <section class="tmd-props">
+        <div class="tmd-card tmd-card-grow">
           <template v-if="selectedPart">
             <div class="tmd-sec-title">部件「{{ selectedPart.id }}」</div>
             <div class="tmd-field-row">
@@ -720,73 +697,119 @@ async function save(): Promise<void> {
               </template>
             </el-dropdown>
           </template>
-          <div v-else class="tmd-empty">左边选一个部件（或在部件树里点「+ 方块/圆柱…」）</div>
-        </section>
-      </div>
-
-      <footer class="tmd-foot">
-        <div class="tmd-validation" data-testid="tmd-validation">
-          <div v-for="e in validation.errors" :key="e" class="tmd-error">✕ {{ e }}</div>
-          <div v-for="w in validation.warnings" :key="w" class="tmd-warning">! {{ w }}</div>
-          <div v-if="canSave" class="tmd-ok">✓ 校验通过{{ validation.warnings.length ? '（有警告，可保存）' : '' }}</div>
+          <div v-else class="tmd-empty">在上面部件树里点一件（或「+ 方块 / 圆柱…」加一件）</div>
         </div>
-        <el-button type="primary" size="small" :disabled="!canSave" :loading="saving" data-testid="tmd-save" @click="save">
-          保存并挂到当前图元
-        </el-button>
-      </footer>
+      </section>
+
+      <!-- 右块：实时预览（拿剩余全部宽度） -->
+      <section class="tmd-col tmd-preview">
+        <div class="tmd-sec-title">实时预览 <span class="tmd-meta">按当前图元尺寸 · 演示数据驱动行为</span></div>
+        <div class="tmd-stage" data-testid="tmd-preview">
+          <!-- 只在「模型设计」页签激活时挂载：内核 viewer 的根固定打 data-testid="twin-view"，
+               常挂载会在 DOM 里多出一个隐藏的同名节点（e2e 的 getByTestId 会撞 strict mode）；
+               顺带避免两个 WebGL 场景同时跑。 -->
+          <MtTwinViewer
+            v-if="active"
+            :key="'pv-' + previewRev"
+            ref="pvRef"
+            :doc="previewDoc"
+            :classify="previewClassify"
+            :model-builder="previewBuilder"
+            title="模型预览"
+            @select="() => {}"
+          />
+          <div v-else class="tmd-stage-idle">切到本页签后渲染预览</div>
+        </div>
+      </section>
     </div>
-  </el-drawer>
+
+    <footer class="tmd-foot">
+      <div class="tmd-validation" data-testid="tmd-validation">
+        <div v-for="e in validation.errors" :key="e" class="tmd-error">✕ {{ e }}</div>
+        <div v-for="w in validation.warnings" :key="w" class="tmd-warning">! {{ w }}</div>
+        <div v-if="canSave" class="tmd-ok">✓ 校验通过{{ validation.warnings.length ? '（有警告，可保存）' : '' }}</div>
+      </div>
+      <el-button type="primary" size="small" :disabled="!canSave" :loading="saving" data-testid="tmd-save" @click="save">
+        {{ targetId ? '保存并挂到当前图元' : '保存（未选设备，只存模型）' }}
+      </el-button>
+    </footer>
+  </div>
 </template>
 
 <style scoped>
 .tmd { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--el-text-color-primary); }
-.tmd-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 10px; border-bottom: 1px solid var(--el-border-color-lighter); }
-.tmd-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tmd-title b { font-size: 16px; }
-.tmd-sub, .tmd-meta { font-size: 12px; color: var(--el-text-color-secondary); }
-.tmd-head-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
-.tmd-mine { padding: 8px 16px; border-bottom: 1px solid var(--el-border-color-lighter); }
-.tmd-mine-title, .tmd-sec-title { font-size: 12px; font-weight: 600; color: var(--el-text-color-secondary); margin-bottom: 6px; }
-.tmd-mine-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; }
-.tmd-mine-item { flex: 0 0 auto; padding: 6px 8px; border: 1px solid var(--el-border-color-lighter); border-radius: 6px; cursor: pointer; max-width: 260px; }
+.tmd-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--el-border-color-lighter); flex: 0 0 auto; }
+.tmd-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tmd-title b { font-size: 14px; }
+.tmd-sub, .tmd-meta { font-size: 11px; color: var(--el-text-color-secondary); }
+.tmd-head-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+.tmd-target { display: flex; align-items: center; gap: 5px; padding: 5px 12px; font-size: 12px; flex: 0 0 auto; border-bottom: 1px solid var(--el-border-color-lighter); color: var(--el-text-color-regular); }
+.tmd-target b { font-family: var(--el-font-family, monospace); }
+.tmd-target.unattached { color: var(--el-color-warning); background: var(--el-color-warning-light-9); }
+.tmd-dot { width: 7px; height: 7px; border-radius: 4px; flex: 0 0 auto; }
+.tmd-dot.ok { background: var(--el-color-success); }
+.tmd-dot.warn { background: var(--el-color-warning); }
+
+/* 我的模型：横向条 */
+.tmd-mine { flex: 0 0 auto; padding: 6px 10px 4px; border-bottom: 1px solid var(--el-border-color-lighter); }
+.tmd-mine-list { list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 6px; overflow-x: auto; }
+.tmd-mine-item { flex: 0 0 auto; padding: 3px 6px; border: 1px solid var(--el-border-color-lighter); border-radius: 5px; cursor: pointer; }
 .tmd-mine-item:hover { border-color: var(--el-color-primary-light-5); }
 .tmd-mine-item.on { border-color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
-.tmd-mine-name { font-size: 12px; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
-.tmd-mine-meta { font-weight: 400; font-size: 11px; color: var(--el-text-color-secondary); }
-.tmd-mine-ops { display: flex; gap: 2px; margin-top: 4px; }
+.tmd-mine-name { font-size: 12px; font-weight: 600; display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+.tmd-mine-meta { font-weight: 400; font-size: 10px; color: var(--el-text-color-secondary); }
+.tmd-mine-ops { display: flex; gap: 1px; margin-top: 2px; }
+
+/* 模型级设置：一条横条（模型名 / 朝向 / 参考尺寸），不占两栏宽度 */
+.tmd-modelbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 10px; border-bottom: 1px solid var(--el-border-color-lighter); flex: 0 0 auto; }
+.tmd-modelbar > label { font-size: 11px; color: var(--el-text-color-secondary); }
+.tmd-modelbar :deep(.el-input-number) { width: 74px; }
+.tmd-name-input { width: 150px; }
+.tmd-orient { width: 140px; }
+
+/* 两块：左（部件树 + 部件参数，上下排）｜ 右（实时预览，拿剩余全部宽度） */
+.tmd-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); }
+.tmd-col { min-height: 0; display: flex; flex-direction: column; }
+.tmd-left { border-right: 1px solid var(--el-border-color-lighter); overflow: auto; padding: 8px 10px; gap: 8px; }
+.tmd-preview { padding: 8px 10px; background: var(--el-fill-color-lighter); }
+.tmd-card { display: flex; flex-direction: column; }
+.tmd-card-grow { flex: 1 1 auto; }
+.tmd-sec-title { font-size: 11px; font-weight: 600; color: var(--el-text-color-secondary); margin: 8px 0 5px; }
+.tmd-sec-title:first-child { margin-top: 0; }
 .tmd-mini { border: 0; background: transparent; color: var(--el-text-color-secondary); font-size: 11px; cursor: pointer; padding: 1px 3px; border-radius: 3px; }
 .tmd-mini:hover { background: var(--el-fill-color-light); color: var(--el-text-color-primary); }
 .tmd-mini.danger:hover { color: var(--el-color-danger); }
-.tmd-mine-empty { font-size: 12px; color: var(--el-text-color-secondary); padding: 4px 0; }
-.tmd-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) 310px; gap: 0; }
-.tmd-tree, .tmd-props { overflow: auto; padding: 10px 12px; }
-.tmd-tree { border-right: 1px solid var(--el-border-color-lighter); }
-.tmd-props { border-left: 1px solid var(--el-border-color-lighter); }
-.tmd-tree-list { list-style: none; margin: 0 0 8px; padding: 0; }
-.tmd-tree-item { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.tmd-mine-empty { font-size: 11px; color: var(--el-text-color-secondary); padding: 2px 0; }
+.tmd-tree-list { list-style: none; margin: 0 0 6px; padding: 0; }
+.tmd-tree-item { display: flex; align-items: center; gap: 5px; padding: 2px 5px; border-radius: 4px; cursor: pointer; font-size: 12px; }
 .tmd-tree-item:hover { background: var(--el-fill-color-light); }
 .tmd-tree-item.on { background: var(--el-color-primary-light-9); color: var(--el-color-primary); }
-.tmd-shape { flex: 0 0 auto; color: var(--el-text-color-secondary); font-size: 11px; }
+.tmd-shape { flex: 0 0 auto; color: var(--el-text-color-secondary); font-size: 10px; }
 .tmd-part-id { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; font-family: var(--el-font-family-mono, monospace); }
-.tmd-add { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-.tmd-add-btn { font-size: 11px; padding: 2px 6px; border: 1px dashed var(--el-border-color); background: transparent; border-radius: 4px; cursor: pointer; color: var(--el-text-color-regular); }
+.tmd-add { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 8px; }
+.tmd-add-btn { font-size: 11px; padding: 2px 5px; border: 1px dashed var(--el-border-color); background: transparent; border-radius: 4px; cursor: pointer; color: var(--el-text-color-regular); }
 .tmd-add-btn:hover { border-color: var(--el-color-primary); color: var(--el-color-primary); }
 .tmd-field-row { display: flex; align-items: center; gap: 4px; margin: 5px 0; flex-wrap: wrap; }
-.tmd-field-row > label { flex: 0 0 auto; width: 56px; font-size: 11px; color: var(--el-text-color-secondary); }
+.tmd-field-row > label { flex: 0 0 auto; width: 50px; font-size: 11px; color: var(--el-text-color-secondary); }
 .tmd-unit { font-size: 11px; color: var(--el-text-color-secondary); }
 .tmd-inline { display: flex; gap: 4px; }
-.tmd-field-row :deep(.el-input-number) { width: 76px; }
-.tmd-field-row :deep(.el-select) { flex: 1 1 auto; min-width: 90px; }
-.tmd-preview { min-width: 0; display: flex; flex-direction: column; padding: 10px 10px 6px; background: var(--el-fill-color-lighter); }
-.tmd-stage { flex: 1 1 auto; min-height: 240px; position: relative; border-radius: 6px; overflow: hidden; }
-.tmd-hint { font-size: 11px; color: var(--el-text-color-secondary); padding-top: 6px; }
-.tmd-behavior { border: 1px solid var(--el-border-color-lighter); border-radius: 5px; padding: 6px; margin: 6px 0; }
-.tmd-behavior-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 2px; }
+.tmd-field-row :deep(.el-input-number) { width: 70px; }
+.tmd-field-row :deep(.el-select) { flex: 1 1 auto; min-width: 84px; }
+.tmd-stage { flex: 1 1 auto; min-height: 200px; position: relative; border-radius: 6px; overflow: hidden; }
+.tmd-stage-idle { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--el-text-color-secondary); }
+.tmd-behavior { border: 1px solid var(--el-border-color-lighter); border-radius: 5px; padding: 5px; margin: 5px 0; }
+.tmd-behavior-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 1px; }
 .tmd-empty { font-size: 12px; color: var(--el-text-color-secondary); }
-.tmd-foot { display: flex; align-items: flex-start; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--el-border-color-lighter); }
-.tmd-validation { flex: 1 1 auto; min-width: 0; max-height: 92px; overflow: auto; font-size: 12px; }
+.tmd-foot { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--el-border-color-lighter); flex: 0 0 auto; }
+.tmd-validation { flex: 1 1 auto; min-width: 0; max-height: 74px; overflow: auto; font-size: 11px; }
 .tmd-error { color: var(--el-color-danger); }
 .tmd-warning { color: var(--el-color-warning); }
 .tmd-ok { color: var(--el-color-success); }
-.tmd-drawer :deep(.el-drawer__body), .tmd-drawer :deep(.el-drawer__body) > div { padding: 0; height: 100%; }
+
+/* 窗格很窄时（并排 38% ≈ 760px 尚可；再窄就摞成一列，预览在上） */
+@media (max-width: 560px) {
+  /* 窗格极窄（比 3D 独占还窄没有意义，兜底）：两块摞起来，预览在上更直观 */
+  .tmd-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(160px, 42%); }
+  .tmd-left { border-right: none; border-bottom: 1px solid var(--el-border-color-lighter); }
+}
 </style>
