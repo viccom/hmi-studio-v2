@@ -109,8 +109,11 @@ const previewDoc = computed<IExportJson | null>(() => {
   const r = selected.value
   if (!r || r.tier === 4) return null
   const size = sizeOf.get(r.id) ?? { w: 64, h: 48 }
-  const w = Math.round(size.w * 2)
-  const h = Math.round(size.h * 2)
+  // 限高 128 px（= 3.2 m）：TwinStage 相机距离有 12 m 下限（厂区总览用），
+  // 高瘦模型（风机 80 m）按比例缩到 ≤3.2 m 才能完整入框；宽扁模型维持 2× 不变
+  const kk = Math.min(2, 128 / Math.max(1, size.h))
+  const w = Math.round(size.w * kk)
+  const h = Math.round(size.h * kk)
   const cls = classifyTwin({ id: r.id, tag: r.id, type: 'svg', props: {} } as never)
   const roles = cls?.symbol?.roles ?? {}
   const binds = Object.entries(roles).map(([role, attr], i) => ({
@@ -368,7 +371,7 @@ function downloadCsv(): void {
           <!-- 2D 符号 ↔ 3D 模型 并排；3D 由运行时同一套 classify + 注册表生成 -->
           <div class="tm-preview">
             <figure class="tm-preview-2d">
-              <img v-if="selected.thumbnail" :src="selected.thumbnail" alt="" />
+              <img v-if="selected.thumbnail" :src="selected.thumbnail" alt="" style="width: 100%; height: 100%; object-fit: contain" />
               <figcaption>2D 图元</figcaption>
             </figure>
             <figure class="tm-preview-3d">
@@ -542,7 +545,7 @@ function downloadCsv(): void {
   font-size: 16px; line-height: 1;
 }
 .tm-close:hover { color: var(--el-color-primary); }
-.tm-preview { display: flex; flex-direction: column; gap: 10px; }
+.tm-preview { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .tm-preview figure { margin: 0; border: 1px solid var(--el-border-color-lighter); border-radius: 10px; overflow: hidden; position: relative; }
 .tm-preview figcaption {
   position: absolute; left: 8px; top: 6px; font-size: 13px; letter-spacing: .5px;
@@ -550,7 +553,7 @@ function downloadCsv(): void {
 }
 /* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
 .tm-preview-2d {
-  display: flex; align-items: center; justify-content: center; min-height: 132px;
+  flex: 0 0 24%; display: flex; align-items: center; justify-content: center; min-height: 130px;
   /* 浅色主题下的工程图纸面；深色主题由文件末尾的 html.dark 规则接管（图元反相成白线） */
   background: #e2e8f1;
   box-shadow: inset 0 0 0 1px rgba(20, 40, 70, 0.1);
@@ -558,7 +561,7 @@ function downloadCsv(): void {
 .tm-preview-2d figcaption { color: #566172; }
 .tm-preview-2d img { width: 132px; height: 132px; object-fit: contain; }
 .tm-preview-3d {
-  height: 310px; background: #10151b;
+  flex: 1 1 auto; min-height: 200px; background: #10151b;
   /* 3D 视图在两种主题下都是深色（与运行页 3D 一致）；给内描边+淡投影，读成"嵌入的画布" */
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.18);
 }
@@ -567,11 +570,7 @@ function downloadCsv(): void {
 .tm-preview-3d :deep(.twin-stage) { height: 100%; }
 /* 单设备取景：内核相机按"厂区总览"取景（距离有 12m 下限、目标点在地面 y=0），
    单个小设备会显得远、且因站在地面上而偏画面上方。预览窗里对画布做展示性变换：
-   放大 + 下移，等效"把镜头推近并对准设备中部"（纯展示，不参与交互，不改内核取景）。 */
-.tm-preview-3d :deep(.twin-stage canvas) {
-  transform: translate(0, -8%) scale(2.2);
-  transform-origin: 50% 34%;
-}
+   合成图元已限高 3.2 m（previewDoc 内 kk 上限），整机会完整入框，不再做 CSS 推近。 */
 /* 抽屉里空间小：只留模型本身；标题卡 / 视图按钮 / 图例 / KPI / 报告 / 铭牌都藏掉 */
 .tm-preview-3d :deep(.twin-title),
 .tm-preview-3d :deep(.twin-nav),
@@ -598,6 +597,11 @@ function downloadCsv(): void {
   border-left: 1px solid var(--el-border-color);
   box-shadow: -18px 0 42px -22px rgba(0, 0, 0, 0.6);
 }
+.tm-drawer-overlay .el-drawer__body {
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.tm-drawer-overlay .tm-detail { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tm-drawer-overlay .tm-preview { flex: 1 1 auto; min-height: 0; }
 /* 2D 缩略图是单色黑线（宿主与行业包都没有彩色 fill）：深色主题下反相成白线，
    卡片底色也随主题走——否则深色抽屉里会是一整块刺眼白板（图像复审实测对比 13:1）。 */
 html.dark .tm-preview-2d {
