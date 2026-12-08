@@ -10,19 +10,27 @@
     ③ 只能落灰盒（model=generic / 键未注册）
     ④ 不是可映射的图元（展示件 / 区域框）
 
-  本页是开发工具页（与编辑器、陈列室同级），不是 SCADA 画面，所以直接用表格 + 筛选而不是图元组态。
-  数据全部来自 `src/twin/symbol-twin-map.ts`（纯函数，14 条单测锁住口径与分布）。
+  视觉：与画面列表/3D 列表共用顶栏与卡片语言（src/styles/screen-list.css 的 .topbar/.topnav，
+  卡片 border-color-lighter + radius 10 + hover 抬升），主题色全部走 --el-* 变量，明暗两套自动跟随。
+  点行出抽屉：左边 2D 缩略图、右边**实时 3D 预览**（同一套 classify 与注册表，所见即运行页会画出来的东西）。
 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import type { IExportJson } from '@iotgit/hmi-core'
+import { MtTwinViewer } from '@iotgit/hmi-core/twin'
+import ThemeToggle from '../components/ThemeToggle.vue'
+import { classifyTwin } from '../twin/classify'
 import { registerDemoTwinModels } from '../twin/custom-models'
-import { symbolTwinRows, symbolTwinSummary } from '../twin/symbol-twin-map'
-import type { SymbolTwinRow, SymbolTwinSummary, SymbolTwinTier } from '../twin/symbol-twin-map'
 import { modelCatalogOf } from '../twin/model-catalog'
+import { symbolTwinRows, symbolTwinSummary, symbolUniverse } from '../twin/symbol-twin-map'
+import type { SymbolTwinRow, SymbolTwinSummary, SymbolTwinTier } from '../twin/symbol-twin-map'
+
+const router = useRouter()
 
 const TIER_META: Record<SymbolTwinTier, { badge: string; label: string; hint: string }> = {
   1: { badge: '①', label: '专属模型', hint: '这个图元有专门为它这类物件搭的 3D 形状' },
-  2: { badge: '②', label: '族共用', hint: '没有专属形状，落在一个通用类别模型上（右侧"同键"列出共用者）' },
+  2: { badge: '②', label: '族共用', hint: '没有专属形状，落在一个通用类别模型上（"同键"列出共用者）' },
   3: { badge: '③', label: '灰盒', hint: '判成设备但没有模型：3D 里是带铭牌的通用盒子' },
   4: { badge: '④', label: '不进 3D', hint: '展示件/区域框：这类图元本来就不该映射到 3D' },
 }
@@ -47,9 +55,15 @@ const keyFilter = ref('')
 const query = ref('')
 const selected = ref<SymbolTwinRow | null>(null)
 
+/** 符号原始尺寸（给 3D 预览造一个与 2D 比例一致的框） */
+const sizeOf = new Map<string, { w: number; h: number }>()
+
 onMounted(() => {
   // 注册表键（compressor 等）由宿主注册后才可解析——否则清单会把它们误报成"未注册"
   registerDemoTwinModels()
+  for (const s of symbolUniverse()) {
+    sizeOf.set(s.id, { w: s.width ?? 64, h: s.height ?? 48 })
+  }
   rows.value = symbolTwinRows()
   summary.value = symbolTwinSummary(rows.value)
 })
@@ -81,6 +95,67 @@ const pickRow = (row: SymbolTwinRow): void => {
   selected.value = row
 }
 
+// ── 3D 预览：用同一套 classify 把"这一个图元"投影出来 ──────────────────────
+const pvRef = ref<InstanceType<typeof MtTwinViewer>>()
+const PW = 640
+const PH = 420
+
+/**
+ * 单图元合成文档。尺寸取图元自身宽高 ×2（保持 2D 比例）；tag = 图元 id，
+ * 于是 classifyTwin 给出的模型键与清单里的完全一致——预览不是"另画一个"。
+ * 角色绑定挂假字段 `demo.*`，稍后喂演示值让模型呈"运行/开"而不是离线灰。
+ */
+const previewDoc = computed<IExportJson | null>(() => {
+  const r = selected.value
+  if (!r || r.tier === 4) return null
+  const size = sizeOf.get(r.id) ?? { w: 64, h: 48 }
+  const w = Math.round(size.w * 2)
+  const h = Math.round(size.h * 2)
+  const cls = classifyTwin({ id: r.id, tag: r.id, type: 'svg', props: {} } as never)
+  const roles = cls?.symbol?.roles ?? {}
+  const binds = Object.entries(roles).map(([role, attr], i) => ({
+    id: `bd-demo-${i}`, pel_id: r.id, bind_id: `demo.${role}`, bind_name: role,
+    bind_attr: attr, bind_mapping: [], triggers: [],
+  }))
+  return {
+    canvasCfg: {
+      width: PW, height: PH, scale: 1, color: '#10151b', img: '',
+      guide: false, adsorp: false, adsorp_diff: 3, transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
+    },
+    gridCfg: { enabled: false, align: false, size: 10 },
+    json: [{
+      active: false, hide: false, lock: false, resize: true, rotate: true,
+      id: r.id, title: r.title, type: 'svg', tag: r.id,
+      binfo: { angle: 0, width: w, height: h, left: Math.round((PW - w) / 2), top: Math.round((PH - h) / 2) },
+      common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
+      events: [], ports: [], props: {}, binds,
+    }],
+    eventList: [], eventFlow: [],
+  } as IExportJson
+})
+
+/** viewer 的场景是异步初始化的：挂载后连喂几帧，免得首帧早于场景就绪而丢值 */
+function feedPreview(): void {
+  let tries = 0
+  const tick = (): void => {
+    const v = pvRef.value
+    if (v) {
+      v.setPoint('demo.run', 1)
+      v.setPoint('demo.level', 55)
+      v.setPoint('demo.value', 82.3)
+    }
+    tries += 1
+    if (tries < 6) setTimeout(tick, 120)
+  }
+  tick()
+}
+
+watch(selected, async (r) => {
+  if (!r || r.tier === 4) return
+  await nextTick()
+  feedPreview()
+})
+
 function downloadCsv(): void {
   const head = ['tier', 'id', 'title', 'origin', 'model', 'modelSource', 'kind', 'declaredBy', 'sharedWith', 'flags']
   const esc = (v: unknown): string => `"${String(v ?? '').replace(/"/g, '""')}"`
@@ -97,144 +172,225 @@ function downloadCsv(): void {
 
 <template>
   <main class="tm-page">
-    <header class="tm-head">
-      <div class="tm-title">
-        <h1>3D 模型映射</h1>
-        <p class="tm-sub">
-          全库 {{ summary.total }} 个图元 → 当前 classify 实际落到的 3D 模型键。
-          <b>①</b> 专属模型 · <b>②</b> 族共用 · <b>③</b> 灰盒 · <b>④</b> 不进 3D
-        </p>
+    <!-- 与画面列表同一套顶栏（src/styles/screen-list.css） -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand" @click="router.replace('/')">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">RS-IOT</span>
+          <span class="brand-app">HMI</span>
+        </span>
+        <span class="topbar-sep" aria-hidden="true"></span>
+        <nav class="topnav" aria-label="站点导航">
+          <router-link class="topnav-item" to="/">2D 画面</router-link>
+          <router-link class="topnav-item" to="/screens3d">3D 画面</router-link>
+          <span class="topnav-item active">3D 模型映射</span>
+          <a class="topnav-item back-console" href="/">控制台 ↗</a>
+        </nav>
       </div>
-      <div class="tm-actions">
-        <el-input v-model="query" placeholder="搜索 图元 id / 名称 / 模型键" clearable class="tm-search" data-testid="tm-search" />
-        <el-button @click="downloadCsv" data-testid="tm-csv">导出 CSV</el-button>
-        <router-link to="/"><el-button>返回画面列表</el-button></router-link>
+      <div class="topbar-right">
+        <span class="topbar-stats" data-testid="tm-total">
+          <strong>{{ summary.total }}</strong> 图元 · <strong>{{ summary.tiers[1] + summary.tiers[2] }}</strong> 有形状
+        </span>
+        <ThemeToggle />
+        <el-button type="primary" @click="downloadCsv" data-testid="tm-csv">导出 CSV</el-button>
       </div>
     </header>
 
-    <section class="tm-stats" aria-label="四类统计">
-      <button
-        v-for="t in ([1, 2, 3, 4] as SymbolTwinTier[])"
-        :key="t"
-        class="tm-stat"
-        :class="{ on: tier === t }"
-        :title="TIER_META[t].hint"
-        :data-testid="`tm-stat-${t}`"
-        @click="toggleTier(t)"
-      >
-        <span class="tm-stat-badge">{{ TIER_META[t].badge }}</span>
-        <span class="tm-stat-text">
-          <strong :data-testid="`tm-count-${t}`">{{ summary.tiers[t] }}</strong>
-          <small>{{ TIER_META[t].label }}</small>
-        </span>
-      </button>
-    </section>
-
-    <section class="tm-body">
-      <div class="tm-table-wrap">
-        <div v-if="keyFilter" class="tm-filterbar">
-          筛选模型键：<code>{{ keyFilter }}</code>
-          <el-button link type="primary" @click="keyFilter = ''">清除</el-button>
+    <div class="tm-content">
+      <div class="tm-pagehead">
+        <div>
+          <h1>3D 模型映射</h1>
+          <p class="tm-sub">
+            全库图元 → 当前 classify 实际落到的 3D 模型键；点一行看 2D 符号与它生成的 3D 形状。
+          </p>
         </div>
-        <el-table
-          :data="filtered"
-          class="tm-table"
-          data-testid="tm-table"
-          row-key="id"
-          @row-click="pickRow"
-        >
-          <el-table-column label="图元" min-width="200">
-            <template #default="{ row }">
-              <span class="tm-id">{{ row.id }}</span>
-              <span class="tm-name">{{ row.title }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="来源" width="76">
-            <template #default="{ row }">
-              <span class="tm-origin">{{ row.origin === 'host' ? '宿主' : '行业包' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="类别" width="104">
-            <template #default="{ row }">
-              <span class="tm-tier" :class="`t${row.tier}`">
-                {{ TIER_META[row.tier as SymbolTwinTier].badge }} {{ TIER_META[row.tier as SymbolTwinTier].label }}
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column label="模型键" min-width="190">
-            <template #default="{ row }">
-              <template v-if="row.model">
-                <code class="tm-key" :class="{ ok: row.tier <= 2, bad: row.tier === 3 }">{{ row.model }}</code>
-                <span class="tm-name">{{ catalogTitle(row.model) }}</span>
-              </template>
-              <span v-else class="tm-dash">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="键类别" width="110">
-            <template #default="{ row }">{{ kindLabel(row) }}</template>
-          </el-table-column>
-          <el-table-column label="同键" width="72" align="center">
-            <template #default="{ row }">
-              <el-button
-                v-if="row.sharedWith.length"
-                link
-                type="primary"
-                :data-testid="`tm-shared-${row.id}`"
-                @click.stop="pickKey(row.model)"
-              >{{ row.sharedWith.length }}</el-button>
-              <span v-else class="tm-dash">0</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="语义来源" width="128">
-            <template #default="{ row }">{{ PROV_LABEL[row.declaredBy] ?? row.declaredBy }}</template>
-          </el-table-column>
-          <el-table-column label="备注" min-width="150">
-            <template #default="{ row }">
-              <span
-                v-for="f in row.flags"
-                :key="f"
-                class="tm-flag"
-                :class="FLAG_META[f]?.tone ?? 'info'"
-              >{{ FLAG_META[f]?.label ?? f }}</span>
-            </template>
-          </el-table-column>
-        </el-table>
       </div>
 
-      <aside class="tm-keys">
-        <h2>模型键 <small>{{ summary.keys.length }}</small></h2>
-        <ul>
-          <li v-for="k in summary.keys" :key="k.key" :class="{ on: keyFilter === k.key }" @click="pickKey(k.key)">
-            <code>{{ k.key }}</code>
-            <span class="tm-key-title">{{ k.title }}</span>
-            <span class="tm-key-kind" :class="k.kind ?? 'none'">{{ k.kind === 'dedicated' ? '专属' : '族' }}</span>
-            <span class="tm-key-count">{{ k.ids.length }}</span>
-          </li>
-        </ul>
-        <h2 class="tm-unused">未被使用的键 <small>{{ summary.unusedKeys.length }}</small></h2>
-        <p v-if="!summary.unusedKeys.length" class="tm-dash">无</p>
-        <ul v-else>
-          <li v-for="u in summary.unusedKeys" :key="u.key">
-            <code>{{ u.key }}</code>
-            <span class="tm-key-title">{{ u.source === 'builtin' ? '内核保留' : '注册表' }}</span>
-          </li>
-        </ul>
-      </aside>
-    </section>
+      <section class="tm-stats" aria-label="四类统计">
+        <button
+          v-for="t in ([1, 2, 3, 4] as SymbolTwinTier[])"
+          :key="t"
+          class="tm-stat"
+          :class="[`s${t}`, { on: tier === t }]"
+          :title="TIER_META[t].hint"
+          :data-testid="`tm-stat-${t}`"
+          @click="toggleTier(t)"
+        >
+          <span class="tm-stat-badge">{{ TIER_META[t].badge }}</span>
+          <span class="tm-stat-text">
+            <strong :data-testid="`tm-count-${t}`">{{ summary.tiers[t] }}</strong>
+            <small>{{ TIER_META[t].label }}</small>
+          </span>
+          <span class="tm-stat-bar" aria-hidden="true"></span>
+        </button>
+      </section>
 
-    <el-drawer :model-value="Boolean(selected)" direction="rtl" size="360px" :with-header="false" data-testid="tm-drawer" @close="selected = null">
+      <section class="tm-body">
+        <div class="tm-card tm-table-card">
+          <div class="tm-card-head">
+            <el-input v-model="query" placeholder="搜索 图元 id / 名称 / 模型键" clearable class="tm-search" data-testid="tm-search" />
+            <span class="tm-count">{{ filtered.length }} 个图元</span>
+            <span v-if="keyFilter" class="tm-chip">
+              模型键 <code>{{ keyFilter }}</code>
+              <button class="tm-chip-x" @click="keyFilter = ''">×</button>
+            </span>
+            <span v-if="tier" class="tm-chip">
+              {{ TIER_META[tier].badge }} {{ TIER_META[tier].label }}
+              <button class="tm-chip-x" @click="tier = 0">×</button>
+            </span>
+          </div>
+          <el-table
+            :data="filtered"
+            class="tm-table"
+            data-testid="tm-table"
+            row-key="id"
+            @row-click="pickRow"
+          >
+            <el-table-column label="图元" min-width="210">
+              <template #default="{ row }">
+                <img v-if="row.thumbnail" :src="row.thumbnail" alt="" class="tm-row-thumb" />
+                <span class="tm-id">{{ row.id }}</span>
+                <span class="tm-name">{{ row.title }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="来源" width="72">
+              <template #default="{ row }">
+                <span class="tm-origin">{{ row.origin === 'host' ? '宿主' : '行业包' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="类别" width="104">
+              <template #default="{ row }">
+                <span class="tm-tier" :class="`t${row.tier}`">
+                  {{ TIER_META[row.tier as SymbolTwinTier].badge }} {{ TIER_META[row.tier as SymbolTwinTier].label }}
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column label="模型键" min-width="190">
+              <template #default="{ row }">
+                <template v-if="row.model">
+                  <code class="tm-key" :class="{ ok: row.tier <= 2, bad: row.tier === 3 }">{{ row.model }}</code>
+                  <span class="tm-name">{{ catalogTitle(row.model) }}</span>
+                </template>
+                <span v-else class="tm-dash">—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="键类别" width="108">
+              <template #default="{ row }">{{ kindLabel(row) }}</template>
+            </el-table-column>
+            <el-table-column label="同键" width="68" align="center">
+              <template #default="{ row }">
+                <el-button
+                  v-if="row.sharedWith.length"
+                  link
+                  type="primary"
+                  :data-testid="`tm-shared-${row.id}`"
+                  @click.stop="pickKey(row.model)"
+                >{{ row.sharedWith.length }}</el-button>
+                <span v-else class="tm-dash">0</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="语义来源" width="120">
+              <template #default="{ row }">{{ PROV_LABEL[row.declaredBy] ?? row.declaredBy }}</template>
+            </el-table-column>
+            <el-table-column label="备注" min-width="140">
+              <template #default="{ row }">
+                <span
+                  v-for="f in row.flags"
+                  :key="f"
+                  class="tm-flag"
+                  :class="FLAG_META[f]?.tone ?? 'info'"
+                >{{ FLAG_META[f]?.label ?? f }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <aside class="tm-card tm-keys">
+          <div class="tm-card-head">
+            <span>模型键 <b>{{ summary.keys.length }}</b></span>
+          </div>
+          <ul>
+            <li v-for="k in summary.keys" :key="k.key" :class="{ on: keyFilter === k.key }" @click="pickKey(k.key)">
+              <code>{{ k.key }}</code>
+              <span class="tm-key-title">{{ k.title }}</span>
+              <span class="tm-key-kind" :class="k.kind ?? 'none'">{{ k.kind === 'dedicated' ? '专属' : '族' }}</span>
+              <span class="tm-key-count">{{ k.ids.length }}</span>
+            </li>
+          </ul>
+          <div class="tm-card-head sub">
+            <span>未被使用的键 <b>{{ summary.unusedKeys.length }}</b></span>
+          </div>
+          <p v-if="!summary.unusedKeys.length" class="tm-dash tm-pad">无</p>
+          <ul v-else>
+            <li v-for="u in summary.unusedKeys" :key="u.key">
+              <code>{{ u.key }}</code>
+              <span class="tm-key-title">{{ u.source === 'builtin' ? '内核保留' : '注册表' }}</span>
+            </li>
+          </ul>
+          <!-- 口径说明：右侧留白改成有信息量的图例，不空着 -->
+          <div class="tm-legend">
+            <div class="tm-card-head sub"><span>四类口径</span></div>
+            <p><b class="ok">①</b> 有专门为这类物件搭的 3D 形状</p>
+            <p><b class="pri">②</b> 无专属形状，共用通用类别模型</p>
+            <p><b class="warn">③</b> 判成设备但无模型 → 带铭牌灰盒</p>
+            <p><b class="mut">④</b> 展示件 / 区域框，不进 3D</p>
+            <p class="tm-legend-note">"专属 / 族"是 <code>model-catalog.ts</code> 里的声明，不按"几个图元在用"推：同类物件共用专属键是对的，不同类挤在一个键上才是错配。</p>
+          </div>
+        </aside>
+      </section>
+    </div>
+
+    <el-drawer
+      :model-value="Boolean(selected)"
+      direction="rtl"
+      size="440px"
+      :with-header="false"
+      modal-class="tm-drawer-overlay"
+      data-testid="tm-drawer"
+      @close="selected = null"
+    >
       <template v-if="selected">
         <div class="tm-detail">
           <div class="tm-detail-head">
-            <img v-if="selected.thumbnail" :src="selected.thumbnail" alt="" class="tm-thumb" />
-            <div>
-              <h3>{{ selected.title }}</h3>
-              <code class="tm-id">{{ selected.id }}</code>
-            </div>
+            <span class="tm-detail-title">
+              <strong>{{ selected.title }}</strong>
+              <code>{{ selected.id }}</code>
+            </span>
+            <span class="tm-detail-tail">
+              <span class="tm-tier" :class="`t${selected.tier}`">
+                {{ TIER_META[selected.tier].badge }} {{ TIER_META[selected.tier].label }}
+              </span>
+              <button class="tm-close" title="关闭" aria-label="关闭" @click="selected = null">×</button>
+            </span>
           </div>
+
+          <!-- 2D 符号 ↔ 3D 模型 并排；3D 由运行时同一套 classify + 注册表生成 -->
+          <div class="tm-preview">
+            <figure class="tm-preview-2d">
+              <img v-if="selected.thumbnail" :src="selected.thumbnail" alt="" />
+              <figcaption>2D 图元</figcaption>
+            </figure>
+            <figure class="tm-preview-3d">
+              <MtTwinViewer
+                v-if="previewDoc"
+                ref="pvRef"
+                :doc="previewDoc"
+                :doc-key="selected.id"
+                :classify="classifyTwin"
+                background="#10151b"
+                scene-background="#10151b"
+                ground-color="#1a2230"
+              />
+              <div v-else class="tm-preview-empty">
+                {{ TIER_META[selected.tier].badge }} 这类图元不进 3D
+                <small>{{ TIER_META[selected.tier].hint }}</small>
+              </div>
+              <figcaption>{{ previewDoc ? '3D 模型（实时生成）' : '不进 3D' }}</figcaption>
+            </figure>
+          </div>
+
           <dl>
-            <dt>类别</dt>
-            <dd><span class="tm-tier" :class="`t${selected.tier}`">{{ TIER_META[selected.tier].badge }} {{ TIER_META[selected.tier].label }}</span></dd>
             <dt>说明</dt>
             <dd>{{ TIER_META[selected.tier].hint }}</dd>
             <dt>模型键</dt>
@@ -265,56 +421,170 @@ function downloadCsv(): void {
 </template>
 
 <style scoped>
-.tm-page { height: 100vh; display: flex; flex-direction: column; background: var(--el-bg-color); color: var(--el-text-color-primary); }
-.tm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 18px 20px 10px; }
-.tm-title h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
-.tm-sub { margin: 6px 0 0; font-size: 12px; color: var(--el-text-color-secondary); }
-.tm-sub b { color: var(--el-color-primary); }
-.tm-actions { display: flex; align-items: center; gap: 8px; }
+/* 顶栏/品牌/导航样式来自 src/styles/screen-list.css（全局），这里只写本页主体 */
+.tm-page { min-height: 100vh; background: var(--el-bg-color); color: var(--el-text-color-primary); }
+.tm-content {
+  max-width: 1480px; margin: 0 auto; padding: 22px 32px 40px;
+  display: flex; flex-direction: column; gap: 16px;
+  min-height: calc(100vh - 56px);
+}
+.tm-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.tm-pagehead h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: .2px; }
+.tm-sub { margin: 5px 0 0; font-size: 12px; color: var(--el-text-color-secondary); }
 .tm-search { width: 260px; }
-.tm-stats { display: flex; gap: 10px; padding: 0 20px 10px; }
-.tm-stat { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--el-border-color-light);
-  border-radius: 10px; background: var(--el-fill-color-blank); cursor: pointer; transition: .15s; }
-.tm-stat:hover { border-color: var(--el-color-primary); }
-.tm-stat.on { border-color: var(--el-color-primary); box-shadow: 0 0 0 1px var(--el-color-primary) inset; }
-.tm-stat-badge { font-size: 18px; }
-.tm-stat-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
-.tm-stat-text strong { font-size: 18px; }
+.tm-count { margin-left: auto; }
+
+/* 四类统计：卡片语言与 .screen-card 一致（lighter 描边 + radius 10 + hover 抬升） */
+.tm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tm-stat {
+  position: relative; display: flex; align-items: center; gap: 12px; overflow: hidden;
+  padding: 12px 16px; border: 1px solid var(--el-border-color-lighter); border-radius: 10px;
+  background: var(--el-bg-color); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.tm-stat:hover {
+  border-color: var(--el-color-primary);
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--el-color-primary) 35%, rgba(0, 0, 0, .35));
+}
+.tm-stat.on { border-color: var(--el-color-primary); }
+.tm-stat-badge { font-size: 20px; line-height: 1; color: var(--el-color-primary); }
+.tm-stat.s2 .tm-stat-badge { color: var(--el-color-info); }
+.tm-stat.s3 .tm-stat-badge { color: var(--el-color-warning); }
+.tm-stat.s4 .tm-stat-badge { color: var(--el-text-color-secondary); }
+.tm-stat-text { display: flex; flex-direction: column; line-height: 1.2; }
+.tm-stat-text strong { font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 700; }
 .tm-stat-text small { font-size: 11px; color: var(--el-text-color-secondary); }
-.tm-body { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 20px 18px; }
-.tm-table-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--el-border-color-light); border-radius: 10px; overflow: auto; }
-.tm-filterbar { padding: 6px 12px; font-size: 12px; background: var(--el-fill-color-light); }
+.tm-stat-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--el-color-primary); opacity: 0; transition: opacity .18s; }
+.tm-stat.on .tm-stat-bar { opacity: 1; }
+.tm-stat.s2 .tm-stat-bar { background: var(--el-color-info); }
+.tm-stat.s3 .tm-stat-bar { background: var(--el-color-warning); }
+.tm-stat.s4 .tm-stat-bar { background: var(--el-text-color-secondary); }
+
+.tm-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 318px; gap: 14px; }
+.tm-card {
+  border: 1px solid var(--el-border-color-lighter); border-radius: 10px;
+  background: var(--el-bg-color); overflow: hidden;
+}
+.tm-table-card { display: flex; flex-direction: column; min-height: 0; }
+.tm-card-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 14px; border-bottom: 1px solid var(--el-border-color-lighter);
+  font-size: 12px; color: var(--el-text-color-secondary);
+}
+.tm-card-head b { color: var(--el-text-color-primary); }
+.tm-card-head.sub { margin-top: 6px; }
+.tm-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--el-color-primary) 12%, transparent); color: var(--el-color-primary);
+}
+.tm-chip code { font-family: ui-monospace, Consolas, monospace; }
+.tm-chip-x { border: none; background: none; padding: 0 0 0 2px; color: inherit; cursor: pointer; font-size: 13px; line-height: 1; }
 .tm-table { flex: 1; min-height: 0; }
+.tm-table :deep(tr) { cursor: pointer; }
+.tm-row-thumb {
+  width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 8px;
+  padding: 1px; border-radius: 4px;
+  /* 图元 SVG 的轮廓是深色描边（为浅底设计）：给一个小浅底，深色主题下也看得清 */
+  background: #e9eef5;
+}
 .tm-id { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .tm-name { margin-left: 8px; font-size: 12px; color: var(--el-text-color-secondary); }
 .tm-origin { font-size: 12px; color: var(--el-text-color-secondary); }
 .tm-key { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--el-fill-color-light); }
 .tm-key.ok { color: var(--el-color-success); }
 .tm-key.bad { color: var(--el-color-warning); }
-.tm-tier { font-size: 12px; white-space: nowrap; padding: 1px 6px; border-radius: 4px; background: var(--el-fill-color-light); }
-.tm-tier.t1 { color: var(--el-color-success); }
-.tm-tier.t2 { color: var(--el-color-primary); }
-.tm-tier.t3 { color: var(--el-color-warning); }
+.tm-tier { font-size: 12px; white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: var(--el-fill-color-light); }
+.tm-tier.t1 { color: var(--el-color-success); background: color-mix(in srgb, var(--el-color-success) 12%, transparent); }
+.tm-tier.t2 { color: var(--el-color-primary); background: color-mix(in srgb, var(--el-color-primary) 12%, transparent); }
+.tm-tier.t3 { color: var(--el-color-warning); background: color-mix(in srgb, var(--el-color-warning) 14%, transparent); }
 .tm-tier.t4 { color: var(--el-text-color-secondary); }
-.tm-flag { display: inline-block; margin-right: 4px; padding: 0 6px; font-size: 11px; border-radius: 4px; background: var(--el-fill-color-light); color: var(--el-text-color-secondary); }
-.tm-flag.warn { color: var(--el-color-danger); }
+.tm-flag { display: inline-block; margin-right: 4px; padding: 0 7px; font-size: 11px; border-radius: 999px; background: var(--el-fill-color-light); color: var(--el-text-color-secondary); }
+.tm-flag.warn { color: var(--el-color-danger); background: color-mix(in srgb, var(--el-color-danger) 10%, transparent); }
 .tm-dash { color: var(--el-text-color-secondary); }
-.tm-keys { width: 300px; overflow: auto; border: 1px solid var(--el-border-color-light); border-radius: 10px; padding: 10px 12px; }
-.tm-keys h2 { margin: 4px 0 8px; font-size: 13px; display: flex; justify-content: space-between; }
-.tm-keys h2 small { color: var(--el-text-color-secondary); font-weight: 400; }
-.tm-keys .tm-unused { margin-top: 16px; }
-.tm-keys ul { list-style: none; margin: 0; padding: 0; }
-.tm-keys li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.tm-pad { padding: 0 14px 10px; margin: 0; }
+
+.tm-keys { overflow: auto; }
+.tm-keys ul { list-style: none; margin: 0; padding: 4px 8px 8px; }
+.tm-keys li { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
 .tm-keys li:hover, .tm-keys li.on { background: var(--el-fill-color-light); }
+.tm-keys li.on code { color: var(--el-color-primary); }
 .tm-keys code { font-family: ui-monospace, Consolas, monospace; }
 .tm-key-title { flex: 1; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-key-kind { font-size: 11px; color: var(--el-text-color-secondary); }
-.tm-key-count { font-weight: 600; }
-.tm-detail { padding: 4px 4px 12px; }
-.tm-detail-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
-.tm-thumb { width: 64px; height: 64px; object-fit: contain; border: 1px solid var(--el-border-color-light); border-radius: 8px; padding: 4px; background: var(--el-fill-color-blank); }
-.tm-detail h3 { margin: 0 0 4px; font-size: 15px; }
-.tm-detail dl { display: grid; grid-template-columns: 76px 1fr; gap: 8px 10px; margin: 0; font-size: 12px; }
+.tm-key-count { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+
+/* 口径图例（占用右侧面板下半部，避免大片留白） */
+.tm-legend { border-top: 1px solid var(--el-border-color-lighter); margin-top: 6px; padding-bottom: 12px; }
+.tm-legend p { display: flex; gap: 8px; margin: 6px 14px; font-size: 12px; color: var(--el-text-color-secondary); }
+.tm-legend p b { width: 14px; flex: none; font-weight: 600; }
+.tm-legend .ok { color: var(--el-color-success); }
+.tm-legend .pri { color: var(--el-color-primary); }
+.tm-legend .warn { color: var(--el-color-warning); }
+.tm-legend .mut { color: var(--el-text-color-secondary); }
+.tm-legend-note {
+  margin: 10px 14px 0 !important; padding-top: 8px; font-size: 11px !important; line-height: 1.55;
+  border-top: 1px dashed var(--el-border-color-lighter);
+}
+.tm-legend-note code { font-family: ui-monospace, Consolas, monospace; }
+
+/* 抽屉 */
+.tm-detail { padding: 4px 2px 16px; display: flex; flex-direction: column; gap: 14px; }
+.tm-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tm-detail-title { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tm-detail-title strong { font-size: 16px; }
+.tm-detail-title code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--el-text-color-secondary); }
+.tm-detail-tail { display: inline-flex; align-items: center; gap: 8px; }
+.tm-close {
+  width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; cursor: pointer;
+  background: var(--el-fill-color-light); color: var(--el-text-color-secondary);
+  font-size: 16px; line-height: 1;
+}
+.tm-close:hover { color: var(--el-color-primary); }
+.tm-preview { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
+.tm-preview figure { margin: 0; border: 1px solid var(--el-border-color-lighter); border-radius: 10px; overflow: hidden; position: relative; }
+.tm-preview figcaption {
+  position: absolute; left: 8px; top: 6px; font-size: 11px; letter-spacing: .5px;
+  pointer-events: none;
+}
+/* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
+.tm-preview-2d { display: flex; align-items: center; justify-content: center; min-height: 150px; background: #eef2f7; }
+.tm-preview-2d figcaption { color: rgba(20, 30, 45, .55); }
+.tm-preview-2d img { width: 84px; height: 84px; object-fit: contain; }
+.tm-preview-3d { height: 230px; background: #10151b; }
+.tm-preview-3d figcaption { color: rgba(255, 255, 255, .58); }
+.tm-preview-3d :deep(.twin-view) { height: 100%; background: #10151b; }
+.tm-preview-3d :deep(.twin-stage) { height: 100%; }
+/* 单设备取景：内核的相机距离有 12m 下限（厂区总览用），单个小设备会显得很远。
+   这里在预览窗里放大画布（纯展示，不参与交互），等价于把镜头推近。 */
+.tm-preview-3d :deep(.twin-stage canvas) { transform: scale(1.9); transform-origin: 50% 54%; }
+/* 抽屉里空间小：只留模型本身；标题卡 / 视图按钮 / 图例 / KPI / 报告 / 铭牌都藏掉 */
+.tm-preview-3d :deep(.twin-title),
+.tm-preview-3d :deep(.twin-nav),
+.tm-preview-3d :deep(.twin-legend),
+.tm-preview-3d :deep(.twin-kpis),
+.tm-preview-3d :deep(.twin-report),
+.tm-preview-3d :deep(.twin-plate) { display: none; }
+.tm-preview-empty {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  color: rgba(255, 255, 255, .72); font-size: 13px; padding: 16px; text-align: center;
+}
+.tm-preview-empty small { font-size: 11px; color: rgba(255, 255, 255, .5); }
+.tm-detail dl { display: grid; grid-template-columns: 72px 1fr; gap: 8px 10px; margin: 0; font-size: 12px; }
 .tm-detail dt { color: var(--el-text-color-secondary); }
 .tm-detail dd { margin: 0; word-break: break-word; }
+.tm-detail dd code { font-family: ui-monospace, Consolas, monospace; }
+</style>
+
+<style>
+/* 抽屉 teleport 到 body：容器本身只能用非 scoped 规则。
+   给面板清楚的边界与投影——否则抽屉底色与页面同色，只能靠内容猜"从哪里开始"。 */
+.tm-drawer-overlay .el-drawer {
+  background: var(--el-bg-color-overlay);
+  border-left: 1px solid var(--el-border-color);
+  box-shadow: -18px 0 42px -22px rgba(0, 0, 0, 0.6);
+}
+/* 浅色主题下 success 绿文字对比度不足（白底约 4.05:1）：压深一档到 AA（约 5.3:1） */
+html:not(.dark) .tm-key.ok,
+html:not(.dark) .tm-tier.t1,
+html:not(.dark) .tm-legend .ok { color: #136b39; }
 </style>

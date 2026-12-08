@@ -61,12 +61,21 @@ export interface SymbolSource {
   type: string
   origin: 'host' | 'pack'
   thumbnail: string
+  /** 图元原始宽高（px）：工具页的 3D 预览按它造 2D 框，保持与符号一致的比例 */
+  width?: number
+  height?: number
 }
 
 export function symbolUniverse(): SymbolSource[] {
   return [
-    ...allSymbols().map((s) => ({ id: s.id, title: s.title, type: String(s.type), origin: 'host' as const, thumbnail: s.thumbnail ?? '' })),
-    ...packSymbols().map((s) => ({ id: s.id, title: s.title, type: String(s.type), origin: 'pack' as const, thumbnail: s.thumbnail ?? '' })),
+    ...allSymbols().map((s) => ({
+      id: s.id, title: s.title, type: String(s.type), origin: 'host' as const,
+      thumbnail: s.thumbnail ?? '', width: s.width, height: s.height,
+    })),
+    ...packSymbols().map((s) => ({
+      id: s.id, title: s.title, type: String(s.type), origin: 'pack' as const,
+      thumbnail: s.thumbnail ?? '', width: s.width, height: s.height,
+    })),
   ]
 }
 

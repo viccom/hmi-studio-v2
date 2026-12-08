@@ -39,9 +39,9 @@ test.describe('3D 模型映射清单', () => {
     await expect(table.locator('.el-table__body tr')).toHaveCount(2)
     await expect(table.locator('.el-table__body tr').first()).toContainText('valve:ball')
 
-    // 清空搜索 + 清除键筛选，点行 → 明细抽屉（类别 + 模型键 + 同键图元）
+    // 清空搜索 + 清除键筛选（筛选条改为可关闭的 chip），点行 → 明细抽屉（类别 + 模型键 + 同键图元）
     await page.getByTestId('tm-search').fill('')
-    await page.locator('.tm-filterbar').getByText('清除').click()
+    await page.locator('.tm-chip', { hasText: 'valve:ball' }).locator('.tm-chip-x').click()
     await expect(table.locator('.el-table__body tr')).toHaveCount(202)
     await table.locator('.el-table__body tr').filter({ hasText: 'ah-pump' }).first().click()
     const drawer = page.getByTestId('tm-drawer')
@@ -49,5 +49,18 @@ test.describe('3D 模型映射清单', () => {
     await expect(drawer).toContainText('族共用')
     await expect(drawer).toContainText('pump')
     await expect(drawer).toContainText('pi-pump-centrifugal')
+
+    // 抽屉里的 3D 预览：同一套 classify 生成的模型 + 喂了演示值（铭牌显示运行）
+    await expect(drawer.locator('.tm-preview-2d img')).toBeVisible()
+    await expect(drawer.locator('.tm-preview-3d canvas')).toBeVisible()
+    await expect(drawer.locator('[data-testid="twin-plate"]')).toContainText('ah-pump')
+
+    // ④ 类（展示件）没有 3D：抽屉里不出 canvas，只给"不进 3D"说明
+    await page.keyboard.press('Escape')
+    await page.getByTestId('tm-search').fill('ah-panel-title')
+    await page.locator('.el-table__body tr').first().click()
+    const drawer2 = page.getByTestId('tm-drawer')
+    await expect(drawer2).toContainText('不进 3D')
+    await expect(drawer2.locator('.tm-preview-3d canvas')).toHaveCount(0)
   })
 })
