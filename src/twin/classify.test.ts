@@ -198,10 +198,10 @@ describe('S2：设备图元自带的 twin 节（makeRegistryClassify 查表）',
     'ah-pump', 'ah-fan', 'ah-agitator', 'ah-motor', 'ah-tank', 'ah-level-gauge',
     'ah-gate-valve', 'ah-butterfly-valve', 'ah-check-valve', 'ah-ball-valve', 'ah-safety-valve',
     'ah-solenoid-valve', 'ah-flow-meter',
-    'ah-gauge-pressure', 'ah-thermometer', 'ah-water-meter', 'ah-gas-meter', 'ah-power-gauge', 'ah-wind-turbine',
+    'ah-gauge-pressure', 'ah-thermometer', 'ah-water-meter', 'ah-gas-meter', 'ah-power-gauge', 'ah-wind-turbine', 'ah-bracket',
   ]
 
-  it('19 个设备图元都声明了 twin 节（新增图元忘了写 = 这条红）', () => {
+  it('20 个设备图元都声明了 twin 节（新增图元忘了写 = 这条红）', () => {
     for (const tag of DEVICE_TAGS) {
       const s = allSymbols().find((x) => x.id === tag)
       expect(s, tag).toBeTruthy()

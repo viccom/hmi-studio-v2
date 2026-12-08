@@ -217,6 +217,7 @@ export function buildCatalogScreen(): ScreenDoc {
       svgItem('ah-agitator', cid('agitator'), { left: 326, top: 158, scale: 1.15 }),
       svgItem('ah-motor', cid('motor'), { left: 398, top: 168, scale: 1.2, rotate360: true }),
       // 风力发电机（2026-12-08，img2threejs 产物）：animation 绑 cpu_percent（>0.5 恒真）→ 2D 叶轮转 + 3D 叶轮随 run 位转
+      svgItem('ah-bracket', cid('bracket'), { left: 680, top: 176, scale: 1.0 }),
       svgItem('ah-wind-turbine', cid('wind-turbine'), { left: 560, top: 150, scale: 1.0, binds: [bind(cid('wind-turbine'), 'rsiot.cpu_percent', 'props.animation.val', [
         trig(cid('wind-turbine') + '-run', '>', 0.5, cid('wind-turbine'), true, 'props.animation.val'),
         trig(cid('wind-turbine') + '-stop', '<=', 0.5, cid('wind-turbine'), false, 'props.animation.val'),

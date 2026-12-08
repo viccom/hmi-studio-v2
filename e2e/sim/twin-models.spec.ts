@@ -14,17 +14,17 @@ test.describe('3D 模型映射清单', () => {
     const table = page.getByTestId('tm-table')
     await expect(table).toBeVisible({ timeout: 30_000 })
 
-    // 四类计数（总 203 = 15 + 28 + 112 + 48）
-    await expect(page.getByTestId('tm-count-1')).toHaveText('15')
+    // 四类计数（总 204 = 16 + 28 + 112 + 48）
+    await expect(page.getByTestId('tm-count-1')).toHaveText('16')
     await expect(page.getByTestId('tm-count-2')).toHaveText('28')
     await expect(page.getByTestId('tm-count-3')).toHaveText('112')
     await expect(page.getByTestId('tm-count-4')).toHaveText('48')
 
     // ① 专属：14 行；点第二次恢复全库
     await page.getByTestId('tm-stat-1').click()
-    await expect(table.locator('.el-table__body tr')).toHaveCount(15)
+    await expect(table.locator('.el-table__body tr')).toHaveCount(16)
     await page.getByTestId('tm-stat-1').click()
-    await expect(table.locator('.el-table__body tr')).toHaveCount(203)
+    await expect(table.locator('.el-table__body tr')).toHaveCount(204)
 
     // ③ 灰盒：112 行全是 hp-*（行业包未建模设备）
     await page.getByTestId('tm-stat-3').click()
@@ -42,7 +42,7 @@ test.describe('3D 模型映射清单', () => {
     // 清空搜索 + 清除键筛选（筛选条改为可关闭的 chip），点行 → 明细抽屉（类别 + 模型键 + 同键图元）
     await page.getByTestId('tm-search').fill('')
     await page.locator('.tm-chip', { hasText: 'valve:ball' }).locator('.tm-chip-x').click()
-    await expect(table.locator('.el-table__body tr')).toHaveCount(203)
+    await expect(table.locator('.el-table__body tr')).toHaveCount(204)
     await table.locator('.el-table__body tr').filter({ hasText: 'ah-pump' }).first().click()
     const drawer = page.getByTestId('tm-drawer')
     await expect(drawer).toBeVisible()

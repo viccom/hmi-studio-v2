@@ -48,6 +48,7 @@ export const MODEL_CATALOG: Record<string, TwinModelMeta> = {
   'valve:control': { title: '控制阀（通用）', kind: 'family', family: '阀门', note: '截止阀/调节阀/三通阀共用圆顶执行器形' },
   compressor: { title: '压缩机', kind: 'family', family: '旋转机械', note: '螺杆机示意（宿主 registerTwinModel 注册）' },
   'wt-turbine': { title: '风力发电机', kind: 'dedicated', note: 'img2threejs 管线产物：上风向三叶 HAWT（塔筒+机舱+叶轮 loft）' },
+  'forma-bracket': { title: 'Forma 支架（GLB）', kind: 'dedicated', note: 'Forma 建模引擎产出 GLB，经 glb-models.ts B2 桥注册' },
   switch: { title: '开关', kind: 'family', family: '电气', note: '内核内置键；当前无图元使用（清单会标"未使用"）' },
 }
 

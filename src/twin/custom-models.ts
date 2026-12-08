@@ -11,6 +11,7 @@ import { MAT, mesh, registerTwinModel } from '@iotgit/hmi-core/twin'
 import type { TwinItem, TwinModel } from '@iotgit/hmi-core/twin'
 import { registerValveModels } from './valve-models'
 import { registerWtTurbine } from './wt-turbine'
+import { registerGlbModel } from './glb-models'
 
 /** 螺杆压缩机：卧式机体 + 顶部立式油气分离罐 + 底座（尺寸全来自 2D 盒子的 w/d/h） */
 export function buildCompressorModel(item: TwinItem): TwinModel {
@@ -45,4 +46,6 @@ export function registerDemoTwinModels(): void {
   registerTwinModel('compressor', buildCompressorModel)
   registerValveModels()
   registerWtTurbine()
+  // B2 桥（2026-12-08）：Forma 产出的 GLB 直接注册成孪生模型键（public/models/）
+  registerGlbModel('forma-bracket', '/models/bracket.glb', { targetSize: 3 })
 }

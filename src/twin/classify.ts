@@ -96,6 +96,8 @@ const AH_OVERRIDES: Record<string, TwinSymbolRule> = {
   'ah-motor': { model: 'motor', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
   // 风力发电机（2026-12-08，img2threejs 产物）：塔筒+三叶轮的高瘦机，elevation 占地（同泵/风机家族）
   'ah-wind-turbine': { model: 'wt-turbine', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  // Forma 支架（B2 桥）：GLB 由 glb-models.ts 注册，模型键指向文件资产
+  'ah-bracket': { model: 'forma-bracket', binding: 'none', extents: elevation },
   // 立式容器：0 尺寸兜底
   'ah-tank': { model: 'tank', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extents: vessel },
   // 液位计：细罐当仪表读，模型键按"仪表=instrument"归类，液位角色照常

@@ -16,7 +16,7 @@ export interface SymbolGroupDef {
 export const SYMBOL_GROUP_DEFS: SymbolGroupDef[] = [
   {
     title: '过程设备',
-    ids: ['ah-pump', 'ah-fan', 'ah-agitator', 'ah-motor', 'ah-tank', 'ah-level-gauge', 'ah-wind-turbine'],
+    ids: ['ah-pump', 'ah-fan', 'ah-agitator', 'ah-motor', 'ah-tank', 'ah-level-gauge', 'ah-wind-turbine', 'ah-bracket'],
   },
   {
     title: '阀门管件',

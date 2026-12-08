@@ -67,6 +67,7 @@
 //   ah-hist-trend    历史趋势（浅色）——消费 BI 通道 B 信封，操作层画面就地看历史
 import type { HmiSymbol } from './types'
 import { windTurbine } from './wind-turbine'
+import { bracket } from './bracket'
 import { pumpCentrifugal } from './pump-centrifugal'
 import { gateValve } from './gate-valve'
 import { butterflyValve } from './butterfly-valve'
@@ -192,6 +193,7 @@ const SYMBOLS: HmiSymbol[] = [
   kpiCard,
   legend,
   windTurbine,
+  bracket,
 ]
 
 export function allSymbols(): HmiSymbol[] {

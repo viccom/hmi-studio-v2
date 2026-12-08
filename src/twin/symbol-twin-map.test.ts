@@ -26,13 +26,13 @@ const row = (id: string) => {
 describe('全库分布（2026-12-08 实测口径）', () => {
   it('图元总数 = 宿主 + 行业包', () => {
     expect(rows.length).toBe(symbolUniverse().length)
-    expect(rows.length).toBe(203)
+    expect(rows.length).toBe(204)
   })
 
   it('四类分布：①14 ②28 ③112 ④48', () => {
-    expect(summary.tiers).toEqual({ 1: 15, 2: 28, 3: 112, 4: 48 })
+    expect(summary.tiers).toEqual({ 1: 16, 2: 28, 3: 112, 4: 48 })
     // ①+② 必须等于"有真形状的设备数"（42），这是既有的实测口径
-    expect(summary.tiers[1] + summary.tiers[2]).toBe(43)
+    expect(summary.tiers[1] + summary.tiers[2]).toBe(44)
   })
 
   it('灰盒 112 个全是 hp-*（行业包未建模的工艺设备）', () => {
@@ -64,7 +64,7 @@ describe('键的可解析性与登记', () => {
 
   it('同一键的图元数合计 = 42（与按键清单一致）', () => {
     const sum = summary.keys.reduce((acc, k) => acc + k.ids.length, 0)
-    expect(sum).toBe(43)
+    expect(sum).toBe(44)
     expect(summary.keys[0]).toMatchObject({ key: 'tank', kind: 'family' })
     expect(summary.keys.find((k) => k.key === 'tank')!.ids.length).toBe(8)
   })
