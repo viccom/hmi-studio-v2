@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { MAT, mesh, registerTwinModel } from '@iotgit/hmi-core/twin'
 import type { TwinItem, TwinModel } from '@iotgit/hmi-core/twin'
 import { registerValveModels } from './valve-models'
+import { registerWtTurbine } from './wt-turbine'
 
 /** 螺杆压缩机：卧式机体 + 顶部立式油气分离罐 + 底座（尺寸全来自 2D 盒子的 w/d/h） */
 export function buildCompressorModel(item: TwinItem): TwinModel {
@@ -43,4 +44,5 @@ export function registerDemoTwinModels(): void {
   registered = true
   registerTwinModel('compressor', buildCompressorModel)
   registerValveModels()
+  registerWtTurbine()
 }

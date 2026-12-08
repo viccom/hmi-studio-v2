@@ -66,6 +66,7 @@
 //   ah-dev-faceplate 设备面板——PV/限值带/量程条/可选控制区/趋势/报警页脚（L3/L4）
 //   ah-hist-trend    历史趋势（浅色）——消费 BI 通道 B 信封，操作层画面就地看历史
 import type { HmiSymbol } from './types'
+import { windTurbine } from './wind-turbine'
 import { pumpCentrifugal } from './pump-centrifugal'
 import { gateValve } from './gate-valve'
 import { butterflyValve } from './butterfly-valve'
@@ -190,6 +191,7 @@ const SYMBOLS: HmiSymbol[] = [
   panelTitle,
   kpiCard,
   legend,
+  windTurbine,
 ]
 
 export function allSymbols(): HmiSymbol[] {
