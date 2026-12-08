@@ -399,7 +399,8 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
 
 <style scoped>
 .twin-pane {
-  flex: 0 0 400px; min-width: 0; display: flex; flex-direction: column;
+  /* 宽度由 EditView 的 paneStyle（flex-basis 比例）决定；这里只兜底 */
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
   border-left: 1px solid var(--el-border-color-light); background: var(--el-bg-color);
   min-height: 0;
 }

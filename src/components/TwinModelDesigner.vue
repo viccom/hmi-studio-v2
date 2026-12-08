@@ -268,10 +268,15 @@ const PH = 400
 const pvRef = ref<InstanceType<typeof MtTwinViewer>>()
 const previewRev = ref(0)
 let revTimer: ReturnType<typeof setTimeout> | undefined
-watch(draft, () => {
-  if (revTimer) clearTimeout(revTimer)
-  revTimer = setTimeout(() => { previewRev.value += 1 }, 250)
-}, { deep: true })
+/** 只盯会影响形状的字段（改名不重建预览） */
+watch(
+  () => [draft.value.parts, draft.value.ref, draft.value.orientation, draft.value.behaviors, draft.value.anchor],
+  () => {
+    if (revTimer) clearTimeout(revTimer)
+    revTimer = setTimeout(() => { previewRev.value += 1 }, 250)
+  },
+  { deep: true },
+)
 
 const editorItem = computed<IDoneJson | null>(() => {
   const id = props.selection.length === 1 ? props.selection[0] : null
