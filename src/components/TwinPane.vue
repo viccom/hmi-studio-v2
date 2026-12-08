@@ -281,6 +281,7 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
               data-testid="tp-model"
               :disabled="hiddenOnly"
               filterable
+              fit-input-width
               @change="apply"
             >
               <el-option value="inherit" label="默认（跟随图元语义）" />
