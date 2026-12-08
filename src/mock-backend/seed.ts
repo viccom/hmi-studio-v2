@@ -21,7 +21,7 @@ import type { MockDb } from './store'
 import { buildIotScreens, buildIotFaceplates } from '../screen-assets/iot-screens'
 import { buildIotBiStationScreen } from '../screen-assets/iot-bi-screen'
 import { buildDemoScreen, buildCatalogScreen } from '../screen-assets/demo-screen'
-import { buildTwinDemoScreen, buildTwinTemplateScreen } from '../screen-assets/twin-demo'
+import { buildTwinDemoScreen, buildTwinTemplateScreen, buildValveShowcaseScreen } from '../screen-assets/twin-demo'
 import { buildHomeScreens } from '../screen-assets/home-screens'
 import { buildPlantScene } from '../modules3d/adapter/plant-scene'
 
@@ -49,6 +49,8 @@ export function seedAll(db: MockDb): void {
   put('screens', 'twin-demo-pump', buildTwinDemoScreen() as unknown as Record<string, unknown>)
   // 孪生模板（T1）：新建画面的「从孪生模板创建」内容；也 seed 一份，便于直接打开观察
   put('screens', 'twin-template', buildTwinTemplateScreen() as unknown as Record<string, unknown>)
+  // 五类阀门 2D↔3D 形状对照（2026-12-08）：一条管线串 5 个阀，验收"每个阀有自己的 3D 形状"
+  put('screens', 'valve-showcase', buildValveShowcaseScreen() as unknown as Record<string, unknown>)
 
   const home = buildHomeScreens()
   put('screens', 'home-meter-power', home.power as unknown as Record<string, unknown>)

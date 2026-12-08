@@ -891,3 +891,29 @@ e2e 用的是用例自己起的 5295，跑通不代表用户手上的 5274 也�
 **影响面（如实记录）**：这是**行为变更**——凡绑 `dev_*.valve_status` 的图元，运行页的值从"0/关"变为"1/开"，
 包括 3 张 iot 工艺画面、`demo-screen` 与 `twin-demo`、2 张家庭三表画面。命令下发（`$rsiot.send`）仍可写 0 关阀，
 即"默认开着、可关"；这与 `valve_open` 的既有语义一致。真实 rs-iot 后端不受影响（本改动只在仿真后端）。
+
+### 10.13 五类阀拆成五个模型键（2026-12-08，按用户"孪生要形似"的要求）
+
+**用户否掉的方案**：把 112 个 `hp-*` 按类别批量映射到 11 个内置键。原话："蝶阀、球阀、安全阀、电磁阀，
+这些阀的 2D 图元是不一样的。映射为 3D 模型后，3D 模型都一样了？……孪生的想法就是尽可能和物理世界的实物是形似的。"
+结论：**不同 2D 符号不得共用一个 3D 模型键**，键按"2D 符号的辨识特征"分。
+
+| 图元 | 旧键 | 新键 | 3D 形状（按 2D 特征搭） |
+|---|---|---|---|
+| `ah-gate-valve` | `valve:gate` | **不变**（内核内置） | 手轮 + 上升阀杆 |
+| `ah-butterfly-valve` | `valve:control` | `valve:butterfly` | 薄对夹阀体（wafer）+ 可转阀板 + 顶置横杆 |
+| `ah-ball-valve` | `valve:control` | `valve:ball` | 球形阀体 + 顶置长扳手（开时顺管、关时横管，与 2D `--ah-hdl` 同语义） |
+| `ah-safety-valve` | `valve:control` | `valve:safety` | 角式阀体（下进侧出）+ 弹簧罩（5 圈缠绕）+ 提升杠杆 |
+| `ah-solenoid-valve` | `valve:control` | `valve:solenoid` | 领结阀体 + 方形线圈盒（铜条绕组）+ 动铁芯（通电吸起） |
+
+- 新增 `src/twin/valve-models.ts`（4 个构造器 + `registerValveModels()`），由 `custom-models.ts` 的
+  `registerDemoTwinModels()` 一并注册（K4 注册表；`ViewView` / `TwinPane` 都已调用，幂等）；
+  尺寸仍守内核约定 `s = min(w,d)×0.85`、`pipeStub(-s/2, s/2)`、法兰 `±s×0.22`——改了就管线脱开。
+- 单测 `src/twin/valve-models.test.ts`（**6/6**）：几何指纹（网格数 + 几何体计数 + 包围盒）两两不同；
+  喂"运行"40 帧后姿态确实变化（球阀/蝶阀初始=关，否则"静止与运行一样"会假绿）；图元语义 ↔ 模型键两处一致。
+- 演示画面 `buildValveShowcaseScreen()`（`/view/valve-showcase?mode=both`）：罐 → 闸阀 → 蝶阀 → 球阀 →
+  安全阀 → 电磁阀 → 流量计，6 条 sys-line 串成一条 3D 管线；状态取真实点位（安全阀绑 `dev_pt1.fault`，
+  平时关闭、剧本 240–260s 抬起，能看见开合）。单测 `valve-showcase.test.ts`（**4/4**）：5 个阀归 5 个不同键、
+  每个键都有构造器（不落 generic）、每条管线两端都是本画面设备（不断头）。
+- 门禁：`vue-tsc` 0 错误；`vitest` **65 文件 / 996 passed**；`build` 12.5s（入口包 4,487.66 kB 不变）；
+  `e2e:sim` **30/30**。浏览器实测：7 块铭牌（安全阀"停止"、其余"运行"）、2D 27 个图元 0 被裁、13 条文字全在。

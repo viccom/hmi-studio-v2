@@ -392,3 +392,111 @@ export function buildTwinTemplateScreen(): ScreenDoc {
     json: [...devices, ...links, ...texts, ...overlays], eventList: [], eventFlow: [],
   }
 }
+
+/**
+ * 五类阀门 2D↔3D 形状对照画面（2026-12-08）。
+ *
+ * 一张"看得见形似"的验收画面：罐 → 闸阀 → 蝶阀 → 球阀 → 安全阀 → 电磁阀 → 流量计，
+ * 六个管段（sys-line）串成一条 3D 管线。五类阀各有专属模型键（`valve:gate` 是内核内置，
+ * 其余四个由宿主 `registerValveModels()` 注册到 K4 模型注册表），2D 符号的辨识特征
+ * （手轮 / 薄碟 / 球体+扳手 / 角式+弹簧 / 线圈方块）在 3D 里都有对应构件。
+ *
+ * 状态全部取自仿真点位（不写死颜色）：
+ * - 闸阀/电磁阀 ← `dev_pt1.valve_open`（投运=1）
+ * - 蝶阀/球阀   ← `dev_wm1.valve_status`（投运=1）
+ * - 安全阀     ← `dev_pt1.fault`（平时 0=关闭；剧本 240–260s 故障窗口抬起，能看见开合动作）
+ * 打开就是"四台开、安全阀关"，2D 的柄位与 3D 的杠杆/阀板/铁芯姿态一一对应。
+ */
+export function buildValveShowcaseScreen(): ScreenDoc {
+  /** 全部设备的中线 y：统一中线，3D 里才是一条直线（否则管线在阀处上下错位） */
+  const CY = 378
+  const W = 96 // 统一宽度：3D 尺寸一致，比较的是形状而不是大小
+
+  const rowItem = (
+    symbolId: string, id: string, left: number, height: number,
+    twin: IExportDoneJson['twin3d'], binds: IDoneJsonBindList[],
+    props: Record<string, unknown> = { fill: '#8c8c8c' },
+  ): IExportDoneJson => svgItem(symbolId, id, {
+    left, top: CY - height / 2, width: W, height, props, twin3d: twin, binds,
+  })
+
+  // 球阀多一条 open 位 bind：2D 的翼柄 90° 翻转与 3D 的长扳手同源（`props.open`）
+  const ballBinds = (id: string, field: string): IDoneJsonBindList[] => [
+    ...valveBinds(id, field),
+    bind(id, field, 'props.open.val', [
+      trig(`${id}-open`, '>', 0.5, id, true, 'props.open.val'),
+      trig(`${id}-close`, '<=', 0.5, id, false, 'props.open.val'),
+    ], '-open'),
+  ]
+
+  // 高度按各符号原始比例 ×1.5（64×40 / 64×48 / 64×56 / 64×64），避免拉伸变形
+  const devices: IExportDoneJson[] = [
+    rowItem('ah-tank', 'dev_pt1', 30, 128, { label: 'PT-501 吸水罐' },
+      [bind('dev_pt1', 'dev_pt1.level', 'props.h.val')], {}),
+    rowItem('ah-gate-valve', 'GV-101', 210, 60, { label: 'GV-101 闸阀（手轮）' },
+      valveBinds('GV-101', 'dev_pt1.valve_open')),
+    rowItem('ah-butterfly-valve', 'BFV-102', 390, 72, { label: 'BFV-102 蝶阀（薄阀体）' },
+      valveBinds('BFV-102', 'dev_wm1.valve_status')),
+    rowItem('ah-ball-valve', 'BV-103', 570, 84, { label: 'BV-103 球阀（长扳手）' },
+      ballBinds('BV-103', 'dev_wm1.valve_status')),
+    rowItem('ah-safety-valve', 'PSV-104', 750, 72, { label: 'PSV-104 安全阀（弹簧罩）' },
+      valveBinds('PSV-104', 'dev_pt1.fault')),
+    rowItem('ah-solenoid-valve', 'SV-105', 930, 72, { label: 'SV-105 电磁阀（线圈）' },
+      valveBinds('SV-105', 'dev_pt1.valve_open')),
+    rowItem('ah-flow-meter', 'FT-101', 1110, 96, { label: 'FT-101 流量计' },
+      [bind('FT-101', 'dev_wm1.flow_rate', 'props.animation.val')]),
+  ]
+
+  const boxOf = (id: string): Box => {
+    const it = devices.find((d) => d.id === id)
+    if (!it) throw new Error(`valve-showcase: 连线端点 ${id} 不是本画面的设备`)
+    return it.binfo as Box
+  }
+  const port = (id: string, side: Side): [number, number] => sideMid(boxOf(id), side)
+
+  // 一条主管线：罐 → 五类阀 → 流量计（端点全部由 sideMid 从 binfo 算出，无断头）
+  const chain: Array<[string, string, string]> = [
+    ['ln-tank-gate', 'dev_pt1', 'GV-101'],
+    ['ln-gate-bfv', 'GV-101', 'BFV-102'],
+    ['ln-bfv-ball', 'BFV-102', 'BV-103'],
+    ['ln-ball-psv', 'BV-103', 'PSV-104'],
+    ['ln-psv-sv', 'PSV-104', 'SV-105'],
+    ['ln-sv-flow', 'SV-105', 'FT-101'],
+  ]
+  const links = chain.map(([id, a, b]) =>
+    link(id, [a, 'rc'], [b, 'lc'], route(port(a, 'rc'), port(b, 'lc'))))
+
+  // 2D 位号（与 3D 铭牌同一套位号，方便左右对照）
+  const NAMES: Array<[string, string, number]> = [
+    ['dev_pt1', 'PT-501 吸水罐', 30],
+    ['GV-101', 'GV-101 闸阀', 210],
+    ['BFV-102', 'BFV-102 蝶阀', 390],
+    ['BV-103', 'BV-103 球阀', 570],
+    ['PSV-104', 'PSV-104 安全阀', 750],
+    ['SV-105', 'SV-105 电磁阀', 930],
+    ['FT-101', 'FT-101 流量计', 1110],
+  ]
+  const texts: IExportDoneJson[] = [
+    ...NAMES.map(([id, text, left]) =>
+      textItem(`text-vue-vs-lbl-${id}`, { text, left, top: 456, width: 128, fontSize: 12 })),
+    // 形状对照说明（2D 侧的"图例"；3D 侧看铭牌与构件本身）
+    textItem('text-vue-vs-note-1', { text: '闸阀：手轮 + 上升阀杆（内置 valve:gate）', left: 30, top: 540, width: 520, fontSize: 13 }),
+    textItem('text-vue-vs-note-2', { text: '蝶阀：薄对夹阀体 + 可转阀板 + 横杆（valve:butterfly）', left: 30, top: 562, width: 520, fontSize: 13 }),
+    textItem('text-vue-vs-note-3', { text: '球阀：球形阀体 + 顶置长扳手（valve:ball）', left: 30, top: 584, width: 520, fontSize: 13 }),
+    textItem('text-vue-vs-note-4', { text: '安全阀：角式阀体 + 弹簧罩（valve:safety；绑故障位，平时关闭）', left: 30, top: 606, width: 520, fontSize: 13 }),
+    textItem('text-vue-vs-note-5', { text: '电磁阀：领结阀体 + 线圈方块 + 动铁芯（valve:solenoid）', left: 30, top: 628, width: 520, fontSize: 13 }),
+    textItem('text-vue-vs-note-6', { text: '五类阀 = 五个模型键，形状各按 2D 符号的辨识特征搭建', left: 30, top: 658, width: 520, fontSize: 13, fill: '#34c47a' }),
+  ]
+
+  const overlays: IExportDoneJson[] = [
+    svgItem('ah-panel-title', 'panel-title', {
+      left: 16, top: 12, width: 320, height: 72,
+      props: { title: '五类阀门 2D ↔ 3D 对照', subtitle: '同一管线串联 · 按实物搭形', show_dot: true, dot_color: '#34c47a' },
+    }),
+  ]
+
+  return {
+    name: '五类阀门（2D↔3D 对照）', group: '工业 SCADA 演示', ...canvas(),
+    json: [...devices, ...links, ...texts, ...overlays], eventList: [], eventFlow: [],
+  }
+}
