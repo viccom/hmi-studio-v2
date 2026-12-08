@@ -356,6 +356,7 @@ async function onRename(spec: TwinModelSpec): Promise<void> {
     registerSpecModel(saved)
     refreshSpecs()
     if (draft.value.id === saved.id) draft.value.name = saved.name
+    emit('saved', specKey(saved.id))
     ElMessage.success('已重命名')
   } catch { /* 取消 */ }
 }
@@ -366,6 +367,7 @@ async function onCopy(spec: TwinModelSpec): Promise<void> {
   registerSpecModel(copy)
   refreshSpecs()
   loadSpec(copy)
+  emit('saved', specKey(copy.id))
   ElMessage.success(`已复制为「${copy.name}」`)
 }
 
@@ -384,6 +386,7 @@ async function onDelete(spec: TwinModelSpec): Promise<void> {
     if (specs.value.length) loadSpec(specs.value[0]!)
     else startNew()
   }
+  emit('saved', specKey(spec.id))
   ElMessage.success('已删除')
 }
 
@@ -415,6 +418,7 @@ async function onImportFile(ev: Event): Promise<void> {
   for (const s of saved) registerSpecModel(s)
   refreshSpecs()
   if (saved[0]) loadSpec(saved[0])
+  if (saved[0]) emit('saved', specKey(saved[0].id))
   ElMessage.success(
     `已导入 ${saved.length} 个模型（同 id 的自动换新 id）` +
     (r.errors.length ? `；跳过 ${r.errors.length} 条：${r.errors[0]}` : ''),
