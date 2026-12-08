@@ -522,10 +522,12 @@ function downloadCsv(): void {
 .tm-legend .warn { color: var(--el-color-warning); }
 .tm-legend .mut { color: var(--el-text-color-secondary); }
 .tm-legend-note {
-  margin: 10px 14px 0 !important; padding-top: 8px; font-size: 11px !important; line-height: 1.55;
+  /* 这段是整句说明，不能被 .tm-legend p 的 flex 拆成左右两栏 */
+  display: block !important;
+  margin: 10px 14px 0 !important; padding-top: 8px; font-size: 11px !important; line-height: 1.6;
   border-top: 1px dashed var(--el-border-color-lighter);
 }
-.tm-legend-note code { font-family: ui-monospace, Consolas, monospace; }
+.tm-legend-note code { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 
 /* 抽屉 */
 .tm-detail { padding: 4px 2px 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -547,16 +549,29 @@ function downloadCsv(): void {
   pointer-events: none;
 }
 /* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
-.tm-preview-2d { display: flex; align-items: center; justify-content: center; min-height: 150px; background: #eef2f7; }
+.tm-preview-2d {
+  display: flex; align-items: center; justify-content: center; min-height: 150px;
+  /* 工程图纸面：深色主题下不刺眼、浅色主题下与白底有区分；黑色符号对比仍 >15:1 */
+  background: #e6ecf3;
+  box-shadow: inset 0 0 0 1px rgba(20, 40, 70, 0.08);
+}
 .tm-preview-2d figcaption { color: rgba(20, 30, 45, .55); }
 .tm-preview-2d img { width: 84px; height: 84px; object-fit: contain; }
-.tm-preview-3d { height: 230px; background: #10151b; }
+.tm-preview-3d {
+  height: 230px; background: #10151b;
+  /* 3D 视图在两种主题下都是深色（与运行页 3D 一致）；给内描边+淡投影，读成"嵌入的画布" */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
 .tm-preview-3d figcaption { color: rgba(255, 255, 255, .58); }
 .tm-preview-3d :deep(.twin-view) { height: 100%; background: #10151b; }
 .tm-preview-3d :deep(.twin-stage) { height: 100%; }
-/* 单设备取景：内核的相机距离有 12m 下限（厂区总览用），单个小设备会显得很远。
-   这里在预览窗里放大画布（纯展示，不参与交互），等价于把镜头推近。 */
-.tm-preview-3d :deep(.twin-stage canvas) { transform: scale(1.9); transform-origin: 50% 54%; }
+/* 单设备取景：内核相机按"厂区总览"取景（距离有 12m 下限、目标点在地面 y=0），
+   单个小设备会显得远、且因站在地面上而偏画面上方。预览窗里对画布做展示性变换：
+   放大 + 下移，等效"把镜头推近并对准设备中部"（纯展示，不参与交互，不改内核取景）。 */
+.tm-preview-3d :deep(.twin-stage canvas) {
+  transform: translate(0, -11%) scale(2.3);
+  transform-origin: 50% 34%;
+}
 /* 抽屉里空间小：只留模型本身；标题卡 / 视图按钮 / 图例 / KPI / 报告 / 铭牌都藏掉 */
 .tm-preview-3d :deep(.twin-title),
 .tm-preview-3d :deep(.twin-nav),
