@@ -557,6 +557,115 @@ test.describe('编辑器三态布局（P1）', () => {
   })
 })
 
+/**
+ * P3：模型设计器（2026-12-08 方案 §4 / §8）。
+ * 走用户真实路径：选中设备 → 「模型设计」页签 → 空白新建 + 加部件 → 保存（自动挂到当前图元）
+ * → 存画面 → 运行页 3D 里真的长出来（质量角标不带数字 = 无 fallback / model-missing）。
+ * 再改一次尺寸，锁住 modelsRev / 预览重建的行为：草图变了，预览 canvas 必须换新节点。
+ */
+test.describe('模型设计器（P3）', () => {
+  const SLUG4 = V2_SIM_PREFIX + 'designer'
+
+  test.afterAll(cleanupSim)
+
+  test('造 3 件 spec → 保存自动挂到图元 → 运行页 3D 正常；再改尺寸预览重建', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG4)
+    await openEditor(page, SLUG4)
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(300)
+    await page.getByTestId('tp-tab-design').click()
+    await expect(page.getByTestId('tmd-root')).toBeVisible()
+
+    // 空白新建 = 默认 1 个 body；再加 2 件 → 3 件
+    await page.getByTestId('tmd-new').click()
+    await page.getByTestId('tmd-new-blank').click()
+    await page.getByTestId('tmd-add-box').click()
+    await page.getByTestId('tmd-add-cylinder').click()
+    await page.getByTestId('tmd-name').fill('E2E 自建三件套')
+    await expect(page.getByTestId('tmd-validation')).toContainText('校验通过')
+    await expect(page.getByTestId('tmd-save')).toBeEnabled()
+    await page.getByTestId('tmd-save').click()
+
+    // 落库 + 列表出现 + 预览 canvas 挂上
+    await expect(page.locator('[data-testid^="tmd-spec-"]').filter({ hasText: 'E2E 自建三件套' })).toHaveCount(1)
+    const specId = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('webhmi_twin_specs') || '{}'))[0]!)
+    expect(specId).toMatch(/^[a-z0-9][a-z0-9-]*$/)
+    await expect(page.locator('[data-testid="tmd-preview"] canvas')).toHaveCount(1)
+
+    // 关抽屉（模态）→ 3D 属性回填刚挂上的键
+    await page.getByRole('button', { name: '关闭' }).click()
+    await page.getByTestId('tp-tab-props').click()
+    await expect(page.getByTestId('tp-model-current')).toContainText(`spec:${specId}`)
+
+    // 存画面 → 库里是"只改这一台"的覆写
+    const saved = await saveAndGet(page, SLUG4)
+    expect(itemOf(saved, 'dev_em1').twin3d?.model).toBe(`spec:${specId}`)
+
+    // 运行页 3D：两台设备都在；质量角标不带数字 = 无 fallback / model-missing
+    await page.goto('/view/' + SLUG4 + '?mode=3d')
+    await expect(page.locator('[data-testid="twin-plate"]')).toHaveCount(2, { timeout: 40_000 })
+    await expect(page.getByTestId('twin-quality').locator('.sb-badge')).toHaveCount(0)
+
+    // 再改 spec：改 body 的 x 尺寸 → 预览 canvas 必须重建（草稿变了形状跟着变）
+    await page.goto('/edit/' + SLUG4)
+    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await page.getByTestId('tp-tab-design').click()
+    await expect(page.getByTestId('tmd-root')).toBeVisible()
+    await page.evaluate(() => {
+      ;(window as unknown as { __pc?: Element | null }).__pc = document.querySelector('[data-testid="tmd-preview"] canvas')
+    })
+    const sizeInput = page.getByTestId('tmd-size-0').locator('input')
+    await sizeInput.fill('0.5')
+    await sizeInput.press('Enter')
+    await expect.poll(
+      () => page.evaluate(() => {
+        const c = document.querySelector('[data-testid="tmd-preview"] canvas')
+        return !!c && c !== (window as unknown as { __pc?: Element | null }).__pc
+      }),
+      { timeout: 10_000, message: '改尺寸后预览场景应重建（canvas 换新节点）' },
+    ).toBe(true)
+    await page.getByTestId('tmd-save').click()
+    await expect(page.locator('[data-testid^="tmd-spec-"]').first()).toContainText('E2E 自建三件套')
+  })
+
+  test('模板（inline 闸阀）挂到立视泵上 → 提示朝向不一致并自动写 twin3d.orientation；复制/删除可用', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG4)
+    await openEditor(page, SLUG4)
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(300)
+    await page.getByTestId('tp-tab-design').click()
+    await page.getByTestId('tmd-new').click()
+    await page.getByTestId('tmd-new-gate-valve').click()
+    await page.getByTestId('tmd-name').fill('E2E 闸阀')
+    await page.getByTestId('tmd-save').click()
+
+    // 泵是 elevation、模型按 inline 搭 → 弹朝向确认；选「改朝向」
+    const box = page.locator('.el-message-box')
+    await expect(box).toContainText('朝向不一致')
+    await box.getByRole('button', { name: '改朝向' }).click()
+    await page.waitForTimeout(800)
+    await page.getByRole('button', { name: '关闭' }).click()
+    const saved = await saveAndGet(page, SLUG4)
+    const twin = itemOf(saved, 'dev_em1').twin3d
+    expect(String(twin?.model)).toMatch(/^spec:/)
+    expect(twin?.orientation).toBe('inline')
+
+    // 复制 → 列表出现「副本」；再删除副本 → 回到 1 个
+    await page.getByTestId('tp-tab-design').click()
+    await expect(page.getByTestId('tmd-root')).toBeVisible()
+    await page.getByTestId('tmd-copy').first().click()
+    await page.waitForTimeout(600)
+    await expect(page.locator('[data-testid^="tmd-spec-"]')).toHaveCount(2)
+    await expect(page.locator('[data-testid^="tmd-spec-"]').first()).toContainText('副本')
+    await page.getByTestId('tmd-delete').first().click()
+    await page.locator('.el-message-box').getByRole('button', { name: '删除' }).click()
+    await page.waitForTimeout(600)
+    await expect(page.locator('[data-testid^="tmd-spec-"]')).toHaveCount(1)
+  })
+})
+
 test.describe('K2：画线模式的产物标题跟随左面板显示名', () => {
   const SLUG3 = V2_SIM_PREFIX + 'editor-drawline'
 

@@ -29,6 +29,7 @@ import ThemeToggle from '../components/ThemeToggle.vue'
 import BindPanel from '../components/BindPanel.vue'
 import TwinPane from '../components/TwinPane.vue'
 import VersionPanel from '../components/VersionPanel.vue'
+import type { PaneTab } from '../lib/twin-pane-tabs'
 
 const route = useRoute()
 const router = useRouter()
@@ -80,7 +81,6 @@ onUnmounted(() => { if (twinTimer) clearTimeout(twinTimer) })
 
 // ── 编辑器三态布局（方案 docs/plans/2026-12-08-twin-authoring-studio.md §3）──
 type EditMode = '2d' | 'both' | '3d'
-type PaneTab = 'preview' | 'props' | 'report'
 const LAYOUT_KEY = 'webhmi_editor_layout'
 const SPLIT_DEFAULT = 0.62 // 用户拍板 2026-12-08
 const MIN_MT = 480

@@ -24,6 +24,8 @@ import {
 import { modelKeyGroups, modelKeyLabel } from '../lib/model-key-options'
 import { assetKey, importGlbAsset, registerSavedGlbAssets, type GlbAsset } from '../twin/glb-assets'
 import { modelsRev, registerSavedSpecs } from '../twin/spec-models'
+import type { PaneTab } from '../lib/twin-pane-tabs'
+import TwinModelDesigner from './TwinModelDesigner.vue'
 
 // K4 的宿主形状（compressor）：跟着 3D 的消费方走。**不放 main.ts**——那会把 three 拉进登录页 / 列表页的入口包
 // （路由是懒加载的，改之前 three 只在 /view、/edit 的 chunk 里）。幂等，重复调用无副作用。
@@ -39,7 +41,7 @@ interface EditorApi {
   commitHistory(): Promise<void>
 }
 
-const emit = defineEmits<{ 'update:active-tab': [tab: 'preview' | 'props' | 'report'] }>()
+const emit = defineEmits<{ 'update:active-tab': [tab: PaneTab] }>()
 
 const props = defineProps<{
   doc: IExportJson
@@ -48,16 +50,26 @@ const props = defineProps<{
   /** 编辑器当前选中（单选才给 3D 属性页） */
   selection: string[]
   /** 受控页签（EditView 决定"打开落点/单选自动切 3D 属性"）；不传则内部自管 */
-  activeTab?: 'preview' | 'props' | 'report'
+  activeTab?: PaneTab
   editor: EditorApi | null
 }>()
 
-const tab = ref<'preview' | 'props' | 'report'>(props.activeTab ?? 'preview')
+const tab = ref<PaneTab>(props.activeTab ?? 'preview')
 watch(() => props.activeTab, (t) => { if (t) tab.value = t })
 /** 用户点页签：同步本地 + 上报给 EditView（目标/记忆由上层持有） */
-function pickTab(t: 'preview' | 'props' | 'report'): void {
+function pickTab(t: PaneTab): void {
   tab.value = t
   emit('update:active-tab', t)
+}
+/** 「模型设计」抽屉：开着 = 当前页签是 design；抽屉自己关闭时回预览 */
+const designOpen = computed({
+  get: () => tab.value === 'design',
+  set: (v: boolean) => pickTab(v ? 'design' : 'preview'),
+})
+/** 设计器保存并挂载后：下拉要出现新键，3D 属性草稿要反映新的 model */
+function onSpecSaved(): void {
+  glbRev.value += 1
+  reload()
 }
 /** GLB 资产导入后的版本号：下拉选项要跟着刷新（listGlbAssets 读 localStorage，不是响应式） */
 const glbRev = ref(0)
@@ -251,6 +263,7 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
     <div class="tp-tabs">
       <button class="tp-tab" :class="{ on: tab === 'preview' }" data-testid="tp-tab-preview" @click="pickTab('preview')">3D 预览</button>
       <button class="tp-tab" :class="{ on: tab === 'props' }" data-testid="tp-tab-props" @click="pickTab('props')">3D 属性</button>
+      <button class="tp-tab" :class="{ on: tab === 'design' }" data-testid="tp-tab-design" @click="pickTab('design')">模型设计</button>
       <button class="tp-tab" :class="{ on: tab === 'report' }" data-testid="tp-tab-report" @click="pickTab('report')">
         投影报告
         <span v-if="report.blocking" class="tp-badge" data-testid="tp-report-badge">{{ report.blocking }}</span>
@@ -372,6 +385,15 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
         </li>
       </ul>
     </div>
+
+    <!-- P3：模型设计抽屉（我的模型 / 部件树 / 实时预览 / 参数行为 / 校验） -->
+    <TwinModelDesigner
+      v-model="designOpen"
+      :doc="doc"
+      :selection="selection"
+      :editor="editor"
+      @saved="onSpecSaved"
+    />
   </aside>
 </template>
 
