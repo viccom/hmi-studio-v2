@@ -550,13 +550,13 @@ function downloadCsv(): void {
 }
 /* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
 .tm-preview-2d {
-  display: flex; align-items: center; justify-content: center; min-height: 148px;
+  display: flex; align-items: center; justify-content: center; min-height: 132px;
   /* 浅色主题下的工程图纸面；深色主题由文件末尾的 html.dark 规则接管（图元反相成白线） */
   background: #e2e8f1;
   box-shadow: inset 0 0 0 1px rgba(20, 40, 70, 0.1);
 }
-.tm-preview-2d figcaption { color: rgba(20, 30, 45, .55); }
-.tm-preview-2d img { width: 96px; height: 96px; object-fit: contain; }
+.tm-preview-2d figcaption { color: #566172; }
+.tm-preview-2d img { width: 132px; height: 132px; object-fit: contain; }
 .tm-preview-3d {
   height: 310px; background: #10151b;
   /* 3D 视图在两种主题下都是深色（与运行页 3D 一致）；给内描边+淡投影，读成"嵌入的画布" */
@@ -605,6 +605,7 @@ html.dark .tm-preview-2d {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
 html.dark .tm-preview-2d img { filter: invert(1); opacity: 0.92; }
+html.dark .tm-preview-2d figcaption { color: rgba(255, 255, 255, 0.62); }
 
 /* 浅色主题下 success 绿文字对比度不足（白底约 4.05:1）：压深一档到 AA（约 5.3:1） */
 html:not(.dark) .tm-key.ok,
