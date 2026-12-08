@@ -551,9 +551,9 @@ function downloadCsv(): void {
 /* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
 .tm-preview-2d {
   display: flex; align-items: center; justify-content: center; min-height: 150px;
-  /* 工程图纸面：深色主题下不刺眼、浅色主题下与白底有区分；黑色符号对比仍 >15:1 */
-  background: #e6ecf3;
-  box-shadow: inset 0 0 0 1px rgba(20, 40, 70, 0.08);
+  /* 浅色主题下的工程图纸面；深色主题由文件末尾的 html.dark 规则接管（图元反相成白线） */
+  background: #e2e8f1;
+  box-shadow: inset 0 0 0 1px rgba(20, 40, 70, 0.1);
 }
 .tm-preview-2d figcaption { color: rgba(20, 30, 45, .55); }
 .tm-preview-2d img { width: 84px; height: 84px; object-fit: contain; }
@@ -598,6 +598,14 @@ function downloadCsv(): void {
   border-left: 1px solid var(--el-border-color);
   box-shadow: -18px 0 42px -22px rgba(0, 0, 0, 0.6);
 }
+/* 2D 缩略图是单色黑线（宿主与行业包都没有彩色 fill）：深色主题下反相成白线，
+   卡片底色也随主题走——否则深色抽屉里会是一整块刺眼白板（图像复审实测对比 13:1）。 */
+html.dark .tm-preview-2d {
+  background: #1c2534;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+html.dark .tm-preview-2d img { filter: invert(1); opacity: 0.92; }
+
 /* 浅色主题下 success 绿文字对比度不足（白底约 4.05:1）：压深一档到 AA（约 5.3:1） */
 html:not(.dark) .tm-key.ok,
 html:not(.dark) .tm-tier.t1,
