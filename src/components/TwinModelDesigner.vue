@@ -737,8 +737,12 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.tmd { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--el-text-color-primary); }
+.tmd { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--el-text-color-primary); align-items: stretch; }
+.tmd > * { flex: 0 0 auto; }
+.tmd > .tmd-body { flex: 1 1 auto; }
 .tmd-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--el-border-color-lighter); flex: 0 0 auto; }
+/* 顶栏 / 目标条 / 我的模型 / 模型条 / 底栏 与两栏同宽居中（3D 独占满宽时否则会左右散开） */
+.tmd-head, .tmd-target, .tmd-mine, .tmd-modelbar, .tmd-foot { width: 100%; max-width: 1100px; margin-inline: auto; box-sizing: border-box; }
 .tmd-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .tmd-title b { font-size: 14px; }
 .tmd-sub, .tmd-meta { font-size: 11px; color: var(--el-text-color-secondary); }
@@ -767,8 +771,10 @@ async function save(): Promise<void> {
 .tmd-name-input { width: 150px; }
 .tmd-orient { width: 140px; }
 
-/* 两块：左（部件树 + 部件参数，上下排）｜ 右（实时预览，拿剩余全部宽度） */
-.tmd-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); }
+/* 两块：左（部件树 + 部件参数，上下排）｜ 右（实时预览）。
+   左列 min(34%, 300px)：并排 677px 时左 230 / 预览 447（预览约左列 1.9 倍；之前左列固定 300 只剩 376）；
+   整体 max-width 1100 居中——3D 独占满宽时不再把预览拉成 1459×661 的扁条（左 300 / 预览 800，接近 4:3）。 */
+.tmd-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: min(34%, 300px) minmax(0, 1fr); width: 100%; max-width: 1100px; margin-inline: auto; }
 .tmd-col { min-height: 0; display: flex; flex-direction: column; }
 .tmd-left { border-right: 1px solid var(--el-border-color-lighter); overflow: auto; padding: 8px 10px; gap: 8px; }
 .tmd-preview { padding: 8px 10px; background: var(--el-fill-color-lighter); }
