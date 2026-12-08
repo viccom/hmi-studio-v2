@@ -422,7 +422,7 @@ function downloadCsv(): void {
 
 <style scoped>
 /* 顶栏/品牌/导航样式来自 src/styles/screen-list.css（全局），这里只写本页主体 */
-.tm-page { min-height: 100vh; background: var(--el-bg-color); color: var(--el-text-color-primary); }
+.tm-page { min-height: 100vh; background: var(--el-bg-color); color: var(--el-text-color-primary); font-family: var(--el-font-family); }
 .tm-content {
   max-width: 1480px; margin: 0 auto; padding: 22px 32px 40px;
   display: flex; flex-direction: column; gap: 16px;
@@ -430,7 +430,7 @@ function downloadCsv(): void {
 }
 .tm-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .tm-pagehead h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: .2px; }
-.tm-sub { margin: 5px 0 0; font-size: 12px; color: var(--el-text-color-secondary); }
+.tm-sub { margin: 5px 0 0; font-size: 13px; color: var(--el-text-color-secondary); }
 .tm-search { width: 260px; }
 .tm-count { margin-left: auto; }
 
@@ -453,7 +453,7 @@ function downloadCsv(): void {
 .tm-stat.s4 .tm-stat-badge { color: var(--el-text-color-secondary); }
 .tm-stat-text { display: flex; flex-direction: column; line-height: 1.2; }
 .tm-stat-text strong { font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 700; }
-.tm-stat-text small { font-size: 11px; color: var(--el-text-color-secondary); }
+.tm-stat-text small { font-size: 13px; color: var(--el-text-color-secondary); }
 .tm-stat-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--el-color-primary); opacity: 0; transition: opacity .18s; }
 .tm-stat.on .tm-stat-bar { opacity: 1; }
 .tm-stat.s2 .tm-stat-bar { background: var(--el-color-info); }
@@ -469,7 +469,7 @@ function downloadCsv(): void {
 .tm-card-head {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 9px 14px; border-bottom: 1px solid var(--el-border-color-lighter);
-  font-size: 12px; color: var(--el-text-color-secondary);
+  font-size: 13px; color: var(--el-text-color-secondary);
 }
 .tm-card-head b { color: var(--el-text-color-primary); }
 .tm-card-head.sub { margin-top: 6px; }
@@ -487,35 +487,35 @@ function downloadCsv(): void {
   /* 图元 SVG 的轮廓是深色描边（为浅底设计）：给一个小浅底，深色主题下也看得清 */
   background: #e9eef5;
 }
-.tm-id { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-.tm-name { margin-left: 8px; font-size: 12px; color: var(--el-text-color-secondary); }
-.tm-origin { font-size: 12px; color: var(--el-text-color-secondary); }
-.tm-key { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--el-fill-color-light); }
+.tm-id { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.tm-name { margin-left: 8px; font-size: 13px; color: var(--el-text-color-secondary); }
+.tm-origin { font-size: 13px; color: var(--el-text-color-secondary); }
+.tm-key { font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 1px 6px; border-radius: 4px; background: var(--el-fill-color-light); }
 .tm-key.ok { color: var(--el-color-success); }
 .tm-key.bad { color: var(--el-color-warning); }
-.tm-tier { font-size: 12px; white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: var(--el-fill-color-light); }
+.tm-tier { font-size: 13px; white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: var(--el-fill-color-light); }
 .tm-tier.t1 { color: var(--el-color-success); background: color-mix(in srgb, var(--el-color-success) 12%, transparent); }
 .tm-tier.t2 { color: var(--el-color-primary); background: color-mix(in srgb, var(--el-color-primary) 12%, transparent); }
 .tm-tier.t3 { color: var(--el-color-warning); background: color-mix(in srgb, var(--el-color-warning) 14%, transparent); }
 .tm-tier.t4 { color: var(--el-text-color-secondary); }
-.tm-flag { display: inline-block; margin-right: 4px; padding: 0 7px; font-size: 11px; border-radius: 999px; background: var(--el-fill-color-light); color: var(--el-text-color-secondary); }
+.tm-flag { display: inline-block; margin-right: 4px; padding: 0 7px; font-size: 13px; border-radius: 999px; background: var(--el-fill-color-light); color: var(--el-text-color-secondary); }
 .tm-flag.warn { color: var(--el-color-danger); background: color-mix(in srgb, var(--el-color-danger) 10%, transparent); }
 .tm-dash { color: var(--el-text-color-secondary); }
 .tm-pad { padding: 0 14px 10px; margin: 0; }
 
 .tm-keys { overflow: auto; }
 .tm-keys ul { list-style: none; margin: 0; padding: 4px 8px 8px; }
-.tm-keys li { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.tm-keys li { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .tm-keys li:hover, .tm-keys li.on { background: var(--el-fill-color-light); }
 .tm-keys li.on code { color: var(--el-color-primary); }
 .tm-keys code { font-family: ui-monospace, Consolas, monospace; }
 .tm-key-title { flex: 1; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-key-kind { font-size: 11px; color: var(--el-text-color-secondary); }
+.tm-key-kind { font-size: 13px; color: var(--el-text-color-secondary); }
 .tm-key-count { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
 
 /* 口径图例（占用右侧面板下半部，避免大片留白） */
 .tm-legend { border-top: 1px solid var(--el-border-color-lighter); margin-top: 6px; padding-bottom: 12px; }
-.tm-legend p { display: flex; gap: 8px; margin: 6px 14px; font-size: 12px; color: var(--el-text-color-secondary); }
+.tm-legend p { display: flex; gap: 8px; margin: 6px 14px; font-size: 13px; color: var(--el-text-color-secondary); }
 .tm-legend p b { width: 14px; flex: none; font-weight: 600; }
 .tm-legend .ok { color: var(--el-color-success); }
 .tm-legend .pri { color: var(--el-color-primary); }
@@ -524,7 +524,7 @@ function downloadCsv(): void {
 .tm-legend-note {
   /* 这段是整句说明，不能被 .tm-legend p 的 flex 拆成左右两栏 */
   display: block !important;
-  margin: 10px 14px 0 !important; padding-top: 8px; font-size: 11px !important; line-height: 1.6;
+  margin: 10px 14px 0 !important; padding-top: 8px; font-size: 13px !important; line-height: 1.6;
   border-top: 1px dashed var(--el-border-color-lighter);
 }
 .tm-legend-note code { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
@@ -534,7 +534,7 @@ function downloadCsv(): void {
 .tm-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tm-detail-title { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; }
 .tm-detail-title strong { font-size: 16px; }
-.tm-detail-title code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--el-text-color-secondary); }
+.tm-detail-title code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--el-text-color-secondary); }
 .tm-detail-tail { display: inline-flex; align-items: center; gap: 8px; }
 .tm-close {
   width: 24px; height: 24px; padding: 0; border: none; border-radius: 6px; cursor: pointer;
@@ -545,7 +545,7 @@ function downloadCsv(): void {
 .tm-preview { display: flex; flex-direction: column; gap: 10px; }
 .tm-preview figure { margin: 0; border: 1px solid var(--el-border-color-lighter); border-radius: 10px; overflow: hidden; position: relative; }
 .tm-preview figcaption {
-  position: absolute; left: 8px; top: 6px; font-size: 11px; letter-spacing: .5px;
+  position: absolute; left: 8px; top: 6px; font-size: 13px; letter-spacing: .5px;
   pointer-events: none;
 }
 /* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
@@ -583,8 +583,8 @@ function downloadCsv(): void {
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   color: rgba(255, 255, 255, .72); font-size: 13px; padding: 16px; text-align: center;
 }
-.tm-preview-empty small { font-size: 11px; color: rgba(255, 255, 255, .5); }
-.tm-detail dl { display: grid; grid-template-columns: 72px 1fr; gap: 8px 10px; margin: 0; font-size: 12px; }
+.tm-preview-empty small { font-size: 13px; color: rgba(255, 255, 255, .5); }
+.tm-detail dl { display: grid; grid-template-columns: 72px 1fr; gap: 8px 10px; margin: 0; font-size: 13px; }
 .tm-detail dt { color: var(--el-text-color-secondary); }
 .tm-detail dd { margin: 0; word-break: break-word; }
 .tm-detail dd code { font-family: ui-monospace, Consolas, monospace; }
@@ -611,4 +611,8 @@ html.dark .tm-preview-2d figcaption { color: rgba(255, 255, 255, 0.62); }
 html:not(.dark) .tm-key.ok,
 html:not(.dark) .tm-tier.t1,
 html:not(.dark) .tm-legend .ok { color: #136b39; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-page *, .tm-drawer-overlay * { transition: none !important; animation: none !important; }
+}
 </style>
