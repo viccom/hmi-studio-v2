@@ -542,7 +542,7 @@ function downloadCsv(): void {
   font-size: 16px; line-height: 1;
 }
 .tm-close:hover { color: var(--el-color-primary); }
-.tm-preview { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
+.tm-preview { display: flex; flex-direction: column; gap: 10px; }
 .tm-preview figure { margin: 0; border: 1px solid var(--el-border-color-lighter); border-radius: 10px; overflow: hidden; position: relative; }
 .tm-preview figcaption {
   position: absolute; left: 8px; top: 6px; font-size: 11px; letter-spacing: .5px;
@@ -550,15 +550,15 @@ function downloadCsv(): void {
 }
 /* 2D 卡用浅底（工程图习惯）：图元 SVG 是深色线条，深色主题下放在深底上会"黑底黑图" */
 .tm-preview-2d {
-  display: flex; align-items: center; justify-content: center; min-height: 150px;
+  display: flex; align-items: center; justify-content: center; min-height: 148px;
   /* 浅色主题下的工程图纸面；深色主题由文件末尾的 html.dark 规则接管（图元反相成白线） */
   background: #e2e8f1;
   box-shadow: inset 0 0 0 1px rgba(20, 40, 70, 0.1);
 }
 .tm-preview-2d figcaption { color: rgba(20, 30, 45, .55); }
-.tm-preview-2d img { width: 84px; height: 84px; object-fit: contain; }
+.tm-preview-2d img { width: 96px; height: 96px; object-fit: contain; }
 .tm-preview-3d {
-  height: 230px; background: #10151b;
+  height: 310px; background: #10151b;
   /* 3D 视图在两种主题下都是深色（与运行页 3D 一致）；给内描边+淡投影，读成"嵌入的画布" */
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 6px rgba(0, 0, 0, 0.18);
 }
@@ -569,7 +569,7 @@ function downloadCsv(): void {
    单个小设备会显得远、且因站在地面上而偏画面上方。预览窗里对画布做展示性变换：
    放大 + 下移，等效"把镜头推近并对准设备中部"（纯展示，不参与交互，不改内核取景）。 */
 .tm-preview-3d :deep(.twin-stage canvas) {
-  transform: translate(0, -11%) scale(2.3);
+  transform: translate(0, -8%) scale(2.2);
   transform-origin: 50% 34%;
 }
 /* 抽屉里空间小：只留模型本身；标题卡 / 视图按钮 / 图例 / KPI / 报告 / 铭牌都藏掉 */
