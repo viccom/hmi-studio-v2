@@ -21,7 +21,7 @@ const SVG = `<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg">
 
 export const solenoidValve: HmiSymbol = {
   id: 'ah-solenoid-valve', title: '电磁阀', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-solenoid-valve'),
-  twin: { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'fitting' },
+  twin: { model: 'valve:solenoid', orientation: 'inline', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'fitting' },
   svg: SVG, width: 64, height: 48,
   props: {
     fill: { title: '阀体色', type: 'color', val: '#52c41a' },

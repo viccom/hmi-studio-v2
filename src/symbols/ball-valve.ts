@@ -36,7 +36,7 @@ const SVG = `<svg viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">
 
 export const ballValve: HmiSymbol = {
   id: 'ah-ball-valve', title: '球阀', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-ball-valve'),
-  twin: { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'fitting' },
+  twin: { model: 'valve:ball', orientation: 'inline', binding: 'state', roles: { run: 'props.animation.val' }, threshold: 0.5, extentsPreset: 'fitting' },
   svg: SVG, width: 64, height: 56,
   props: {
     fill: { title: '阀体色', type: 'color', val: '#52c41a' },

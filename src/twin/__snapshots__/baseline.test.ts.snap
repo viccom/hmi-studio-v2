@@ -24,7 +24,7 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
       {
         "fields": {},
         "id": "ah-butterfly-valve-cat-1",
-        "model": "valve:control",
+        "model": "valve:butterfly",
       },
       {
         "fields": {},
@@ -34,17 +34,17 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
       {
         "fields": {},
         "id": "ah-ball-valve-cat-1",
-        "model": "valve:control",
+        "model": "valve:ball",
       },
       {
         "fields": {},
         "id": "ah-safety-valve-cat-1",
-        "model": "valve:control",
+        "model": "valve:safety",
       },
       {
         "fields": {},
         "id": "ah-solenoid-valve-cat-1",
-        "model": "valve:control",
+        "model": "valve:solenoid",
       },
       {
         "fields": {
@@ -142,7 +142,7 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
       {
         "fields": {},
         "id": "ah-butterfly-valve-wdm3a-1",
-        "model": "valve:control",
+        "model": "valve:butterfly",
       },
       {
         "fields": {},
@@ -328,7 +328,7 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
       {
         "fields": {},
         "id": "sv-reg",
-        "model": "valve:control",
+        "model": "valve:safety",
       },
       {
         "fields": {},
@@ -449,7 +449,7 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
           "run": "dev_wm1.valve_status",
         },
         "id": "bfv-102",
-        "model": "valve:control",
+        "model": "valve:butterfly",
       },
       {
         "fields": {

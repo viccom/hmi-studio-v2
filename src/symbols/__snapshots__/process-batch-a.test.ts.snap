@@ -62,7 +62,7 @@ exports[`安全阀（svg 工艺批） > 结构快照（ILeftAsideConfigItemPubli
   "twin": {
     "binding": "state",
     "extentsPreset": "fitting",
-    "model": "valve:control",
+    "model": "valve:safety",
     "orientation": "inline",
     "roles": {
       "run": "props.animation.val",
@@ -292,7 +292,7 @@ exports[`球阀（svg 工艺批） > 结构快照（ILeftAsideConfigItemPublic�
   "twin": {
     "binding": "state",
     "extentsPreset": "fitting",
-    "model": "valve:control",
+    "model": "valve:ball",
     "orientation": "inline",
     "roles": {
       "run": "props.animation.val",
@@ -361,7 +361,7 @@ exports[`电磁阀（svg 工艺批） > 结构快照（ILeftAsideConfigItemPubli
   "twin": {
     "binding": "state",
     "extentsPreset": "fitting",
-    "model": "valve:control",
+    "model": "valve:solenoid",
     "orientation": "inline",
     "roles": {
       "run": "props.animation.val",

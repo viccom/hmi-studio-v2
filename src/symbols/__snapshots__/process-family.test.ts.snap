@@ -262,7 +262,7 @@ exports[`蝶阀（fill 约定族） > 结构快照（ILeftAsideConfigItemPublic�
   "twin": {
     "binding": "state",
     "extentsPreset": "fitting",
-    "model": "valve:control",
+    "model": "valve:butterfly",
     "orientation": "inline",
     "roles": {
       "run": "props.animation.val",

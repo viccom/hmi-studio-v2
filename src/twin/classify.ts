@@ -100,11 +100,13 @@ const AH_OVERRIDES: Record<string, TwinSymbolRule> = {
   'ah-level-gauge': { model: 'instrument', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extents: vessel },
   // 在线管件（阀/流量计）：预设本身不兜 0 尺寸；这里每类只比预设多一层下限（形状与预设逐位相同）
   'ah-gate-valve': { model: 'valve:gate', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
-  'ah-butterfly-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
+  // 五类阀各有专属 3D 形状（2026-12-08）：2D 符号的辨识特征不同，3D 必须跟着不同——
+  // 此前蝶阀/球阀/安全阀/电磁阀全挤在 valve:control 上，四者 3D 完全同形。
+  'ah-butterfly-valve': { model: 'valve:butterfly', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   'ah-check-valve': { model: 'valve:check', orientation: 'inline', extents: fitting },
-  'ah-ball-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
-  'ah-safety-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
-  'ah-solenoid-valve': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
+  'ah-ball-valve': { model: 'valve:ball', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
+  'ah-safety-valve': { model: 'valve:safety', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
+  'ah-solenoid-valve': { model: 'valve:solenoid', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   'ah-flow-meter': { model: 'flow-meter', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: fitting },
   // 仪表计量：站杆形状，预设表达不了（读数走 value 角色；盘面 2D 仍由各自 value/flow/total 属性驱动）
   'ah-gauge-pressure': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },

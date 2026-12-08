@@ -9,6 +9,7 @@
 import * as THREE from 'three'
 import { MAT, mesh, registerTwinModel } from '@iotgit/hmi-core/twin'
 import type { TwinItem, TwinModel } from '@iotgit/hmi-core/twin'
+import { registerValveModels } from './valve-models'
 
 /** 螺杆压缩机：卧式机体 + 顶部立式油气分离罐 + 底座（尺寸全来自 2D 盒子的 w/d/h） */
 export function buildCompressorModel(item: TwinItem): TwinModel {
@@ -32,9 +33,14 @@ export function buildCompressorModel(item: TwinItem): TwinModel {
 
 let registered = false
 
-/** 幂等注册（main.ts 启动调一次；热更/重复调用不会叠加） */
+/**
+ * 幂等注册（3D 的两个消费方各调一次：ViewView / TwinPane；热更/重复调用不叠加）。
+ * 除示范用的 `compressor` 外，还注册**五类阀的专属形状**（`valve-models.ts`）——
+ * 其中 `valve:gate` 用内核内置的手轮模型，不在这里重复。
+ */
 export function registerDemoTwinModels(): void {
   if (registered) return
   registered = true
   registerTwinModel('compressor', buildCompressorModel)
+  registerValveModels()
 }
