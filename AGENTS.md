@@ -11,6 +11,7 @@
 **术语必读**：图元 / 图元实例 / 图元孪生语义 / 分类器 / 覆盖表 / 模型键 / 模型构造器 / 模型实例 /
 实例覆写 / 灰盒 / 清单四类——定义与"别用"对照见 [`docs/twin-glossary.md`](docs/twin-glossary.md)。
 写代码、写文档、对话一律用该表的词；尤其"3D 场景"只指 SceneDoc 那条线，2D 投影出来的视图叫"3D 孪生视图"。
+**渲染链路**（源 → 屏的 7 段，带行号与不变量）见 [`docs/twin-render-pipeline.md`](docs/twin-render-pipeline.md)。
 
 **职责边界**（与 hmi-core 的分工，改错层 = 架构回退）：
 

@@ -4,7 +4,7 @@
 > 起因：同一个"模型"曾被用来指键、指函数、指场景里的对象、指 GLB 文件；同一个"3D"曾被用来指
 > 两条互不相通的产品线。术语不固化，讨论 5 分钟就会跑偏。
 >
-> 相关文档：`docs/plans/2026-12-07-twin-authoring-pipeline.md`（主方案）、
+> 相关文档：`docs/twin-render-pipeline.md`（渲染链路：源 → 屏，带行号）、`docs/plans/2026-12-07-twin-authoring-pipeline.md`（主方案）、
 > `docs/plans/2026-12-08-twin-model-authoring.md`（模型作者能力，未开工）、`docs/twin-authoring-guide.md`（用户指引）。
 
 ---
