@@ -3,8 +3,14 @@
 **定位：基于自研内核 [`@iotgit/hmi-core`](../hmi-core) 的 SCADA 应用仓**——负责后端
 对接（rs-iot）、行业资产、页面壳与部署；2D 与 3D 的组态编辑/查看能力来自内核。
 - **2D**：hmi-studio 的 2D 复刻（代码主体复制自 hmi-studio，MIT，消费内核默认出口与 `./packs/industry`）。
-- **3D**：消费内核 `./3d` 子入口（`MtSceneEditor`、引擎面、绑定/事件求值与落地、文档装配；
-  里程碑 B/C 已落地，路由 `/screens3d`、`/edit3d/:id`、`/view3d/:id`）。
+- **3D 场景**：消费内核 `./3d` 子入口（`MtSceneEditor`、引擎面、绑定/事件求值与落地、文档装配；
+  里程碑 B/C 已落地，路由 `/screens3d`、`/edit3d/:id`、`/view3d/:id`；资产是 `public/models/*.glb`）。
+- **3D 孪生**：把 2D 画面按投影契约转 3D（内核 `./twin` 的 `MtTwinViewer`；运行页 `/view/:id?mode=2d|3d|both`、
+  工具页 `/twin-models`）。**与上面的「3D 场景」是两条互不相通的线**：孪生吃 2D 图元，场景吃 `SceneDoc`/GLB。
+
+**术语必读**：图元 / 图元实例 / 图元孪生语义 / 分类器 / 覆盖表 / 模型键 / 模型构造器 / 模型实例 /
+实例覆写 / 灰盒 / 清单四类——定义与"别用"对照见 [`docs/twin-glossary.md`](docs/twin-glossary.md)。
+写代码、写文档、对话一律用该表的词；尤其"3D 场景"只指 SceneDoc 那条线，2D 投影出来的视图叫"3D 孪生视图"。
 
 **职责边界**（与 hmi-core 的分工，改错层 = 架构回退）：
 
@@ -43,7 +49,7 @@
 |---|---|
 | `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.15.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`）与 AI 依赖（`@incremark/vue`、`dompurify`） |
 | `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
-| `src/symbols/pack-symbols.ts` | 行业图元符号 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
+| `src/symbols/pack-symbols.ts` | 行业图元 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
 | 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css` + `@iotgit/hmi-core/dist/hmi-core.css`（3D 样式，位于 `theme-bridge.css` 之前）；挂载 `createPinia()`（供 3D vendor `useEditorStore` 使用） |
 | `src/App.vue` | **挂 `AiDrawerHost`**（AI 助手：全局悬浮入口 + 右侧抽屉；v2 无 `/dev` 路由，可见性只判 `/login`） |
