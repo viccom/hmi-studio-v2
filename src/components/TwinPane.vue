@@ -21,10 +21,14 @@ import {
   buildOverride, draftOf, EMPTY_DRAFT, foreignOverrideKeys, mergeTwinOverride, OFFSET_LIMIT_M,
   overrideWarnings, validateOverride, YAW_LIMIT_DEG, type TwinOverrideDraft, type TwinOrientationDraft,
 } from '../lib/twin-props'
+import { modelKeyGroups, modelKeyLabel } from '../lib/model-key-options'
+import { assetKey, importGlbAsset, registerSavedGlbAssets, type GlbAsset } from '../twin/glb-assets'
 
 // K4 的宿主形状（compressor）：跟着 3D 的消费方走。**不放 main.ts**——那会把 three 拉进登录页 / 列表页的入口包
 // （路由是懒加载的，改之前 three 只在 /view、/edit 的 chunk 里）。幂等，重复调用无副作用。
 registerDemoTwinModels()
+// 本机导入的 GLB 资产（localStorage）→ 孪生注册表；与 demo/阀/风机一起在投影前就位
+registerSavedGlbAssets()
 
 interface EditorApi {
   getItem(id: string): IDoneJson | undefined
@@ -42,6 +46,14 @@ const props = defineProps<{
 }>()
 
 const tab = ref<'preview' | 'props' | 'report'>('preview')
+/** GLB 资产导入后的版本号：下拉选项要跟着刷新（listGlbAssets 读 localStorage，不是响应式） */
+const glbRev = ref(0)
+const glbInput = ref<HTMLInputElement>()
+const importingGlb = ref(false)
+const modelGroups = computed(() => {
+  void glbRev.value
+  return modelKeyGroups(draft.model === 'inherit' ? null : draft.model)
+})
 const demo = ref(true)
 const viewerRef = ref<InstanceType<typeof MtTwinViewer>>()
 
@@ -171,6 +183,26 @@ async function apply(): Promise<void> {
   ElMessage.success('3D 属性已更新')
   reload()
 }
+/** 路径 2：导入 .glb → 存本机资产库 → 立即挂到当前图元（下拉里出现 `glb:` 键） */
+async function onGlbFile(ev: Event): Promise<void> {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // 允许连续导入同一个文件
+  if (!file || !props.editor || !selId.value || !editable.value) return
+  importingGlb.value = true
+  try {
+    const asset: GlbAsset = await importGlbAsset(file)
+    glbRev.value++
+    draft.model = assetKey(asset.id)
+    await apply()
+    ElMessage.success(`已导入 ${asset.name}（${(asset.bytes / 1024).toFixed(0)} KB）并挂到本图元`)
+  } catch (err) {
+    ElMessage.error((err as Error).message || 'GLB 导入失败')
+  } finally {
+    importingGlb.value = false
+  }
+}
+
 /** 「清空本图元 3D 覆写」= 删掉图元顶层的 twin3d（方案 E2 的复原入口，连 model / extents 一起删） */
 async function resetOverride(): Promise<void> {
   const id = selId.value
@@ -239,6 +271,42 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
           <span class="tp-label">铭牌文字</span>
           <el-input v-model="draft.label" size="small" placeholder="缺省用位号 / tag" data-testid="tp-label" :disabled="hiddenOnly" @change="apply" />
         </label>
+        <div class="tp-model-block">
+          <label class="tp-row">
+            <span class="tp-label">3D 模型</span>
+            <el-select
+              v-model="draft.model"
+              size="small"
+              class="tp-control"
+              data-testid="tp-model"
+              :disabled="hiddenOnly"
+              filterable
+              @change="apply"
+            >
+              <el-option value="inherit" label="默认（跟随图元语义）" />
+              <el-option-group v-for="g in modelGroups" :key="g.label" :label="g.label">
+                <el-option v-for="o in g.options" :key="o.key" :value="o.key" :label="o.label">
+                  <span class="tp-model-opt">{{ o.label }}</span>
+                  <span class="tp-model-hint">{{ o.hint }}</span>
+                </el-option>
+              </el-option-group>
+            </el-select>
+          </label>
+          <div v-if="draft.model !== 'inherit'" class="tp-note" data-testid="tp-model-current">
+            本台改用「{{ modelKeyLabel(draft.model) }}」——只影响这一个图元实例；选「默认」即恢复。
+          </div>
+          <div class="tp-row tp-glb-row">
+            <el-button size="small" :loading="importingGlb" data-testid="tp-glb-import" :disabled="hiddenOnly" @click="glbInput?.click()">
+              导入 GLB 模型…
+            </el-button>
+            <input ref="glbInput" type="file" accept=".glb,model/gltf-binary" hidden @change="onGlbFile" />
+            <span class="tp-glb-saved" v-if="modelGroups[0]?.label === '我导入的 GLB'">{{ modelGroups[0].options.length }} 个已导入</span>
+          </div>
+          <div class="tp-note">
+            GLB 只带形状，不带转动/灯色；资产存在本机浏览器（换机器或清缓存后需重新导入）。
+            从照片重建（img2threejs）或 Forma 建模导出的 .glb，也从这里导入。
+          </div>
+        </div>
         <label class="tp-row">
           <span class="tp-label">朝向</span>
           <el-select v-model="draft.orientation" size="small" class="tp-control" data-testid="tp-orientation" :disabled="hiddenOnly" @change="apply">
@@ -312,6 +380,11 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
 .tp-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
 .tp-id { font-family: monospace; font-weight: 600; }
 .tp-tag { color: var(--el-text-color-secondary); font-size: 11px; font-family: monospace; }
+.tp-model-block { border-top: 1px dashed var(--el-border-color-lighter); margin-top: 6px; padding-top: 8px; }
+.tp-model-opt { float: left; }
+.tp-model-hint { float: right; color: var(--el-text-color-secondary); font-size: 11px; }
+.tp-glb-row { gap: 8px; }
+.tp-glb-saved { font-size: 11px; color: var(--el-text-color-secondary); }
 .tp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .tp-label { width: 88px; flex-shrink: 0; color: var(--el-text-color-regular); font-size: 12px; }
 .tp-control { flex: 1; min-width: 0; }

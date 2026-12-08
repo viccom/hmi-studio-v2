@@ -17,6 +17,7 @@ import { classifyTwin } from '../twin/classify'
 import { twinReport } from '../twin/report'
 // K4 的宿主形状（compressor）：跟 3D 的消费方走。不放 main.ts——那会把 three 拉进登录页 / 列表页的入口包。
 import { registerDemoTwinModels } from '../twin/custom-models'
+import { registerSavedGlbAssets } from '../twin/glb-assets'
 import { pickTwinKpis } from '../twin/kpis'
 import { screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
 import { setAgentPageScreenInfo } from '../lib/agent-context'
@@ -262,6 +263,8 @@ const twinLayout = computed(() => (twinDoc.value ? projectTwin(twinDoc.value, { 
 const twinReportInfo = computed(() => (twinDoc.value && twinLayout.value ? twinReport(twinDoc.value, twinLayout.value) : null))
 // 必须先于首次投影：行业包 pi-compressor 的模型键由它注册（幂等）
 registerDemoTwinModels()
+// 本机导入的 GLB 资产（localStorage）：运行页与编辑器同一套模型键
+registerSavedGlbAssets()
 /** KPI 当前值（读同一点位表）。格式与 3D viewer 的 kpiValue 逐字对齐：
  *  可解析为有限数 → 保留 1 位小数；否则 '----'。两侧数值格式必须一致（R51 图像核验）。 */
 function kpiValue(field: string): string {

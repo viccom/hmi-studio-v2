@@ -5,7 +5,9 @@
  * - 内核 `twinOverrideErrors` 只校验**形状**（有限数 / 非空串 / 枚举），不限幅；
  * - 宿主 UI 守自己的界：`offset` ±1 m（它同时挪动挂接点与铭牌锚点）、`yawDeg` ±180°
  *   （**不能限 ±45°**：twin-demo 自己的两台泵就是 180°，§8-7）；
- * - `extents` / `model` 不给 UI（前者会让 2D 盒子与 3D 占地两套尺寸并存，后者属于图元语义）。
+ * - `extents` 不给 UI（会让 2D 盒子与 3D 占地两套尺寸并存）；
+ * - `model` **给 UI**（2026-12-08 用户要求"让人类用户能自建 3D 模型"）：单实例换模型键，
+ *   是三条人工路径里的第一条（另两条：导入 GLB 资产 → `glb:` 键；外部工具产 GLB 再导入）。
  */
 import { twinOverrideErrors } from '@iotgit/hmi-core/twin'
 import type { TwinItemOverride, TwinOrientation } from '@iotgit/hmi-core/twin'
@@ -18,6 +20,8 @@ export type TwinOrientationDraft = TwinOrientation | 'inherit'
 
 export interface TwinOverrideDraft {
   label: string
+  /** 3D 模型键；`inherit` 哨兵 = 跟随图元语义（不写覆写）——空串会被 el-select 当成"无值"显示英文 Select */
+  model: string
   orientation: TwinOrientationDraft
   yawDeg: number
   offsetX: number
@@ -29,11 +33,11 @@ export const OFFSET_LIMIT_M = 1
 export const YAW_LIMIT_DEG = 180
 
 export const EMPTY_DRAFT: TwinOverrideDraft = {
-  label: '', orientation: 'inherit', yawDeg: 0, offsetX: 0, offsetZ: 0, hidden: false,
+  label: '', model: 'inherit', orientation: 'inherit', yawDeg: 0, offsetX: 0, offsetZ: 0, hidden: false,
 }
 
-/** 本页（E2）拥有写回权的键；`model` / `extents` 不在其中——它们是文档里写的图元语义 / 占地，本页只保留、不编辑 */
-export const UI_OWNED_KEYS: ReadonlyArray<keyof TwinItemOverride> = ['label', 'orientation', 'yawDeg', 'offset', 'hidden']
+/** 本页拥有写回权的键；`extents` 不在其中——它是占地（改 2D 的框才是正解），本页只保留、不编辑 */
+export const UI_OWNED_KEYS: ReadonlyArray<keyof TwinItemOverride> = ['label', 'model', 'orientation', 'yawDeg', 'offset', 'hidden']
 
 /** 图元当前的 twin3d（宽松读取：文档可能来自别处）→ 表单初值 */
 export function draftOf(override: unknown): TwinOverrideDraft {
@@ -44,6 +48,7 @@ export function draftOf(override: unknown): TwinOverrideDraft {
     o.orientation === 'elevation' || o.orientation === 'plan' || o.orientation === 'inline' ? o.orientation : 'inherit'
   return {
     label: typeof o.label === 'string' ? o.label : '',
+    model: typeof o.model === 'string' && o.model ? o.model : 'inherit',
     orientation,
     yawDeg: num(o.yawDeg),
     offsetX: num(offset.x),
@@ -59,6 +64,7 @@ export function draftOf(override: unknown): TwinOverrideDraft {
 export function buildOverride(draft: TwinOverrideDraft): TwinItemOverride | undefined {
   const out: TwinItemOverride = {}
   if (draft.label.trim()) out.label = draft.label.trim()
+  if (draft.model && draft.model !== 'inherit') out.model = draft.model.trim()
   if (draft.orientation && draft.orientation !== 'inherit') out.orientation = draft.orientation
   if (draft.yawDeg) out.yawDeg = draft.yawDeg
   const x = draft.offsetX || 0
@@ -111,6 +117,7 @@ export function validateOverride(override: TwinItemOverride | undefined): string
 export function overrideWarnings(override: TwinItemOverride | undefined): string[] {
   if (!override) return []
   const out: string[] = []
+  if (override.model) out.push(`本图元实例改用模型键 ${override.model}（只影响这一台；图元语义与其他画面不变）`)
   if (override.orientation) out.push('朝向决定 2D 盒子高读到 3D 的哪一维（同时改模型本体与挂接面）')
   if (override.offset) out.push('平移会同时挪动挂接点与铭牌锚点：管线端点会跟着走')
   if (override.hidden) out.push('只在 3D 隐藏，2D 仍显示')

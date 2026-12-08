@@ -11,7 +11,7 @@ import type { TwinClassify, TwinExtents, TwinLayout } from '@iotgit/hmi-core/twi
 import type { IDoneJson, IExportJson } from '@iotgit/hmi-core'
 import { demoPointValues, demoSourceOf, isBoolField, valueAtSource } from './sim-curve'
 import { valueAt } from '../mock-backend/realtime'
-import { buildOverride, draftOf, EMPTY_DRAFT, mergeTwinOverride, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG } from './twin-props'
+import { buildOverride, draftOf, EMPTY_DRAFT, foreignOverrideKeys, mergeTwinOverride, OFFSET_LIMIT_M, overrideWarnings, validateOverride, YAW_LIMIT_DEG } from './twin-props'
 import { classifyTwin } from '../twin/classify'
 import { twinReport } from '../twin/report'
 
@@ -70,7 +70,7 @@ describe('twin-props：E2 表单 ↔ twin3d', () => {
   it('draftOf 兼容空 / 脏数据；buildOverride 只写差异', () => {
     expect(draftOf(undefined)).toEqual(EMPTY_DRAFT)
     expect(draftOf({ label: 'P-1', yawDeg: 180, offset: { x: 0.3 }, hidden: true })).toEqual({
-      label: 'P-1', orientation: 'inherit', yawDeg: 180, offsetX: 0.3, offsetZ: 0, hidden: true,
+      label: 'P-1', model: 'inherit', orientation: 'inherit', yawDeg: 180, offsetX: 0.3, offsetZ: 0, hidden: true,
     })
     expect(buildOverride(EMPTY_DRAFT)).toBeUndefined()
     expect(buildOverride({ ...EMPTY_DRAFT, yawDeg: 180 })).toEqual({ yawDeg: 180 })
@@ -88,16 +88,27 @@ describe('twin-props：E2 表单 ↔ twin3d', () => {
     expect(buildOverride({ ...EMPTY_DRAFT, orientation: 'plan' })).toEqual({ orientation: 'plan' })
   })
 
-  it('mergeTwinOverride：保留文档里已有的非 UI 键（model / extents），UI 拥有的键以表单为准', () => {
+  it('mergeTwinOverride：extents 仍是非 UI 键（原样保留）；model 自 2026-12-08 起归 UI（选「默认」= 清掉覆写）', () => {
     const extents = { hx: 1, hz: 1, top: 2 }
     const prev = { model: 'tank', extents, label: '旧铭牌', hidden: true }
-    // 改铭牌：model / extents 必须还在；hidden 未勾 → 以表单为准被清掉
-    expect(mergeTwinOverride(prev, { ...EMPTY_DRAFT, label: '新铭牌' })).toEqual({ model: 'tank', extents, label: '新铭牌' })
-    // 表单全空也不能把 model / extents 一起删了（它们是文档里写的、本页不编辑）
-    expect(mergeTwinOverride(prev, EMPTY_DRAFT)).toEqual({ model: 'tank', extents })
+    // 改铭牌、模型键不变：extents 必须还在，model 由表单原值写回
+    expect(mergeTwinOverride(prev, { ...EMPTY_DRAFT, model: 'tank', label: '新铭牌' }))
+      .toEqual({ model: 'tank', extents, label: '新铭牌' })
+    // 表单里模型键留空 = 恢复图元语义 → 覆写里的 model 被删；extents 仍保留
+    expect(mergeTwinOverride(prev, EMPTY_DRAFT)).toEqual({ extents })
     expect(mergeTwinOverride(undefined, EMPTY_DRAFT)).toBeUndefined()
     expect(mergeTwinOverride('garbage', { ...EMPTY_DRAFT, yawDeg: 90 })).toEqual({ yawDeg: 90 })
     expect(mergeTwinOverride([1, 2], EMPTY_DRAFT)).toBeUndefined()
+  })
+
+  it('模型键进表单：draftOf 读回、buildOverride 写入、foreignOverrideKeys 不再包含 model', () => {
+    expect(draftOf({ model: 'valve:ball' }).model).toBe('valve:ball')
+    expect(draftOf({ model: '　' }).model).toBe('　') // 脏数据保留原值（非法键由内核 hello 校验/报告兜底）
+    expect(draftOf(undefined).model).toBe('inherit')
+    expect(buildOverride({ ...EMPTY_DRAFT, model: 'wt-turbine' })).toEqual({ model: 'wt-turbine' })
+    expect(foreignOverrideKeys({ model: 'tank', extents: { hx: 1 } })).toEqual(['extents'])
+    // 有模型键时提示里要说清"只影响这一台"
+    expect(overrideWarnings({ model: 'valve:ball' }).join()).toContain('只影响这一台')
   })
 
   it('validateOverride：宿主量程（±1 m / ±180°）挡在写回之前', () => {

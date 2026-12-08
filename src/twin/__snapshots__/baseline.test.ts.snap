@@ -80,6 +80,18 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
       },
       {
         "fields": {},
+        "id": "ah-bracket-cat-1",
+        "model": "forma-bracket",
+      },
+      {
+        "fields": {
+          "run": "rsiot.cpu_percent",
+        },
+        "id": "ah-wind-turbine-cat-1",
+        "model": "wt-turbine",
+      },
+      {
+        "fields": {},
         "id": "ah-gauge-pressure-cat-1",
         "model": "instrument",
       },

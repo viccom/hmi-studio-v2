@@ -199,8 +199,10 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await page.getByTestId('tp-tab-props').click()
     const input = page.getByTestId('tp-label')
     await expect(input).toHaveValue('原铭牌')
-    // 页面明示：还有本页不编辑的覆写
-    await expect(page.getByTestId('tp-foreign-keys')).toContainText('model')
+    // 页面明示：还有本页不编辑的覆写（model 自 2026-12-08 起归 UI，foreign 只剩 extents）
+    await expect(page.getByTestId('tp-foreign-keys')).toContainText('extents')
+    // 模型键进下拉并显示成年人话（文档里的 tank）
+    await expect(page.getByTestId('tp-model-current')).toContainText('tank')
     await input.fill('P-901 测试泵')
     await input.press('Enter')
     await page.waitForTimeout(600)
@@ -216,6 +218,63 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await page.getByTestId('twin-pane-btn').click()
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-label')).toHaveValue('P-901 测试泵')
+  })
+
+  test('人工路径①：3D 属性页换模型键 → 保存 → 刷新仍在；选「默认」恢复图元语义', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG, templateDoc())
+    await openEditor(page)
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+
+    // 下拉是 filterable 的：输入键名回车即选中（避开 teleport 到 body 的下拉项）
+    await page.getByTestId('tp-model').click()
+    await page.locator('.el-select-dropdown__item', { hasText: 'valve:ball' }).first().click()
+    await page.waitForTimeout(600)
+    await expect(page.getByTestId('tp-model-current')).toContainText('valve:ball')
+
+    const saved = await saveAndGet(page)
+    expect(itemOf(saved, 'dev_em1').twin3d?.model).toBe('valve:ball')
+
+    // 刷新：表单从文档回填
+    await page.reload()
+    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+    await expect(page.getByTestId('tp-model-current')).toContainText('valve:ball')
+
+    // 选回「默认」→ 覆写里的 model 被删（恢复图元语义；extents 之类非 UI 键不受影响）
+    await page.getByTestId('tp-model').click()
+    await page.locator('.el-select-dropdown__item', { hasText: '默认（跟随图元语义）' }).first().click()
+    await page.waitForTimeout(600)
+    const saved2 = await saveAndGet(page)
+    expect(itemOf(saved2, 'dev_em1').twin3d?.model).toBeUndefined()
+  })
+
+  test('人工路径②：编辑器导入 .glb → 下拉出现 glb: 键并自动挂到图元 → 保存持久', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG, templateDoc())
+    await openEditor(page)
+    await page.locator('#dev_em1').click()
+    await page.waitForTimeout(400)
+    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('tp-tab-props').click()
+
+    // 真实的 Forma 产物（4 孔支架，44 KB，glTF 魔数已验）——隐藏 input 也能直接 setInputFiles
+    await page.locator('.twin-pane input[type="file"]').setInputFiles('public/models/bracket.glb')
+    await page.waitForTimeout(1200)
+
+    await expect(page.getByTestId('tp-model-current')).toContainText('glb:')
+    const saved = await saveAndGet(page)
+    expect(String(itemOf(saved, 'dev_em1').twin3d?.model)).toMatch(/^glb:bracket-[0-9a-f]{8}$/)
+
+    // 资产存在本机 localStorage，键可在下拉的「我导入的 GLB」组里再次选到
+    const keys = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('webhmi_twin_glb_assets') ?? '{}')))
+    expect(keys).toHaveLength(1)
   })
 
   // 说明：这不是缺陷修复用例，是**行为锁定**——撤销会清空选中（内核 onUndo 末尾 setSelectItems([])），

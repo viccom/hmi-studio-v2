@@ -1057,6 +1057,170 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "lock": false,
       "resize": true,
       "rotate": true,
+      "id": "ah-bracket-cat-1",
+      "title": "Forma 支架",
+      "type": "svg",
+      "tag": "ah-bracket",
+      "binfo": {
+        "angle": 0,
+        "width": 64,
+        "height": 48,
+        "left": 680,
+        "top": 176
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-wind-turbine-cat-1",
+      "title": "风力发电机",
+      "type": "svg",
+      "tag": "ah-wind-turbine",
+      "binfo": {
+        "angle": 0,
+        "width": 64,
+        "height": 96,
+        "left": 560,
+        "top": 150
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-wind-turbine-cat-1",
+          "pel_id": "ah-wind-turbine-cat-1",
+          "bind_id": "rsiot.cpu_percent",
+          "bind_name": "cpu_percent",
+          "bind_attr": "props.animation.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-wind-turbine-cat-1-run",
+              "rule": {
+                "operator": ">",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-wind-turbine-cat-1-run",
+                  "target_id": "ah-wind-turbine-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-wind-turbine-cat-1-stop",
+              "rule": {
+                "operator": "<=",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-wind-turbine-cat-1-stop",
+                  "target_id": "ah-wind-turbine-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
       "id": "text-vue-cat-sec2",
       "title": "文字",
       "type": "vue",
