@@ -84,11 +84,17 @@ both:  ┌──────────────────┬─┬──�
    都不能因切模式丢。
    **打开落点（用户拍板 2026-12-08）**：单选一台设备时点入口 → 落「3D 属性」；**若窗格已开且当前页是
    「3D 预览」**，单选设备后自动切到「3D 属性」（组态人员点选设备的意图就是改它）。
+   **边界（实施时补，2026-12-08）**：① 拖动图元选中**不切**（"预览 + 拖图元看 3D 跟随"是既有工作流 E3，
+   按下即切会把 3D 藏掉）——按 pointerdown→pointerup 位移 <5px 判为单击；② 3D 独占下点铭牌由 TwinPane
+   自己切页签（3D 选中不回写编辑器 selection，EditView 监听不到）。
 2. **TwinPane 去掉固定 400px**：改 `flex: 0 0 <ratio>`，3D 独占时 `flex: 1`。
 3. **切模式后两个画布都要重算尺寸**（运行页同款坑，`ViewView.vue` 注释有先例）：
-   - 3D 侧：`TwinStage` 有 `ResizeObserver`，但 `display:none` 期间 contentRect=0 → 切回后 `nextTick` 显式触发一次；
-   - 2D 侧（maotu/MtEdit）：**P0 spike 先验证**是否响应容器变化；不响应则 `window.dispatchEvent(new Event('resize'))`；
-     再不行就要内核加重测量入口——**另立项**（§9-1）。
+   - 3D 侧：`TwinStage` 有 `ResizeObserver`，`display:none` 期间 contentRect=0；实测切回后 RO 自动重算
+     （并排 760px 窗格 → canvas 背板 760×1065，无需额外 `nextTick` 触发）；
+   - 2D 侧（maotu/MtEdit）：**P0 spike 已实测（2026-12-08）**：容器 2000→1240 后 `#mtCanvasArea` 仍是
+     1280×800、图元屏幕位置不变（固定设计尺寸 + `transform: scale`）；外层 `overflow-hidden` 会裁但滚轮绑定
+     平移（`canvasCfg.drag_offset`）、ctrl+滚轮缩放，内容始终可达 → **不响应容器是设计如此，无需 resize 派发，
+     也无需内核改动**；
    验收必须包含"2D→3D→2D 后画布尺寸正确、图元位置不漂、滚动容器不截"。
 4. **分隔条**：6px 宽，`role="separator"` + `aria-orientation="vertical"` + `aria-valuenow`；
    鼠标拖、双击复位、键盘 ←/→ 每次 ±20px（Shift ±80px）；clamp `[360, 容器宽-480]`。
@@ -111,8 +117,8 @@ both:  ┌──────────────────┬─┬──�
 
 - 并排默认比例 **62/38**（进 §3.2-5）。
 - 「单选一台设备时打开即落 3D 属性页；3D 预览页已开时单选设备自动切到 3D 属性」（进 §3.2-1）。
-  实现：EditView 监听选中变化，`selIds.length===1 && twinPane && tab==='preview'` 时把 TwinPane 的页签
-  切到「3D 属性」（通过新的 `activeTab` prop 或 expose；预览页签是用户显式选的不抢）。
+  实现：EditView 监听选中变化，`selIds.length===1 && tab==='preview'` 时把页签切到「3D 属性」；
+  拖动选中不切（§3.2-1 边界①），3D 独占下点铭牌由 TwinPane 切（边界②）。
 
 ---
 

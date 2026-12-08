@@ -166,8 +166,8 @@ test.describe('零代码闭环：只按指引从孪生模板做出 5 设备 / 4 
     await panel.getByRole('button', { name: '添加绑定' }).click()
     await expect(page.locator(`#${newId} [data-testid="bind-badge"]`)).toHaveText('点位 1', { timeout: 10_000 })
 
-    // ── 5. 边做边看：打开 3D 预览窗格 → 投影报告零缺漏 ──
-    await page.getByTestId('twin-pane-btn').click()
+    // ── 5. 边做边看：切「并排」打开孪生窗格 → 投影报告零缺漏 ──
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-report').click()
     await expect(page.getByTestId('tp-report')).toContainText('报告零缺漏', { timeout: 15_000 })
     await expect(page.getByTestId('tp-report')).toContainText('5 台设备')

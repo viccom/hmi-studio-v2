@@ -36,16 +36,26 @@ interface EditorApi {
   commitHistory(): Promise<void>
 }
 
+const emit = defineEmits<{ 'update:active-tab': [tab: 'preview' | 'props' | 'report'] }>()
+
 const props = defineProps<{
   doc: IExportJson
   /** 画面身份：文档变化不重建场景，换画面才重置（K7 的 docKey） */
   docKey: string
   /** 编辑器当前选中（单选才给 3D 属性页） */
   selection: string[]
+  /** 受控页签（EditView 决定"打开落点/单选自动切 3D 属性"）；不传则内部自管 */
+  activeTab?: 'preview' | 'props' | 'report'
   editor: EditorApi | null
 }>()
 
-const tab = ref<'preview' | 'props' | 'report'>('preview')
+const tab = ref<'preview' | 'props' | 'report'>(props.activeTab ?? 'preview')
+watch(() => props.activeTab, (t) => { if (t) tab.value = t })
+/** 用户点页签：同步本地 + 上报给 EditView（目标/记忆由上层持有） */
+function pickTab(t: 'preview' | 'props' | 'report'): void {
+  tab.value = t
+  emit('update:active-tab', t)
+}
 /** GLB 资产导入后的版本号：下拉选项要跟着刷新（listGlbAssets 读 localStorage，不是响应式） */
 const glbRev = ref(0)
 const glbInput = ref<HTMLInputElement>()
@@ -115,7 +125,16 @@ onMounted(startDemo)
 onBeforeUnmount(stopDemo)
 
 // ── E2：3D 属性页（单选图元） ──
-const selId = computed(() => (props.selection.length === 1 ? props.selection[0] : null))
+/** 3D 里点铭牌选中的图元（v1 回退：MtEdit 没有 setSelection 出口，编辑器高亮不会跟着亮） */
+const last3dSelected = ref<string | null>(null)
+// 3D 点选优先于编辑器旧选中（两者不互相同步）；编辑器选中一变就以编辑器为准
+watch(() => props.selection, () => { last3dSelected.value = null })
+const selId = computed(() => last3dSelected.value ?? (props.selection.length === 1 ? props.selection[0] : null))
+/** 3D 里点中一台设备 = 要改它：停在预览页就切到属性页（方案 §3.2-7） */
+function onViewerSelect(id: string | null): void {
+  last3dSelected.value = id
+  if (id && tab.value === 'preview') pickTab('props')
+}
 const draft = reactive<TwinOverrideDraft>({ ...EMPTY_DRAFT })
 const itemTag = ref('')
 /** 文档里已有、本页不编辑的覆写键（model / extents…） */
@@ -227,9 +246,9 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
 <template>
   <aside class="twin-pane" data-testid="twin-pane-host">
     <div class="tp-tabs">
-      <button class="tp-tab" :class="{ on: tab === 'preview' }" data-testid="tp-tab-preview" @click="tab = 'preview'">3D 预览</button>
-      <button class="tp-tab" :class="{ on: tab === 'props' }" data-testid="tp-tab-props" @click="tab = 'props'">3D 属性</button>
-      <button class="tp-tab" :class="{ on: tab === 'report' }" data-testid="tp-tab-report" @click="tab = 'report'">
+      <button class="tp-tab" :class="{ on: tab === 'preview' }" data-testid="tp-tab-preview" @click="pickTab('preview')">3D 预览</button>
+      <button class="tp-tab" :class="{ on: tab === 'props' }" data-testid="tp-tab-props" @click="pickTab('props')">3D 属性</button>
+      <button class="tp-tab" :class="{ on: tab === 'report' }" data-testid="tp-tab-report" @click="pickTab('report')">
         投影报告
         <span v-if="report.blocking" class="tp-badge" data-testid="tp-report-badge">{{ report.blocking }}</span>
       </button>
@@ -244,6 +263,7 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
         :classify="classifyTwin"
         :kpis="kpis"
         title="编辑预览"
+        @select="onViewerSelect"
       />
       <label class="tp-demo">
         <input v-model="demo" type="checkbox" data-testid="tp-demo" />
@@ -353,7 +373,7 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
 
 <style scoped>
 .twin-pane {
-  width: 400px; flex-shrink: 0; display: flex; flex-direction: column;
+  flex: 0 0 400px; min-width: 0; display: flex; flex-direction: column;
   border-left: 1px solid var(--el-border-color-light); background: var(--el-bg-color);
   min-height: 0;
 }

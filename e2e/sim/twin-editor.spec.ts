@@ -138,7 +138,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await seed(page)
     await openEditor(page)
 
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     const pane = page.getByTestId('twin-pane-host')
     await expect(pane).toBeVisible()
     const view = pane.getByTestId('twin-view')
@@ -192,10 +192,10 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     ;(doc.json as SeedItem[]).find((it) => it.id === 'dev_em1')!.twin3d = { model: 'tank', extents, label: '原铭牌' }
     await seed(page, SLUG, doc)
     await openEditor(page)
-    // 先选图元再开窗格：窗格占右侧 400px，开后再点画布右侧的图元会被窗格盖住
+    // 先选图元再切并排：单选设备时打开窗格会直接落到「3D 属性」
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     const input = page.getByTestId('tp-label')
     await expect(input).toHaveValue('原铭牌')
@@ -215,7 +215,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-label')).toHaveValue('P-901 测试泵')
   })
@@ -226,7 +226,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await openEditor(page)
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
 
     // 下拉是 filterable 的：输入键名回车即选中（避开 teleport 到 body 的下拉项）
@@ -243,7 +243,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-model-current')).toContainText('valve:ball')
 
@@ -261,7 +261,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await openEditor(page)
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
 
     // 真实的 Forma 产物（4 孔支架，44 KB，glTF 魔数已验）——隐藏 input 也能直接 setInputFiles
@@ -286,7 +286,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await openEditor(page)
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     const input = page.getByTestId('tp-label')
     await input.fill('P-901 即时铭牌')
@@ -306,7 +306,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await openEditor(page)
     await page.locator('#dev_em1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     const input = page.getByTestId('tp-label')
     await input.fill('会被撤销的铭牌')
@@ -353,17 +353,17 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     // 区域：只有「在 3D 隐藏」生效，其余字段禁用并说明
     await page.locator('#zone-1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-props')).toContainText('只支持「在 3D 隐藏」')
     await expect(page.getByTestId('tp-label')).toBeDisabled()
     await expect(page.getByTestId('tp-hidden')).toBeEnabled()
 
     // 展示件：不进 3D，整页不给可写的表单
-    await page.getByTestId('twin-pane-btn').click() // 关窗格，露出画布
+    await page.getByTestId('edit-mode-2d').click() // 收起窗格，露出整张画布
     await page.locator('#txt-1').click()
     await page.waitForTimeout(400)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-props').click()
     await expect(page.getByTestId('tp-props-ineffective')).toContainText('不进 3D')
     await expect(page.getByTestId('tp-label')).toHaveCount(0)
@@ -373,14 +373,14 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     await loginSim(page)
     await seed(page)
     await openEditor(page)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-report').click()
     await expect(page.getByTestId('tp-report')).toContainText('报告零缺漏')
     await expect(page.getByTestId('tp-report')).toContainText('2 台设备')
     await expect(page.getByTestId('tp-report-badge')).toHaveCount(0)
 
     // 加一个铭牌覆写 → 清空 → 文档里不该再有 twin3d
-    await page.getByTestId('tp-tab-preview').click() // 回到预览，把窗格让开画布先选图元
+    await page.getByTestId('tp-tab-preview').click() // 回到预览再点画布（并排下画布不被盖住）
     await page.locator('#dev_em1').click({ force: true })
     await page.waitForTimeout(400)
     await page.getByTestId('tp-tab-props').click()
@@ -422,7 +422,7 @@ test.describe('投影报告能指出问题（E4）', () => {
     await seed(page, SLUG2, doc)
 
     await openEditor(page, SLUG2)
-    await page.getByTestId('twin-pane-btn').click()
+    await page.getByTestId('edit-mode-both').click()
     await page.getByTestId('tp-tab-report').click()
     const rep = page.getByTestId('tp-report')
     await expect(page.getByTestId('tp-report-badge')).toHaveText('3')
@@ -430,6 +430,130 @@ test.describe('投影报告能指出问题（E4）', () => {
     await expect(rep).toContainText('兜底灰盒')
     // 生产 classify 下 ah-pipe 是显式 skip（不进 skipped / notes）——编辑器报告要专门把它列出来
     await expect(rep).toContainText('改用系统组件里的「管线（进 3D）」')
+  })
+})
+
+/**
+ * P1 布局（2026-12-08 方案 §3）：顶部三态分段导航 + 常挂载窗格 + 可拖分栏。
+ * 锁的是**用户能看见的布局契约**，不是实现：三态各自的尺寸、同一个 canvas 节点、
+ * 单选落点、分栏记忆、窄屏降级。
+ */
+test.describe('编辑器三态布局（P1）', () => {
+  const SLUG3 = V2_SIM_PREFIX + 'editor-layout'
+
+  test.afterAll(async () => {
+    const ctx = await request.newContext({ baseURL: 'http://127.0.0.1:5295' })
+    const login = await ctx.post('/api/v1/user/login', { data: { user_id: 'admin', pass: 'admin' } })
+    const token = ((await login.json()) as { token: string }).token
+    await ctx.delete('/api/v1/screens/' + SLUG3, { headers: { authorization: 'Bearer ' + token } })
+    await ctx.dispose()
+  })
+
+  const widthOf = async (page: import('@playwright/test').Page, sel: string): Promise<number> =>
+    Math.round((await page.locator(sel).boundingBox())?.width ?? 0)
+
+  test('三态尺寸正确、画布始终是同一个 DOM 节点；单选设备打开窗格直接落「3D 属性」', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG3)
+    await openEditor(page, SLUG3)
+    await expect(page.getByTestId('edit-mode-both')).toHaveClass(/on/)
+
+    // 记下节点身份：三次切换后必须仍是它（重建会把 canvas 换掉）
+    await page.evaluate(() => {
+      ;(window as unknown as { __c?: Element | null }).__c = document.querySelector('#mtCanvasArea')
+    })
+
+    // 2D 组态：编辑器占满，窗格隐藏（display:none，但仍挂载）
+    await page.getByTestId('edit-mode-2d').click()
+    await expect(page.getByTestId('edit-mode-2d')).toHaveClass(/on/)
+    await expect(page.locator('.twin-pane')).toBeHidden()
+    expect(await widthOf(page, '.edit-body')).toBeGreaterThan(1900)
+
+    // 3D 预览：编辑器隐藏，窗格占满
+    await page.getByTestId('edit-mode-3d').click()
+    await expect(page.locator('.edit-body')).toBeHidden()
+    await expect(page.locator('.twin-pane')).toBeVisible()
+    expect(await widthOf(page, '.twin-pane')).toBeGreaterThan(1900)
+
+    // 并排：默认 62/38（±1.5% 容忍滚动条 / 取整）
+    await page.getByTestId('edit-mode-both').click()
+    await expect(page.locator('.edit-body')).toBeVisible()
+    const bodyW = await widthOf(page, '.edit-body')
+    const paneW = await widthOf(page, '.twin-pane')
+    expect(Math.abs(bodyW / (bodyW + paneW) - 0.62)).toBeLessThan(0.015)
+    // 3D 侧 display:none 期间尺寸是 0，切回后 ResizeObserver 必须把画布重算到窗格宽度
+    const canvasW = await page.evaluate(() => Number(document.querySelector('.twin-stage canvas')?.getAttribute('width') ?? 0))
+    expect(Math.abs(canvasW - paneW)).toBeLessThan(4)
+
+    expect(await page.evaluate(() => document.querySelector('#mtCanvasArea') === (window as unknown as { __c?: Element | null }).__c)).toBe(true)
+
+    // 单选设备 → 窗格已开且停在预览 → 自动切属性页（点选设备的意图就是改它）
+    await page.getByTestId('tp-tab-preview').click()
+    await page.locator('#dev_em1').click()
+    await expect(page.getByTestId('tp-tab-props')).toHaveClass(/on/)
+    await expect(page.getByTestId('tp-props')).toContainText('dev_em1')
+
+    // 「单选 + 从 2D 打开窗格」→ 直接落 3D 属性
+    await page.getByTestId('edit-mode-2d').click()
+    await page.locator('#dev_pt1').click()
+    await page.getByTestId('edit-mode-both').click()
+    await expect(page.getByTestId('tp-tab-props')).toHaveClass(/on/)
+    await expect(page.getByTestId('tp-props')).toContainText('dev_pt1')
+  })
+
+  test('拖分栏改比例并记住；双击复位；<1200px 强制 2D 并给提示', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG3)
+    await openEditor(page, SLUG3)
+    await page.getByTestId('edit-mode-both').click()
+
+    // 拖到 x≈1100（2000 宽 → 55%）
+    const sp = await page.getByTestId('edit-split').boundingBox()
+    if (!sp) throw new Error('分隔条不存在')
+    await page.mouse.move(sp.x + sp.width / 2, sp.y + 200)
+    await page.mouse.down()
+    await page.mouse.move(1100, sp.y + 200, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    expect(await widthOf(page, '.edit-body')).toBeGreaterThan(1020)
+    expect(await widthOf(page, '.edit-body')).toBeLessThan(1180)
+    const saved = await page.evaluate(() => localStorage.getItem('webhmi_editor_layout'))
+    expect(saved).toContain('"mode":"both"')
+
+    // 刷新 → 比例仍是拖过的（不是默认 62）
+    await page.reload()
+    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await page.waitForTimeout(600)
+    expect(await widthOf(page, '.edit-body')).toBeLessThan(1180)
+
+    // 双击分隔条复位 62%
+    const sp2 = await page.getByTestId('edit-split').boundingBox()
+    if (!sp2) throw new Error('分隔条不存在')
+    await page.mouse.dblclick(sp2.x + sp2.width / 2, sp2.y + 200)
+    await page.waitForTimeout(300)
+    const bodyW = await widthOf(page, '.edit-body')
+    const paneW = await widthOf(page, '.twin-pane')
+    expect(Math.abs(bodyW / (bodyW + paneW) - 0.62)).toBeLessThan(0.02)
+
+    // 窄屏：强制 2D，模式记忆保留（拉宽自动恢复）
+    await page.setViewportSize({ width: 1100, height: 900 })
+    await expect(page.getByTestId('edit-mode-2d')).toHaveClass(/on/, { timeout: 5_000 })
+    await expect(page.locator('.twin-pane')).toBeHidden()
+    await expect(page.getByTestId('edit-modes')).toHaveAttribute('title', /窗口太窄/)
+    await page.setViewportSize({ width: 2000, height: 1135 })
+    await expect(page.getByTestId('edit-mode-both')).toHaveClass(/on/, { timeout: 5_000 })
+  })
+
+  test('3D 独占下点铭牌 → 切到「3D 属性」并指向该图元', async ({ page }) => {
+    await loginSim(page)
+    await seed(page, SLUG3)
+    await openEditor(page, SLUG3)
+    await page.getByTestId('edit-mode-3d').click()
+    const view = page.getByTestId('twin-pane-host').getByTestId('twin-view')
+    await expect(view).toBeVisible({ timeout: 40_000 })
+    await view.locator('[data-testid="twin-plate"]', { hasText: 'ah-tank' }).first().click()
+    await expect(page.getByTestId('tp-tab-props')).toHaveClass(/on/)
+    await expect(page.getByTestId('tp-props')).toContainText('dev_pt1')
   })
 })
 

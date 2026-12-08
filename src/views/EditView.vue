@@ -64,26 +64,139 @@ function onEditorSelectionChange(ids: string[]): void {
 }
 
 // ── 阶段 2：右侧孪生窗格（E3 实时预览 / E2 3D 属性 / E4 报告）──
-const twinPane = ref(false)
 /** 预览用的文档快照：onDocChange 去抖后更新（拖动中不推，停顿 500ms 才推——K7 已让内核不重建场景，
  *  这里再去抖是为了不把每一帧的拖动都送进投影） */
 const liveDoc = ref<IExportJson | null>(null)
 const selIds = ref<string[]>([])
 let twinTimer: ReturnType<typeof setTimeout> | undefined
 function onEditorDocChange(doc: IExportJson): void {
-  if (!twinPane.value) return
   if (twinTimer) clearTimeout(twinTimer)
   twinTimer = setTimeout(() => {
     twinTimer = undefined
     liveDoc.value = doc
   }, 500)
 }
-function toggleTwinPane(): void {
-  twinPane.value = !twinPane.value
-  // 首帧没有事件可等：打开窗格时主动取一次（K1 的 getDoc）
-  if (twinPane.value) liveDoc.value = editRef.value?.getDoc() ?? null
-}
 onUnmounted(() => { if (twinTimer) clearTimeout(twinTimer) })
+
+// ── 编辑器三态布局（方案 docs/plans/2026-12-08-twin-authoring-studio.md §3）──
+type EditMode = '2d' | 'both' | '3d'
+type PaneTab = 'preview' | 'props' | 'report'
+const LAYOUT_KEY = 'webhmi_editor_layout'
+const SPLIT_DEFAULT = 0.62 // 用户拍板 2026-12-08
+const MIN_MT = 480
+const MIN_PANE = 360
+function readLayout(): { mode: EditMode; ratio: number } {
+  try {
+    const o = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null') as { mode?: unknown; ratio?: unknown } | null
+    const mode: EditMode = o?.mode === '2d' || o?.mode === '3d' ? o.mode : 'both'
+    const ratio = typeof o?.ratio === 'number' && o.ratio > 0.2 && o.ratio < 0.85 ? o.ratio : SPLIT_DEFAULT
+    return { mode, ratio }
+  } catch {
+    return { mode: 'both', ratio: SPLIT_DEFAULT }
+  }
+}
+const savedLayout = readLayout()
+const editMode = ref<EditMode>(savedLayout.mode)
+/** 编辑区占比（0.2..0.85）——记忆比例而不是像素，恢复时再 clamp */
+const splitRatio = ref(savedLayout.ratio)
+const mainWidth = ref(0)
+const editMainRef = ref<HTMLElement>()
+/** 窄视口降级：<1200px 强制 2D（记忆的模式保留，拉宽自动恢复） */
+const narrow = computed(() => mainWidth.value > 0 && mainWidth.value < 1200)
+const effectiveMode = computed<EditMode>(() => (narrow.value ? '2d' : editMode.value))
+const draggingSplit = ref(false)
+
+const paneTab = ref<PaneTab>('preview')
+function landPaneTab(): void {
+  paneTab.value = selIds.value.length === 1 ? 'props' : 'preview'
+}
+function setEditMode(mode: EditMode): void {
+  editMode.value = mode
+  if (mode !== '2d') landPaneTab()
+}
+function onPaneTabUpdate(t: PaneTab): void {
+  paneTab.value = t
+}
+watch([editMode, splitRatio], () => {
+  localStorage.setItem(LAYOUT_KEY, JSON.stringify({ mode: editMode.value, ratio: splitRatio.value }))
+})
+// 单选设备且当前停在「3D 预览」→ 自动切「3D 属性」。
+// 「不抢显式选择」的边界：切页签本身不会触发（没有选中变化）；此后**新的一次单选**仍会切，
+// 因为点选设备的意图就是改它（3D 独占下点铭牌同理，由 TwinPane 自己切）。
+// 但**拖动图元**不切：预览 + 拖图元看 3D 跟随是既有工作流（E3），按下即切会把 3D 藏掉。
+let pressPt: { x: number; y: number } | null = null
+let pendingLand = false
+function onMainPointerDown(ev: PointerEvent): void {
+  pressPt = { x: ev.clientX, y: ev.clientY }
+  pendingLand = false
+}
+function onWindowPointerUp(ev: PointerEvent): void {
+  if (!pressPt) return
+  const moved = Math.hypot(ev.clientX - pressPt.x, ev.clientY - pressPt.y)
+  pressPt = null
+  if (pendingLand && moved < 5) paneTab.value = 'props'
+  pendingLand = false
+}
+watch(selIds, (ids) => {
+  if (ids.length !== 1) return
+  if (effectiveMode.value === '2d' || paneTab.value !== 'preview') return
+  if (pressPt) { pendingLand = true; return }
+  paneTab.value = 'props'
+}, { deep: true })
+
+const bodyStyle = computed(() =>
+  effectiveMode.value === 'both' ? { flex: `0 0 ${(splitRatio.value * 100).toFixed(2)}%` } : { flex: '1 1 auto' },
+)
+const paneStyle = computed(() =>
+  effectiveMode.value === 'both' ? { flex: `0 0 ${((1 - splitRatio.value) * 100).toFixed(2)}%` } : { flex: '1 1 auto' },
+)
+
+function onSplitDown(ev: PointerEvent): void {
+  if (effectiveMode.value !== 'both') return
+  draggingSplit.value = true
+  ;(ev.currentTarget as HTMLElement).setPointerCapture?.(ev.pointerId)
+  ev.preventDefault()
+}
+function onSplitMove(ev: PointerEvent): void {
+  if (!draggingSplit.value) return
+  const rect = editMainRef.value?.getBoundingClientRect()
+  if (!rect || rect.width <= 0) return
+  const x = Math.min(Math.max(ev.clientX - rect.left, MIN_MT), rect.width - MIN_PANE)
+  splitRatio.value = Math.min(0.85, Math.max(0.2, x / rect.width))
+}
+function onSplitUp(ev: PointerEvent): void {
+  if (!draggingSplit.value) return
+  draggingSplit.value = false
+  ;(ev.currentTarget as HTMLElement).releasePointerCapture?.(ev.pointerId)
+}
+function onSplitKey(ev: KeyboardEvent): void {
+  const step = ev.shiftKey ? 80 : 20
+  const w = mainWidth.value || 1
+  if (ev.key === 'ArrowLeft') { splitRatio.value = Math.max(0.2, splitRatio.value - step / w); ev.preventDefault() }
+  else if (ev.key === 'ArrowRight') { splitRatio.value = Math.min(0.85, splitRatio.value + step / w); ev.preventDefault() }
+  else if (ev.key === 'Home') { splitRatio.value = SPLIT_DEFAULT; ev.preventDefault() }
+}
+
+/** 挂载即取首帧文档（窗格不再等 toggle 才挂）；retry 是因为 MtEdit 的 ref 在首帧后才有 */
+onMounted(async () => {
+  for (let i = 0; i < 50 && !liveDoc.value; i++) {
+    const d = editRef.value?.getDoc()
+    if (d) liveDoc.value = d
+    else await new Promise((r) => setTimeout(r, 100))
+  }
+  const el = editMainRef.value
+  if (el) {
+    mainWidth.value = el.getBoundingClientRect().width
+    roSplit = new ResizeObserver((es) => { mainWidth.value = es[0]?.contentRect.width ?? 0 })
+    roSplit.observe(el)
+  }
+  window.addEventListener('pointerup', onWindowPointerUp)
+})
+let roSplit: ResizeObserver | undefined
+onUnmounted(() => {
+  roSplit?.disconnect()
+  window.removeEventListener('pointerup', onWindowPointerUp)
+})
 
 const loadFailed = ref(false)
 /** 保存三态锁（P1）：加载成功才放开保存。loadFailed 只覆盖"加载失败"，
@@ -355,7 +468,12 @@ async function onRollbackDone(): Promise<void> {
       <span class="screen-slug">{{ slug }}</span>
       <el-tag v-if="meta.group" size="small" type="info">{{ meta.group }}</el-tag>
       <span class="topbar-right">
-        <el-button size="small" text data-testid="twin-pane-btn" @click="toggleTwinPane">3D 预览</el-button>
+        <div class="edit-modes" data-testid="edit-modes" role="group" aria-label="编辑器视图模式"
+             :title="narrow ? '窗口太窄，已收起到 2D；拉宽后恢复上次模式' : ''">
+          <button class="em-btn" :class="{ on: effectiveMode === '2d' }" data-testid="edit-mode-2d" @click="setEditMode('2d')">2D 组态</button>
+          <button class="em-btn" :class="{ on: effectiveMode === 'both' }" data-testid="edit-mode-both" @click="setEditMode('both')">并排</button>
+          <button class="em-btn" :class="{ on: effectiveMode === '3d' }" data-testid="edit-mode-3d" @click="setEditMode('3d')">3D 预览</button>
+        </div>
         <el-button size="small" text data-testid="version-btn" @click="verDrawer = true">版本</el-button>
         <span v-if="user" class="topbar-user">{{ user.user_id }}</span>
         <el-button size="small" text @click="doLogout">退出</el-button>
@@ -368,11 +486,13 @@ async function onRollbackDone(): Promise<void> {
          #deviceBind（插槽名以 d.ts 为准，F15 教训）：绑定 tab 整面板替换为 BindPanel，
          item 为 store 响应式对象，直改驱动保存链路（见 BindPanel 头注释） -->
     <!-- A6：data-hmi-theme=host 停用 hmi-core 内置 EP 深色覆盖，chrome 色走本仓 theme-bridge -->
-    <div class="edit-main">
+    <div ref="editMainRef" class="edit-main" :class="{ 'is-split-drag': draggingSplit }" @pointerdown="onMainPointerDown">
       <MtEdit
         ref="editRef"
+        v-show="effectiveMode !== '3d'"
         :key="slug"
         class="edit-body"
+        :style="bodyStyle"
         data-hmi-theme="host"
         :device-info="deviceInfo"
         :use-theme-toggle="false"
@@ -387,13 +507,35 @@ async function onRollbackDone(): Promise<void> {
           <BindPanel :item="item" :commit="() => editRef?.commitHistory()" @save-symbol="onSaveSymbol" />
         </template>
       </MtEdit>
-      <!-- 右侧孪生窗格：E3 实时 3D / E2 3D 属性 / E4 投影报告（宿主 UI，不扩内核插槽面） -->
+      <!-- 分栏分隔条（并排才显示）：指针捕获 + 拖动期给 MtEdit 盖蒙层，避免误触框选 -->
+      <div
+        v-if="effectiveMode === 'both'"
+        class="edit-split"
+        data-testid="edit-split"
+        role="separator"
+        aria-orientation="vertical"
+        :aria-valuenow="Math.round(splitRatio * 100)"
+        aria-valuemin="20"
+        aria-valuemax="85"
+        tabindex="0"
+        @pointerdown="onSplitDown"
+        @pointermove="onSplitMove"
+        @pointerup="onSplitUp"
+        @pointercancel="onSplitUp"
+        @dblclick="splitRatio = SPLIT_DEFAULT"
+        @keydown="onSplitKey"
+      />
+      <!-- 右侧孪生窗格（常挂载，切模式不重建）：E3 实时 3D / E2 3D 属性 / E4 报告 / 模型设计 -->
       <TwinPane
-        v-if="twinPane && liveDoc"
+        v-if="liveDoc"
+        v-show="effectiveMode !== '2d'"
+        :style="paneStyle"
         :doc="liveDoc"
         :doc-key="slug"
         :selection="selIds"
         :editor="editRef ?? null"
+        :active-tab="paneTab"
+        @update:active-tab="onPaneTabUpdate"
       />
     </div>
     <el-dialog v-model="dlgVisible" title="新建画面" width="420px">
@@ -442,7 +584,17 @@ async function onRollbackDone(): Promise<void> {
 .screen-slug { color: var(--el-text-color-secondary); font-size: 12px; font-family: monospace; }
 .topbar-right { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
 .topbar-user { color: var(--el-text-color-secondary); font-size: 12px; }
-.edit-main { flex: 1; min-height: 0; display: flex; }
+.edit-main { flex: 1; min-height: 0; display: flex; position: relative; }
+.edit-main.is-split-drag::after { content: ''; position: absolute; inset: 0; z-index: 30; cursor: col-resize; }
+/* 三态分段导航（与运行页 .view-modes 同源视觉，词序按编辑器语境：2D 在前） */
+.edit-modes { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 6px; background: var(--el-fill-color-light); }
+.em-btn { border: none; background: transparent; color: var(--el-text-color-regular); font-size: 12px; padding: 3px 10px; border-radius: 4px; cursor: pointer; }
+.em-btn:hover { color: var(--el-color-primary); }
+.em-btn.on { background: var(--el-color-primary); color: #fff; }
+/* 分隔条：6px 热区 + 2px 视觉线 */
+.edit-split { flex: 0 0 6px; margin: 0 -3px; z-index: 10; cursor: col-resize; position: relative; }
+.edit-split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: var(--el-border-color-light); }
+.edit-split:hover::after, .edit-split:focus-visible::after { background: var(--el-color-primary); }
 .edit-body { flex: 1; min-width: 0; min-height: 0; }
 /* W8 切换器两层：下拉加宽容纳「组 → 画面」两级 */
 .screen-switcher { width: 190px; }
