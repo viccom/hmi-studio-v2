@@ -1,0 +1,53 @@
+import { test, expect } from '@playwright/test'
+import { loginSim } from './helpers'
+
+/**
+ * 「3D 模型映射」工具页（2026-12-08）：全库图元 → 模型键的四类清单。
+ *
+ * 断言的是**口径数字**而不是"页面能打开"：四类计数、筛选后行数、按键分组、抽屉明细。
+ * 数字与 `src/twin/symbol-twin-map.test.ts` 的 14 条单测同源——页面读的是同一个纯函数。
+ */
+test.describe('3D 模型映射清单', () => {
+  test('四类计数 → 筛选 → 模型键分组 → 图元明细', async ({ page }) => {
+    await loginSim(page)
+    await page.goto('/twin-models')
+    const table = page.getByTestId('tm-table')
+    await expect(table).toBeVisible({ timeout: 30_000 })
+
+    // 四类计数（总 202 = 14 + 28 + 112 + 48）
+    await expect(page.getByTestId('tm-count-1')).toHaveText('14')
+    await expect(page.getByTestId('tm-count-2')).toHaveText('28')
+    await expect(page.getByTestId('tm-count-3')).toHaveText('112')
+    await expect(page.getByTestId('tm-count-4')).toHaveText('48')
+
+    // ① 专属：14 行；点第二次恢复全库
+    await page.getByTestId('tm-stat-1').click()
+    await expect(table.locator('.el-table__body tr')).toHaveCount(14)
+    await page.getByTestId('tm-stat-1').click()
+    await expect(table.locator('.el-table__body tr')).toHaveCount(202)
+
+    // ③ 灰盒：112 行全是 hp-*（行业包未建模设备）
+    await page.getByTestId('tm-stat-3').click()
+    await expect(table.locator('.el-table__body tr')).toHaveCount(112)
+    await expect(table.locator('.el-table__body tr').first()).toContainText('hp-')
+    await page.getByTestId('tm-stat-3').click()
+
+    // 搜索：球阀两家（宿主 + 行业包）同键 → 同键数 1，点同键数进入按键筛选
+    await page.getByTestId('tm-search').fill('ball')
+    await expect(table.locator('.el-table__body tr')).toHaveCount(2)
+    await page.getByTestId('tm-shared-ah-ball-valve').click()
+    await expect(table.locator('.el-table__body tr')).toHaveCount(2)
+    await expect(table.locator('.el-table__body tr').first()).toContainText('valve:ball')
+
+    // 清空搜索 + 清除键筛选，点行 → 明细抽屉（类别 + 模型键 + 同键图元）
+    await page.getByTestId('tm-search').fill('')
+    await page.locator('.tm-filterbar').getByText('清除').click()
+    await expect(table.locator('.el-table__body tr')).toHaveCount(202)
+    await table.locator('.el-table__body tr').filter({ hasText: 'ah-pump' }).first().click()
+    const drawer = page.getByTestId('tm-drawer')
+    await expect(drawer).toBeVisible()
+    await expect(drawer).toContainText('族共用')
+    await expect(drawer).toContainText('pump')
+    await expect(drawer).toContainText('pi-pump-centrifugal')
+  })
+})

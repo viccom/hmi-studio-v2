@@ -13,6 +13,9 @@ const routes: RouteRecordRaw[] = [
     redirect: (to) => ({ path: `/view/${String(to.params.id)}`, query: { ...to.query, mode: '3d' } }),
   },
   { path: '/edit/:id', component: () => import('./views/EditView.vue') },
+  // 3D 模型映射（工具页，2026-12-08）：全库图元的 专属/族共用/灰盒/不进 3D 四类清单。
+  // 路径用 /twin-models 而不是 /twin/models —— /twin/:id 是旧深链重定向，会抢走 id='models'
+  { path: '/twin-models', component: () => import('./views/TwinModelsView.vue') },
   // 3D 组态（里程碑 B3）：页面壳在本仓，编辑/运行组件来自内核 ./3d
   { path: '/screens3d', component: () => import('./modules3d/views/ScreenList3DView.vue') },
   { path: '/view3d/:id', component: () => import('./modules3d/views/Scene3DHost.vue') },

@@ -139,14 +139,16 @@ const PI_META: Record<string, TwinRegisterMeta> = {
   'pi-filter': { model: 'tank', orientation: 'elevation', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extentsPreset: 'vessel' },
   'pi-heat-exchanger': { model: 'tank', orientation: 'elevation', extentsPreset: 'box' },
   'pi-heat-exchanger-plate': { model: 'tank', orientation: 'elevation', extentsPreset: 'box' },
-  // —— 阀门（inline 骑管；跑位只喂 3D 状态灯）——
+  // 阀门（inline 骑管；跑位只喂 3D 状态灯）——
+  // 2026-12-08：球阀/蝶阀/安全阀改用与宿主同名图元相同的专属键。原来它们和截止阀/调节阀一起挤在
+  // `valve:control`（圆顶执行器）上，同一个物理物件在行业包与宿主图元上会长成两个样。
   'pi-valve-gate': { model: 'valve:gate', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
   'pi-valve-globe': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
-  'pi-valve-ball': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
-  'pi-valve-butterfly': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-ball': { model: 'valve:ball', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-butterfly': { model: 'valve:butterfly', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
   'pi-valve-check': { model: 'valve:check', orientation: 'inline', extentsPreset: 'fitting' },
   'pi-valve-control': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
-  'pi-valve-relief': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
+  'pi-valve-relief': { model: 'valve:safety', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
   'pi-valve-three-way': { model: 'valve:control', orientation: 'inline', binding: 'state', roles: { run: RUN }, threshold: 0.5, extentsPreset: 'fitting' },
   // —— 管件与就地仪表 ——
   'pi-strainer-y': { model: 'valve:check', orientation: 'inline', extentsPreset: 'fitting' },
@@ -272,6 +274,25 @@ const baseClassify = createTwinClassify(lookupSymbol)
  */
 export function classifyTwin(item: IDoneJson): TwinClassify | null | undefined {
   return baseClassify(item)
+}
+
+/** 语义来自哪一层（映射清单用；与 `classifyTwin` 的判定顺序**必须同源**） */
+export type TwinProvenance = 'override' | 'symbol-twin' | 'fallback' | 'skip' | 'area' | 'link' | 'none'
+
+/**
+ * 一个 tag 的孪生语义来自哪一层（2026-12-08，「3D 模型映射」工具页用）。
+ *
+ * 判定顺序与 `classifyTwin` 一致：连线（type）→ 区域框 → 显式 skip → 覆盖表 → 图元 `twin` 节 → S5 兜底。
+ * 新增判定层时两处一起改；`symbol-twin-map.test.ts` 遍历全库锁住两者一致。
+ */
+export function twinProvenanceOf(tag: string | null | undefined, type?: string): TwinProvenance {
+  if (type === 'sys-line') return 'link'
+  if (!tag) return 'none'
+  if (tag === AREA_TAG) return 'area'
+  if (tag.startsWith('ah-bi-') || DISPLAY_ONLY.has(tag)) return 'skip'
+  // 只认自有键：tag 是文档数据，原型链上的名字（constructor/__proto__）不算覆盖
+  if (Object.prototype.hasOwnProperty.call(OVERRIDES, tag)) return 'override'
+  return lookupSymbol(tag)?.twin ? 'symbol-twin' : 'fallback'
 }
 
 /** 角色 → 徽标文案（E1）：面板把这三个路径作为"3D 角色项"列出，图元没有该属性也列（仅 3D） */

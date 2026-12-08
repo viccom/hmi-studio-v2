@@ -176,6 +176,7 @@ async function doDisbandGroup(g: string) {
         <nav class="topnav" aria-label="站点导航">
           <span class="topnav-item active">2D 画面</span>
           <router-link class="topnav-item" to="/screens3d">3D 画面</router-link>
+          <router-link class="topnav-item" to="/twin-models">3D 模型映射</router-link>
           <a class="topnav-item back-console" href="/">控制台 ↗</a>
         </nav>
       </div>

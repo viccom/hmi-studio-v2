@@ -917,3 +917,39 @@ e2e 用的是用例自己起的 5295，跑通不代表用户手上的 5274 也�
   每个键都有构造器（不落 generic）、每条管线两端都是本画面设备（不断头）。
 - 门禁：`vue-tsc` 0 错误；`vitest` **65 文件 / 996 passed**；`build` 12.5s（入口包 4,487.66 kB 不变）；
   `e2e:sim` **30/30**。浏览器实测：7 块铭牌（安全阀"停止"、其余"运行"）、2D 27 个图元 0 被裁、13 条文字全在。
+
+### 10.14 「3D 模型映射」清单与工具页（2026-12-08，用户定四类口径）
+
+**问题**：用户要"准确了解当前 2D 图元是否有**唯一对应**的 3D 模型"。原代码里这个事实查不到——
+语义分散在 5 处（`AH_OVERRIDES` / `PI_META` / 图元 `twin` 节 / `DISPLAY_ONLY` / `S5 兜底`），
+`modelSource` 只回答单张画面，且"唯一"这个概念根本不存在（`instrument` 被 7 个图元共用、`tank` 被 8 个）。
+
+**用户口径（四类）**：① 有唯一对应的 3D 模型；② 无唯一模型、共用通用类别模型；③ 只能落灰盒；④ 不是可映射的图元。
+
+**落地方案**（用户选定：工具页 + 顺手统一行业包三阀）：
+
+| 文件 | 内容 |
+|---|---|
+| `src/twin/model-catalog.ts`（新） | 17 个键的**类别声明**：`dedicated`（为该类物件定做）/ `family`（通用类别，可多图元共用）+ 中文名/族/备注。放宿主——行业词进内核会撞 purity 门禁 |
+| `src/twin/symbol-twin-map.ts`（新） | 纯函数 `symbolTwinRows()` / `symbolTwinSummary()`：`allSymbols() ∪ packSymbols()`（202 个）逐个 `classifyTwin`，合成 tier / model / modelSource / kind / declaredBy / sharedWith / flags |
+| `src/twin/classify.ts` | 新增 `twinProvenanceOf()`（语义来自覆盖表/图元 twin 节/兜底/展示件/区域/连线，与 classify 同源）；`PI_META` 的 `pi-valve-ball/butterfly/relief` 改指 `valve:ball/butterfly/safety`（原来与宿主同名图元不同形） |
+| `src/views/TwinModelsView.vue`（新） | 工具页 `/twin-models`（不是 SCADA 画面，故不受"画面必须图元组态"约束）：四类统计卡（可点筛选）、搜索、按模型键归类、同键数、行明细抽屉（2D 缩略图 + 全部字段）、导出 CSV |
+| 导航 | 画面列表顶部导航 +「3D 模型映射」 |
+
+**判据**（只有三个客观事实）：classify 判定 → 模型键可解析性（内核 `BUILTIN_MODEL_KEYS` / `registeredTwinModelKeys()`，
+无需改内核）→ 键的 kind 声明。**"唯一"= 键 kind=dedicated**，不是"只有它在用"：同类物件共用专属键是对的；
+清单用 `sharedWith` + `dedicated-shared` / `family-single` / `uncatalogued` / `unregistered-model` 标出可疑共用。
+
+**实测分布（2026-12-08）**：202 图元 = **①14 / ②28 / ③112 / ④48**（①+②=42 与既有"有真形状设备数"口径一致；
+③ 全是 `hp-*`；④ 47 个展示件 + 1 个区域框）。键分布：`tank` 8、`instrument` 7、`valve:check` 4、
+`pump`/`motor`/`valve:control` 各 3、`valve:gate`/`fan`/`valve:ball`/`valve:butterfly`/`valve:safety` 各 2、
+`valve:solenoid`/`flow-meter`/`agitator`/`compressor` 各 1；未被使用的键：`switch`（内核保留）。
+
+**清单当场暴露并修掉的不一致**：`pi-valve-ball/butterfly/relief` 原指 `valve:control`（与宿主拆键后的
+`valve:ball/butterfly/safety` 不同形）——已统一；仍留一处**待用户判断**：`pi-strainer-y`（Y 型过滤器）与
+`pi-flange`（法兰）落在 `valve:check` 上，形状不合理，属 S3 时期的近似映射。
+
+**验证**：`symbol-twin-map.test.ts` **14/14**（分布 14/28/112/48、键全登记、同键合计 42、行业包↔宿主同键、
+语义来源与 classify 同源、错配可见）；e2e `twin-models.spec.ts`（四类计数 → 筛选行数 → 搜索 → 同键 → 抽屉）；
+`vue-tsc` 0；`vitest` **66 文件 / 1010 passed**；`build` 12.4s；`e2e:sim` **31/31**；
+浏览器实测：导航入口 1、计数 14/28/112/48、202 行、16 个键、① 筛选 14 行、搜 "ball" 2 行、抽屉字段齐全。
