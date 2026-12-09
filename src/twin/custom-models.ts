@@ -49,6 +49,6 @@ export function registerDemoTwinModels(): void {
   registerWtTurbine()
   // 光伏电站六件套（2026-12-09）：阵列/逆变器/变压器/开关柜/母线/储能
   registerPvModels()
-  // B2 桥（2026-12-08）：Forma 产出的 GLB 直接注册成孪生模型键（public/models/）
+  // B2 桥（2026-12-08）：Sculta（原名 Forma）产出的 GLB 直接注册成孪生模型键（public/models/）
   registerGlbModel('forma-bracket', '/models/bracket.glb', { targetSize: 3 })
 }

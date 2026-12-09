@@ -1,8 +1,9 @@
 /**
- * Forma 支架（2026-12-08，B2 桥验证图元）：2D 是带 4 孔的 L 形支架示意，
- * 3D 模型键 `forma-bracket` = Forma 建模引擎产出的 GLB（public/models/bracket.glb，
- * 由 Forma-Pipe 脚本 parameter 化生成，改脚本重导出即可改形状——见
- * docs/plans/2026-12-08-twin-model-authoring.md §7）。
+ * Sculta 支架（2026-12-08，B2 桥验证图元；2026-12-09 引擎改名 Forma→Sculta）：
+ * 2D 是带 4 孔的 L 形支架示意，3D 模型键 `forma-bracket`（历史键名保留）= Sculta 产出的
+ * GLB（public/models/bracket.glb，由同目录 bracket.sculta 脚本生成，改脚本重导出即可改形状——
+ * `sculta eval --strict --scene --out bracket.glb bracket.sculta`，见
+ * docs/twin-authoring-guide.md「一点五③」）。
  */
 import type { HmiSymbol } from './types'
 import { svgThumbnail } from './kit'
@@ -18,7 +19,7 @@ const SVG = `<svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg">
 </svg>`
 
 export const bracket: HmiSymbol = {
-  id: 'ah-bracket', title: 'Forma 支架', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-bracket'),
+  id: 'ah-bracket', title: 'Sculta 支架', type: 'svg', thumbnail: svgThumbnail(SVG, 'ah-bracket'),
   twin: { model: 'forma-bracket', orientation: 'elevation', binding: 'none', extentsPreset: 'box' },
   svg: SVG, width: 64, height: 48,
   props: {

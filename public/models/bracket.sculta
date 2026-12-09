@@ -1,0 +1,13 @@
+# bracket.sculta —— ah-bracket 图元的 3D 形状源（孪生线 B2 桥的"形状即代码"入口）
+# 再生成（cwd = hmi-studio-v2/public/models，sculta ≥0.4.6 或本仓 target/release）：
+#   sculta eval --strict --scene --out bracket.glb bracket.sculta
+# 历史：2026-12-08 用 forma-agent-kit 0.4.4 生成（提交 c5bcf7f）；2026-12-09 用
+# sculta HEAD（ef4024e = 0.4.6+）从旧文件的 inspect 特征（7 平面 / 4+1 孔 / 1 凸台 /
+# g=5 / vol=2.44e-5 逐位吻合）逆向重建本脚本并重新导出。新版顺带修掉 0.4.4 的
+# 两个导出缺陷：UV 的 V 未翻转（#350）、baseColorFactor 未线性化（#138），
+# 并按 #115 省略无意义 UV。改形状 = 改这个文件重跑，别手改 .glb。
+bracket = box(0.08, 0.04, 0.008, z0=-0.004)
+  | mat("alu", color=(0.72,0.75,0.78), metallic=1, roughness=0.5)
+  | add(cyl(0.009, 0.006, z0=0.004))
+  | cut(cyl(0.005, 0.02))
+  | cut(cyl(0.004, 0.02), at=[(-0.03,-0.012,0), (0.03,-0.012,0), (-0.03,0.012,0), (0.03,0.012,0)])

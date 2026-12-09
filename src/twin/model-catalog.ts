@@ -48,7 +48,7 @@ export const MODEL_CATALOG: Record<string, TwinModelMeta> = {
   'valve:control': { title: '控制阀（通用）', kind: 'family', family: '阀门', note: '截止阀/调节阀/三通阀共用圆顶执行器形' },
   compressor: { title: '压缩机', kind: 'family', family: '旋转机械', note: '螺杆机示意（宿主 registerTwinModel 注册）' },
   'wt-turbine': { title: '风力发电机', kind: 'dedicated', note: 'img2threejs 管线产物：上风向三叶 HAWT（塔筒+机舱+叶轮 loft）' },
-  'forma-bracket': { title: 'Forma 支架（GLB）', kind: 'dedicated', note: 'Forma 建模引擎产出 GLB，经 glb-models.ts B2 桥注册' },
+  'forma-bracket': { title: 'Sculta 支架（GLB）', kind: 'dedicated', note: 'Sculta 建模引擎（原名 Forma）产出 GLB，经 glb-models.ts B2 桥注册' },
   // —— 新能源（2026-12-09，光伏电站示例）：六件各自定做，互不共用 ——
   'pv-array': { title: '光伏阵列', kind: 'dedicated', note: '四腿 + 倾斜框架 + 2×4 深蓝面板' },
   'pv-inverter': { title: '组串逆变器', kind: 'dedicated', note: '立柜 + 三道散热格栅 + LCD + 双灯' },

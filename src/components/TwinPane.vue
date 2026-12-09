@@ -356,7 +356,7 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
           </div>
           <div class="tp-note">
             GLB 只带形状，不带转动/灯色；资产存在本机浏览器（换机器或清缓存后需重新导入）。
-            从照片重建（img2threejs）或 Forma 建模导出的 .glb，也从这里导入。
+            从照片重建（img2threejs）或 Sculta 建模导出的 .glb，也从这里导入。
           </div>
         </div>
         <label class="tp-row">

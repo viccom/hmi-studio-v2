@@ -1,5 +1,5 @@
 /**
- * GLB 模型桥（B2 最小实现，2026-12-08）：把外部建模工具（Forma / Blender / img2threejs GLB 目标）
+ * GLB 模型桥（B2 最小实现，2026-12-08）：把外部建模工具（Sculta / Blender / img2threejs GLB 目标）
  * 产出的 `.glb` 注册成孪生模型键——`registerGlbModel(key, url)`。
  *
  * 设计（对应 docs/plans/2026-12-08-twin-model-authoring.md §7）：
@@ -7,7 +7,7 @@
  *   group 里先放一个占位小盒；GLTFLoader 异步加载完成后**换入**真模型（group.clear + add clone）——
  *   加载失败则保留占位盒并 console.warn（设备不可见比报错更糟，灰盒语义由 classify 层管）。
  * - 同一 URL 只加载一次（模块级 Promise 缓存），多实例 clone 共享几何/材质。
- * - 归一化：GLB 原始单位不定（Forma 按脚本单位），按包围盒最大边缩放到 `targetSize`（米），
+ * - 归一化：GLB 原始单位不定（Sculta 按脚本单位），按包围盒最大边缩放到 `targetSize`（米），
  *   中心 x/z 归零、底面贴地（y=0）——与孪生管线"模型落地、占地中心对齐"的约定一致。
  * - 阴影：traverse 设 castShadow/receiveShadow。
  *
