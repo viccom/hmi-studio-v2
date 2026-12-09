@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { blankScreen, wrapDoc } from './screens'
 import { createScreen } from './screen-create'
 import { buildTwinTemplateScreen } from '../screen-assets/twin-demo'
+import { buildSolarPvScreen } from '../screen-assets/solar-pv'
 import { ApiError } from './api'
 
 // W8：两处新建对话框（EditView/ScreenListView）共用的探测+创建核——
@@ -51,6 +52,17 @@ describe('createScreen', () => {
     const doc = (put.mock.calls[0] as unknown[])[1] as { json: Array<{ type: string }> }
     expect(doc).toEqual(wrapDoc(buildTwinTemplateScreen(), { name: 'N' }))
     expect(doc.json.filter((it) => it.type === 'sys-line')).toHaveLength(3)
+  })
+
+  it('template=solar → PUT 的是光伏电站画面（8 组串逆变器 + 11 条电力线）', async () => {
+    const put = vi.fn(async () => undefined)
+    const get = vi.fn(async () => { throw new ApiError(404, 'not found') })
+    const r = await createScreen(client(get, put), 'solar1', { name: '光伏' }, { template: 'solar' })
+    expect(r).toBe('ok')
+    const doc = (put.mock.calls[0] as unknown[])[1] as { json: Array<{ type: string; tag?: string }> }
+    expect(doc).toEqual(wrapDoc(buildSolarPvScreen(), { name: '光伏' }))
+    expect(doc.json.filter((it) => it.type === 'sys-line')).toHaveLength(11)
+    expect(doc.json.filter((it) => it.tag === 'ah-inverter')).toHaveLength(9) // 8 台组串 + ESS 的 Quattro
   })
 
   it('PUT 失败 → 返回 failed（上抛留给调用方 or 不——统一收敛为结果态）', async () => {

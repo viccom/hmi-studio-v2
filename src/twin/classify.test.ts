@@ -21,7 +21,7 @@ import { projectTwin, registerTwinModel, twinRuleOf } from '@iotgit/hmi-core/twi
 const item = (over: Partial<Omit<IDoneJson, 'props'>> & { props?: Record<string, unknown> }): IDoneJson =>
   ({ id: 'x1', type: 'svg', props: {}, ...over }) as unknown as IDoneJson
 
-const DEVICE_GROUPS = ['过程设备', '阀门管件', '仪表计量']
+const DEVICE_GROUPS = ['过程设备', '阀门管件', '仪表计量', '新能源']
 
 describe('classifyTwin 对图元目录全覆盖', () => {
   it('每个注册 tag 都有明确判定（symbol/area/link/skip 之一；null = 漏配）', () => {
@@ -90,6 +90,17 @@ describe('classifyTwin 连线与区域', () => {
   it('sys-line 形状的假图元 → link flow（只认 type，不看 tag）', () => {
     const line = item({ type: 'sys-line', tag: 'sys-line', props: {} })
     expect(classifyTwin(line)).toEqual({ link: 'flow' })
+  })
+
+  it('sys-line + ani_type=electricity → link power（3D 走电缆，不是流体管）', () => {
+    expect(classifyTwin(item({ type: 'sys-line', tag: 'sys-line', props: { ani_type: 'electricity' } })))
+      .toEqual({ link: 'power' })
+    // 描述符形状也认（导入未归一化的文档）
+    expect(classifyTwin(item({ type: 'sys-line', tag: 'sys-line', props: { ani_type: { val: 'electricity' } } })))
+      .toEqual({ link: 'power' })
+    // 其它介质仍是流体管
+    expect(classifyTwin(item({ type: 'sys-line', tag: 'sys-line', props: { ani_type: 'flow' } })))
+      .toEqual({ link: 'flow' })
   })
 
   it('区域框 title：平面值与 { val } 描述符两种 props 形状都取到', () => {

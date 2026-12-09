@@ -53,7 +53,14 @@ function cmdScreen(id: string): Record<string, unknown> {
   }
 }
 
-/** 阈值变色画面：dev_wm1.total_volume > 70000 红（累计量恒爬升 → 快照必命中，不受相位影响） */
+/**
+ * 阈值变色画面：dev_wm1.flow_rate > 1 红。
+ *
+ * 原来用 total_volume > 70000，注释写"累计量恒爬升"——与实现不符：`valueAt` 对 `total*` 前缀
+ * 走的是 `((t/86400)*step + seed*0.3) % (max+1)`，**每约 6 天取模回绕一次**（回绕后为 0 附近），
+ * 2026-12-09 全量跑时正好跨过回绕窗口 → 恒定色断言偶发失败。flow_rate 常驻安全区中点
+ * （量程 0–40、安全区中点 20、幅度 18% → 16–24），>1 恒真，不受相位影响。
+ */
 function bindScreen(id: string): Record<string, unknown> {
   const doc = simBlankScreen(id) as Record<string, unknown>
   doc.json = [{
@@ -64,10 +71,10 @@ function bindScreen(id: string): Record<string, unknown> {
     common_animations: { val: '', delay: '', speed: 'slow', repeat: 'infinite' },
     events: [], ports: [],
     binds: [{
-      id: 'bd1', pel_id: 'txt-hp', bind_id: 'dev_wm1.total_volume', bind_name: 'total_volume',
+      id: 'bd1', pel_id: 'txt-hp', bind_id: 'dev_wm1.flow_rate', bind_name: 'flow_rate',
       bind_attr: 'props.text.val', bind_mapping: [],
       triggers: [{
-        id: 'tg1', rule: { operator: '>', value: 70000 }, action: 'changeAttr',
+        id: 'tg1', rule: { operator: '>', value: 1 }, action: 'changeAttr',
         change_attr: [{ id: 'ca1', target_id: 'txt-hp', target_attr: 'props.fill.val', target_value: '#f5222d' }],
         custom_code: '',
       }],
@@ -115,7 +122,7 @@ test.describe('仿真后端全流程（无 rs-iot）', () => {
     // 绑定值来自仿真曲线（数字文本，非占位 --）
     await expect(page.locator('#txt-hp')).not.toContainText('--', { timeout: 30_000 })
     await expect(page.locator('#txt-hp')).toContainText(/\d/, { timeout: 30_000 })
-    // 阈值变色：total_volume 恒 >70000 → 快照一到就该红
+    // 阈值变色：flow_rate 恒 >1（16–24 区间）→ 快照一到就该红
     await expect.poll(async () => {
       const color = await page.locator('#txt-hp p').evaluate((el) => getComputedStyle(el).color).catch(() => '')
       return color

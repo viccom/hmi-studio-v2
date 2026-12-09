@@ -482,7 +482,13 @@ test.describe('编辑器三态布局（P1）', () => {
     const bodyW = await widthOf(page, '.edit-body')
     const paneW = await widthOf(page, '.twin-pane')
     expect(Math.abs(bodyW / (bodyW + paneW) - 0.62)).toBeLessThan(0.015)
-    // 3D 侧 display:none 期间尺寸是 0，切回后 ResizeObserver 必须把画布重算到窗格宽度
+    // 3D 侧 display:none 期间尺寸是 0，切回后 ResizeObserver 必须把画布重算到窗格宽度。
+    // 用轮询而不是一次性读：RO 回调在切回后几十~几百 ms 才落地（实测 400 ms 内稳定），
+    // 一次性读会读到切换中途的旧尺寸（2026-12-09 全量跑时偶发）。
+    await expect.poll(
+      () => page.evaluate(() => Number(document.querySelector('.twin-stage canvas')?.getAttribute('width') ?? 0)),
+      { timeout: 5_000, message: '切回并排后 3D 画布应重算到窗格宽度' },
+    ).toBeLessThan(1000)
     const canvasW = await page.evaluate(() => Number(document.querySelector('.twin-stage canvas')?.getAttribute('width') ?? 0))
     expect(Math.abs(canvasW - paneW)).toBeLessThan(4)
 

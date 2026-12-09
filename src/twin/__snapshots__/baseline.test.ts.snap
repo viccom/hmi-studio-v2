@@ -115,6 +115,42 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
         "id": "ah-gas-meter-cat-1",
         "model": "instrument",
       },
+      {
+        "fields": {
+          "run": "pv_plant.station_kw",
+        },
+        "id": "ah-solar-array-cat-1",
+        "model": "pv-array",
+      },
+      {
+        "fields": {
+          "run": "pv_inv1.load_status",
+        },
+        "id": "ah-inverter-cat-1",
+        "model": "pv-inverter",
+      },
+      {
+        "fields": {},
+        "id": "ah-transformer-cat-1",
+        "model": "pv-transformer",
+      },
+      {
+        "fields": {},
+        "id": "ah-breaker-cat-1",
+        "model": "pv-breaker",
+      },
+      {
+        "fields": {
+          "level": "pv_ess.soc",
+        },
+        "id": "ah-battery-cat-1",
+        "model": "pv-battery",
+      },
+      {
+        "fields": {},
+        "id": "ah-busbar-cat-1",
+        "model": "pv-busbar",
+      },
     ],
     "links": 0,
     "skipped": [],

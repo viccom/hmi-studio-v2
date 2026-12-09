@@ -68,6 +68,12 @@
 import type { HmiSymbol } from './types'
 import { windTurbine } from './wind-turbine'
 import { bracket } from './bracket'
+import { solarArray } from './solar-array'
+import { inverter } from './inverter'
+import { transformer } from './transformer'
+import { breaker } from './breaker'
+import { busbar } from './busbar'
+import { battery } from './battery'
 import { pumpCentrifugal } from './pump-centrifugal'
 import { gateValve } from './gate-valve'
 import { butterflyValve } from './butterfly-valve'
@@ -194,6 +200,12 @@ const SYMBOLS: HmiSymbol[] = [
   legend,
   windTurbine,
   bracket,
+  solarArray,
+  inverter,
+  transformer,
+  breaker,
+  busbar,
+  battery,
 ]
 
 export function allSymbols(): HmiSymbol[] {

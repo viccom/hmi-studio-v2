@@ -544,6 +544,7 @@ async function onRollbackDone(): Promise<void> {
           <el-radio-group v-model="form.template">
             <el-radio value="blank">空白画面</el-radio>
             <el-radio value="twin">孪生模板（4 设备 / 3 管线 / 1 区域，已绑演示点位）</el-radio>
+            <el-radio value="solar">光伏电站（8 组串逆变器 / 并网链 / 储能，已绑 pv_* 演示点位）</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="画面 ID" prop="slug">

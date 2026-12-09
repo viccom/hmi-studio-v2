@@ -188,7 +188,7 @@ export function buildCatalogScreen(): ScreenDoc {
   const c: ScreenDoc = {
     name: '图元陈列室', group: '水处理演示',
     canvasCfg: {
-      width: 800, height: 5130, scale: 1, color: '#141414', img: '',
+      width: 800, height: 5400, scale: 1, color: '#141414', img: '',
       guide: true, adsorp: true, adsorp_diff: 3, transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
     gridCfg: { enabled: true, align: true, size: 10 },
@@ -568,6 +568,29 @@ export function buildCatalogScreen(): ScreenDoc {
         left: 24, top: 5060,
         props: { run: 3, stop: 1, fault: 0 },
       }),
+      // 分区十二：新能源（2026-12-09，光伏电站示例的六件套）——阵列/逆变器/变压器/开关/母线/储能
+      textItem(`text-vue-${C}-sec12`, { text: '── 新能源（光伏 / 储能）──', left: 24, top: 5120, width: 300, height: 22, fill: '#8fa3b8', fontSize: 14 }),
+      svgItem('ah-solar-array', cid('solar-array'), {
+        left: 24, top: 5160, scale: 1.2,
+        binds: [bind(cid('solar-array'), 'pv_plant.station_kw', 'props.animation.val', [
+          trig(cid('solar-array') + '-run', '>', 0.5, cid('solar-array'), true, 'props.animation.val'),
+          trig(cid('solar-array') + '-stop', '<=', 0.5, cid('solar-array'), false, 'props.animation.val'),
+        ])],
+      }),
+      svgItem('ah-inverter', cid('inverter'), {
+        left: 170, top: 5160, scale: 1.2,
+        binds: [bind(cid('inverter'), 'pv_inv1.load_status', 'props.animation.val', [
+          trig(cid('inverter') + '-run', '>', 0.5, cid('inverter'), true, 'props.animation.val'),
+          trig(cid('inverter') + '-stop', '<=', 0.5, cid('inverter'), false, 'props.animation.val'),
+        ])],
+      }),
+      svgItem('ah-transformer', cid('transformer'), { left: 300, top: 5160, scale: 1.2 }),
+      svgItem('ah-breaker', cid('breaker'), { left: 400, top: 5160, scale: 1.2 }),
+      svgItem('ah-battery', cid('battery'), {
+        left: 480, top: 5160, scale: 1.2,
+        binds: [bind(cid('battery'), 'pv_ess.soc', 'props.h.val')],
+      }),
+      svgItem('ah-busbar', cid('busbar'), { left: 24, top: 5340, scale: 1.2 }),
     ],
     eventList: [], eventFlow: [],
   }

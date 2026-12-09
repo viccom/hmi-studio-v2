@@ -49,6 +49,13 @@ export const MODEL_CATALOG: Record<string, TwinModelMeta> = {
   compressor: { title: '压缩机', kind: 'family', family: '旋转机械', note: '螺杆机示意（宿主 registerTwinModel 注册）' },
   'wt-turbine': { title: '风力发电机', kind: 'dedicated', note: 'img2threejs 管线产物：上风向三叶 HAWT（塔筒+机舱+叶轮 loft）' },
   'forma-bracket': { title: 'Forma 支架（GLB）', kind: 'dedicated', note: 'Forma 建模引擎产出 GLB，经 glb-models.ts B2 桥注册' },
+  // —— 新能源（2026-12-09，光伏电站示例）：六件各自定做，互不共用 ——
+  'pv-array': { title: '光伏阵列', kind: 'dedicated', note: '四腿 + 倾斜框架 + 2×4 深蓝面板' },
+  'pv-inverter': { title: '组串逆变器', kind: 'dedicated', note: '立柜 + 三道散热格栅 + LCD + 双灯' },
+  'pv-transformer': { title: '配电变压器', kind: 'dedicated', note: '油箱 + 两侧散热片 + 3 组套管 + 冷却箱' },
+  'pv-breaker': { title: '开关柜（断路器）', kind: 'dedicated', note: '柜体 + 门面 + 分合闸手柄 + 双灯' },
+  'pv-busbar': { title: '汇流母线', kind: 'dedicated', note: '2.6 m 桥架 + 发光铜排 + 支柱（层高固定）' },
+  'pv-battery': { title: '储能电池柜', kind: 'dedicated', note: '三层模组 + SoC 条按 level 缩放' },
   switch: { title: '开关', kind: 'family', family: '电气', note: '内核内置键；当前无图元使用（清单会标"未使用"）' },
 }
 

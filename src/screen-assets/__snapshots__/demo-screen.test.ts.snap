@@ -6,7 +6,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
   "group": "水处理演示",
   "canvasCfg": {
     "width": 800,
-    "height": 5130,
+    "height": 5400,
     "scale": 1,
     "color": "#141414",
     "img": "",
@@ -3732,6 +3732,501 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
         "run": 3,
         "stop": 1,
         "fault": 0
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec12",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 5120,
+        "width": 300
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#8fa3b8",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 新能源（光伏 / 储能）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-solar-array-cat-1",
+      "title": "光伏阵列",
+      "type": "svg",
+      "tag": "ah-solar-array",
+      "binfo": {
+        "angle": 0,
+        "width": 120,
+        "height": 103,
+        "left": 24,
+        "top": 5160
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 64,
+              "unit": "px"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 64,
+              "unit": "px"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-solar-array-cat-1",
+          "pel_id": "ah-solar-array-cat-1",
+          "bind_id": "pv_plant.station_kw",
+          "bind_name": "station_kw",
+          "bind_attr": "props.animation.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-solar-array-cat-1-run",
+              "rule": {
+                "operator": ">",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-solar-array-cat-1-run",
+                  "target_id": "ah-solar-array-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-solar-array-cat-1-stop",
+              "rule": {
+                "operator": "<=",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-solar-array-cat-1-stop",
+                  "target_id": "ah-solar-array-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-inverter-cat-1",
+      "title": "组串逆变器",
+      "type": "svg",
+      "tag": "ah-inverter",
+      "binfo": {
+        "angle": 0,
+        "width": 108,
+        "height": 163,
+        "left": 170,
+        "top": 5160
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-inverter-cat-1",
+          "pel_id": "ah-inverter-cat-1",
+          "bind_id": "pv_inv1.load_status",
+          "bind_name": "load_status",
+          "bind_attr": "props.animation.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-inverter-cat-1-run",
+              "rule": {
+                "operator": ">",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-inverter-cat-1-run",
+                  "target_id": "ah-inverter-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-inverter-cat-1-stop",
+              "rule": {
+                "operator": "<=",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-inverter-cat-1-stop",
+                  "target_id": "ah-inverter-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-transformer-cat-1",
+      "title": "配电变压器",
+      "type": "svg",
+      "tag": "ah-transformer",
+      "binfo": {
+        "angle": 0,
+        "width": 86,
+        "height": 130,
+        "left": 300,
+        "top": 5160
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-breaker-cat-1",
+      "title": "断路器（开关柜）",
+      "type": "svg",
+      "tag": "ah-breaker",
+      "binfo": {
+        "angle": 0,
+        "width": 72,
+        "height": 115,
+        "left": 400,
+        "top": 5160
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-battery-cat-1",
+      "title": "储能电池",
+      "type": "svg",
+      "tag": "ah-battery",
+      "binfo": {
+        "angle": 0,
+        "width": 192,
+        "height": 115,
+        "left": 480,
+        "top": 5160
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 0,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "h": 60,
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-battery-cat-1",
+          "pel_id": "ah-battery-cat-1",
+          "bind_id": "pv_ess.soc",
+          "bind_name": "soc",
+          "bind_attr": "props.h.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-busbar-cat-1",
+      "title": "汇流母线",
+      "type": "svg",
+      "tag": "ah-busbar",
+      "binfo": {
+        "angle": 0,
+        "width": 288,
+        "height": 29,
+        "left": 24,
+        "top": 5340
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
       },
       "binds": []
     }

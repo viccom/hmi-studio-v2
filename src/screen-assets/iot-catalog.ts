@@ -204,3 +204,71 @@ export function devidsOfArea(area: Area): string[] {
 export function faceplateSlug(devid: string): string {
   return `iot-faceplate-${devid.replace(/^dev_/, '')}`
 }
+
+// ── 光伏电站（2026-12-09）──────────────────────────────────────────────────
+//
+// 与上面的 IOT_DEVICES 分开放：那 10 台设备被 iot-screens 的 15 张画面与 28 份投影基线
+// 硬编码引用（计数/坐标/fp 都写死），往里加设备会连环打红；光伏这一组只给
+// `screen-assets/solar-pv.ts` 与仿真实时值用（`mock-backend/realtime.ts` 单独并进 SIM_DEVICES）。
+//
+// 命名跟画面绑定契约走：`bind_id = <devid>.<tag>`，tag 名决定仿真曲线形态——
+// `energy` 前缀 = 累计量（单调爬升），`load_status`/`fault` 是布尔位（前者默认投运=1）。
+
+const PV_INVERTER_TAGS: TagMeta[] = [
+  { tag: 'kw', label: '有功功率', unit: 'kW', dec: 1, min: 0, max: 115 },
+  { tag: 'energy_today', label: '今日发电量', unit: 'kWh', dec: 0, min: 0, max: 900 },
+  { tag: 'vdc', label: '直流电压', unit: 'V', dec: 0, min: 0, max: 800 },
+  { tag: 'idc', label: '直流电流', unit: 'A', dec: 1, min: 0, max: 150 },
+  { tag: 'vac', label: '交流电压', unit: 'V', dec: 0, min: 0, max: 440 },
+  { tag: 'temp', label: '机内温度', unit: '°C', dec: 1, min: -10, max: 90 },
+  { tag: 'load_status', label: '运行', unit: '', dec: 0, min: 0, max: 1, bool: true },
+  { tag: 'fault', label: '故障', unit: '', dec: 0, min: 0, max: 1, bool: true },
+]
+
+/** 8 台组串逆变器（每台可独立投影/告警；id = devid = 图元 id） */
+export const PV_INVERTER_DEVICES: DeviceMeta[] = Array.from({ length: 8 }, (_, i) => ({
+  devid: `pv_inv${i + 1}`,
+  type: 'power',
+  pos: `INV-0${i + 1}`,
+  title: `${i + 1}# 组串逆变器`,
+  area: 'power',
+  primary: 'kw',
+  tags: PV_INVERTER_TAGS,
+}))
+
+/** 站点级 + 储能（各一台；站点功率/辐照度有昼夜剧本，见 realtime.valueAt） */
+export const PV_PLANT_DEVICE: DeviceMeta = {
+  devid: 'pv_plant', type: 'power', pos: 'PLTS', title: '光伏电站（925 kWp）', area: 'power', primary: 'station_kw',
+  tags: [
+    { tag: 'station_kw', label: '站点功率', unit: 'kW', dec: 1, min: 0, max: 925 },
+    { tag: 'energy_today', label: '今日发电量', unit: 'kWh', dec: 0, min: 0, max: 6000 },
+    { tag: 'irr', label: '辐照度', unit: 'W/m²', dec: 0, min: 0, max: 1200 },
+    { tag: 'pr', label: '性能比 PR', unit: '%', dec: 1, min: 0, max: 100 },
+    { tag: 'grid_v', label: '并网点电压', unit: 'V', dec: 0, min: 0, max: 440 },
+    { tag: 'grid_hz', label: '电网频率', unit: 'Hz', dec: 2, min: 45, max: 55 },
+    { tag: 'tmod', label: '组件温度', unit: '°C', dec: 1, min: -10, max: 90 },
+    { tag: 'ambient', label: '环境温度', unit: '°C', dec: 1, min: -10, max: 60 },
+    { tag: 'energy_export', label: '上网电量', unit: 'MWh', dec: 1, min: 0, max: 500 },
+  ],
+}
+
+export const PV_ESS_DEVICE: DeviceMeta = {
+  devid: 'pv_ess', type: 'power', pos: 'ESS-01', title: '储能（Victron 61 kWh）', area: 'power', primary: 'soc',
+  tags: [
+    { tag: 'soc', label: 'SOC', unit: '%', dec: 0, min: 0, max: 100 },
+    { tag: 'bat_w', label: '电池功率', unit: 'W', dec: 0, min: -5000, max: 5000 },
+    { tag: 'bat_v', label: '电池电压', unit: 'V', dec: 1, min: 40, max: 60 },
+    { tag: 'bat_i', label: '电池电流', unit: 'A', dec: 1, min: -120, max: 120 },
+    { tag: 'bms_temp', label: 'BMS 温度', unit: '°C', dec: 1, min: 0, max: 60 },
+    { tag: 'soh', label: 'SoH', unit: '%', dec: 0, min: 0, max: 100 },
+    { tag: 'out_p1', label: 'AC 输出 L1', unit: 'W', dec: 0, min: 0, max: 5000 },
+    { tag: 'out_p2', label: 'AC 输出 L2', unit: 'W', dec: 0, min: 0, max: 5000 },
+    { tag: 'out_p3', label: 'AC 输出 L3', unit: 'W', dec: 0, min: 0, max: 5000 },
+    { tag: 'vebus_state', label: 'VE.Bus 状态', unit: '', dec: 0, min: 0, max: 9 },
+    { tag: 'bat_state', label: '电池状态', unit: '', dec: 0, min: 0, max: 2 },
+    { tag: 'active_in', label: '当前输入', unit: '', dec: 0, min: 0, max: 240 },
+  ],
+}
+
+/** 光伏全部设备（画面生成器与仿真点位表共用） */
+export const PV_DEVICES: DeviceMeta[] = [PV_PLANT_DEVICE, ...PV_INVERTER_DEVICES, PV_ESS_DEVICE]

@@ -30,6 +30,11 @@ export const SYMBOL_GROUP_DEFS: SymbolGroupDef[] = [
     ids: ['ah-gauge-pressure', 'ah-thermometer', 'ah-water-meter', 'ah-gas-meter', 'ah-power-gauge'],
   },
   {
+    // 新能源（2026-12-09）：光伏电站示例画面用的一整套（阵列 / 逆变器 / 变压器 / 开关 / 母线 / 储能）
+    title: '新能源',
+    ids: ['ah-solar-array', 'ah-inverter', 'ah-transformer', 'ah-breaker', 'ah-busbar', 'ah-battery'],
+  },
+  {
     title: '电气与操作',
     ids: [
       'ah-digital-display', 'ah-meter-panel', 'ah-dis-switch',

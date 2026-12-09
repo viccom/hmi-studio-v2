@@ -6,6 +6,7 @@
 import { ApiError } from './api'
 import { blankScreen, screensApi, wrapDoc, type ScreenMeta } from './screens'
 import { buildTwinTemplateScreen } from '../screen-assets/twin-demo'
+import { buildSolarPvScreen } from '../screen-assets/solar-pv'
 
 /** slug 规则：小写字母/数字开头，仅含小写字母、数字、中划线（与两处对话框校验一致） */
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/
@@ -14,8 +15,9 @@ export type CreateResult = 'ok' | 'exists' | 'failed'
 
 type ScreensClient = ReturnType<typeof screensApi>
 
-/** 新建内容：空白画面 / 孪生模板（T1：4 设备 / 3 管线 / 1 区域，预绑仿真点位） */
-export type CreateTemplate = 'blank' | 'twin'
+/** 新建内容：空白画面 / 孪生模板（T1：4 设备 / 3 管线 / 1 区域，预绑仿真点位）/
+ *  光伏电站（2026-12-09：8 组串逆变器 + 并网链 + 气象站 + 储能 + 趋势，pv_* 仿真点位） */
+export type CreateTemplate = 'blank' | 'twin' | 'solar'
 
 export async function createScreen(
   client: ScreensClient = screensApi(),
@@ -31,7 +33,9 @@ export async function createScreen(
     if (!(e instanceof ApiError) || e.status !== 404) return 'failed'
   }
   try {
-    const doc = options.template === 'twin' ? buildTwinTemplateScreen() : blankScreen(id)
+    const doc = options.template === 'twin' ? buildTwinTemplateScreen()
+      : options.template === 'solar' ? buildSolarPvScreen()
+        : blankScreen(id)
     await client.put(id, wrapDoc(doc, meta))
     return 'ok'
   } catch {

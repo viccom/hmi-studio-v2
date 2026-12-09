@@ -13,7 +13,7 @@
  * 命令位（bool 控制类）：面板 $rsiot.send 写入后跟随（500 ms 生效延迟，演示"下发→反馈"先后）；
  * 其余点位 = 自动曲线，命令写入会被忽略（回执仍成功——仿真不模拟"拒绝"，剧本化失败留给后续）。
  */
-import { IOT_DEVICES, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
+import { IOT_DEVICES, PV_DEVICES, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
 
 export interface SimDevice {
   devid: string
@@ -32,6 +32,9 @@ export interface Cell {
 const PERIOD = 300
 export const SIM_DEVICES: SimDevice[] = [
   ...IOT_DEVICES.map((d: DeviceMeta) => ({ devid: d.devid, ownerInst: 'sim-collector-1', desc: d.title, tags: d.tags })),
+  // 光伏电站（2026-12-09）：站点 / 8 台组串逆变器 / 储能——只并进仿真设备表，不进 iot-catalog 的 IOT_DEVICES
+  // （那 10 台被 15 张 iot 画面与 28 份投影基线硬编码引用）。
+  ...PV_DEVICES.map((d: DeviceMeta) => ({ devid: d.devid, ownerInst: 'sim-collector-pv', desc: d.title, tags: d.tags })),
   // rs-iot 系统设备（self_monitor 实例）——e2e 老用例订阅 dev_id=rsiot，给两个静态点
   {
     devid: 'rsiot',
@@ -159,6 +162,12 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
   // 都看得见明显升降。默认曲线只有安全区中位 ±12–22%，罐子看着几乎不动。
   if (field === 'dev_pt1.level') {
     v = 50 + 42 * Math.sin((tSec * Math.PI * 2) / 240)
+  }
+  // 光伏剧本（2026-12-09）：站点功率/辐照度按 240 s 一个"昼夜"钟形，夜间归零——
+  // 趋势图能看出日夜，3D 里 8 台逆变器的运行灯也跟着熄/亮，而不是一条永远平的中位线。
+  if (field === 'pv_plant.station_kw' || field === 'pv_plant.irr') {
+    const day = Math.max(0, Math.sin(((tSec % 240) / 240) * Math.PI))
+    v = field === 'pv_plant.station_kw' ? 925 * day : 1050 * day
   }
   const dec = Math.min(100, Math.max(0, Math.trunc(tag.dec)))
   return Number(clamp(v, tag.min, tag.max).toFixed(dec))

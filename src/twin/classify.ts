@@ -118,6 +118,16 @@ const AH_OVERRIDES: Record<string, TwinSymbolRule> = {
   'ah-water-meter': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
   'ah-gas-meter': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
   'ah-power-gauge': { model: 'instrument', binding: 'value', roles: { value: VALUE }, extents: (w) => standInstrument(w) },
+  // 新能源（2026-12-09，光伏电站示例）：六件全是立视机器，0 尺寸兜底同 elevation。
+  // 电池主点位是 SOC（level）、同时也绑运行位——roles 两个都给，binding 只决定"主值"。
+  'ah-solar-array': { model: 'pv-array', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-inverter': { model: 'pv-inverter', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-transformer': { model: 'pv-transformer', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-breaker': { model: 'pv-breaker', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-busbar': { model: 'pv-busbar', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-battery': {
+    model: 'pv-battery', binding: 'level', roles: { level: LEVEL, run: RUN }, levelRange: [0, 100], extents: elevation,
+  },
 }
 
 /**
@@ -252,8 +262,12 @@ function lookupSymbol(tag: string): HmiSymbol | undefined {
 
 /** 兜底判定：连线 / 区域 / 展示件 / 纯媒体 / 其余 → S5 灰盒 */
 function restClassify(item: IDoneJson): TwinClassify | null | undefined {
-  // 连线只认 type：内核对 sys-line 有专门链路（挂接边中点折线）
-  if (item.type === 'sys-line') return { link: 'flow' }
+  // 连线只认 type：内核对 sys-line 有专门链路（挂接边中点折线）。
+  // 介质由 2D 的 ani_type 决定：electricity = 电力线（3D 走电缆，升空到 CABLE_Y 再落地），
+  // 其余（flow/none/未写）= 流体管（3D 沿管高铺）。
+  if (item.type === 'sys-line') {
+    return { link: flatProp(item.props, 'ani_type') === 'electricity' ? 'power' : 'flow' }
+  }
   const tag = item.tag ?? ''
   if (tag === AREA_TAG) return { area: { title: String(flatProp(item.props, 'title') ?? '区域') } }
   if (!tag) return { skip: true } // 纯媒体（图片/视频）：没有图元语义可投影

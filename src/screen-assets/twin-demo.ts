@@ -23,22 +23,23 @@ import type { ScreenDoc } from '../lib/screens'
 import type { HmiSymbol } from '../symbols/types'
 import { allSymbols } from '../symbols/registry'
 
-const sym = (id: string): HmiSymbol => {
+export const sym = (id: string): HmiSymbol => {
   const s = allSymbols().find((x) => x.id === id)
   if (!s) throw new Error(`twin-demo: 未注册图元 ${id}`)
   return s
 }
 
-/** 画布骨架：1280×800。背景色与 3D 舞台写死的 #10151b 同款——并排两侧底色一致（R50） */
-const canvas = (): Pick<IExportJson, 'canvasCfg' | 'gridCfg'> => ({
+/** 画布骨架：缺省 1280×800（背景色与 3D 舞台写死的 #10151b 同款——并排两侧底色一致，R50）。
+ *  大画面（如 1920×1080 的光伏电站）传参即可。 */
+export const canvas = (w = 1280, h = 800): Pick<IExportJson, 'canvasCfg' | 'gridCfg'> => ({
   canvasCfg: {
-    width: 1280, height: 800, scale: 1, color: '#10151b', img: '',
+    width: w, height: h, scale: 1, color: '#10151b', img: '',
     guide: true, adsorp: true, adsorp_diff: 3, transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
   },
   gridCfg: { enabled: true, align: true, size: 10 },
 })
 
-function bind(pelId: string, bindId: string, attr: string, triggers: IDoneJsonBindList['triggers'] = [], key = ''): IDoneJsonBindList {
+export function bind(pelId: string, bindId: string, attr: string, triggers: IDoneJsonBindList['triggers'] = [], key = ''): IDoneJsonBindList {
   return {
     id: `bd-${pelId}${key}`, pel_id: pelId, bind_id: bindId, bind_name: bindId.split('.')[1] ?? bindId,
     bind_attr: attr, bind_mapping: [], triggers,
@@ -46,7 +47,7 @@ function bind(pelId: string, bindId: string, attr: string, triggers: IDoneJsonBi
 }
 
 /** 触发器：rule 命中 → changeAttr 点路径写入（形状同 demo-screen 的 trig()） */
-function trig(id: string, operator: CompareOperator, value: unknown, targetId: string, targetValue: string | boolean, targetAttr = 'props.fill.val'): IDoneJsonBindList['triggers'][number] {
+export function trig(id: string, operator: CompareOperator, value: unknown, targetId: string, targetValue: string | boolean, targetAttr = 'props.fill.val'): IDoneJsonBindList['triggers'][number] {
   return {
     id, rule: { operator, value }, action: 'changeAttr',
     change_attr: [{ id: `ca-${id}`, target_id: targetId, target_attr: targetAttr, target_value: targetValue }],
@@ -56,7 +57,7 @@ function trig(id: string, operator: CompareOperator, value: unknown, targetId: s
 
 /** 自绘图元实例（svg/vue 通用：type 取注册项；另支持显式 width/height、twin3d 铭牌/朝向）：
  *  几何 = 注册宽高 × scale；props 平面值（缺键回落注册默认，Jr 导入契约：不得多键） */
-function svgItem(symbolId: string, id: string, o: {
+export function svgItem(symbolId: string, id: string, o: {
   left: number; top: number; scale?: number; width?: number; height?: number
   props?: Record<string, unknown>
   binds?: IDoneJsonBindList[]
@@ -86,7 +87,7 @@ function svgItem(symbolId: string, id: string, o: {
 
 /** 内置文本图元（标签/值牌/按钮，classify skip）：形状同 demo-screen textItem，
  *  值牌带 bindId（props.text.val 直写），按钮带 events（click → custom_code） */
-function textItem(id: string, o: {
+export function textItem(id: string, o: {
   text: string; left: number; top: number; width: number; height?: number
   fill?: string; fontSize?: number
   bindId?: string
@@ -121,7 +122,7 @@ type Box = { left: number; top: number; width: number; height: number }
 const LINE = '#8A939D'
 
 /** 设备某条边的中点（未旋转盒子；与编辑器吸附连线算法一致） */
-function sideMid(b: Box, side: Side): [number, number] {
+export function sideMid(b: Box, side: Side): [number, number] {
   if (side === 'lc') return [b.left, b.top + b.height / 2]
   if (side === 'rc') return [b.left + b.width, b.top + b.height / 2]
   if (side === 'tc') return [b.left + b.width / 2, b.top]
@@ -129,7 +130,7 @@ function sideMid(b: Box, side: Side): [number, number] {
 }
 
 /** 两端不同高时走直角折线（中间点由两端坐标派生，非手写字面量）；等高直接两点直线 */
-function route(a: [number, number], b: [number, number]): [number, number][] {
+export function route(a: [number, number], b: [number, number]): [number, number][] {
   if (Math.abs(a[1] - b[1]) < 0.5) return [a, b]
   const mx = (a[0] + b[0]) / 2
   return [a, [mx, a[1]], [mx, b[1]], b]
@@ -137,7 +138,13 @@ function route(a: [number, number], b: [number, number]): [number, number][] {
 
 /** sys-line 连线：points 为画布绝对坐标（一律由 sideMid()/route() 算出），保存态把第一个
  *  点当连线自己的原点（binfo.left/top = 首点，point_position 相对化） */
-function link(id: string, from: [string, Side], to: [string, Side], points: [number, number][]): IExportDoneJson {
+/** 连线介质：'none'（不流动）| 'flow'（液体）| 'electricity'（电力——宿主 classify 判成 3D 电缆） */
+export type LinkMedium = 'none' | 'flow' | 'electricity'
+
+export function link(
+  id: string, from: [string, Side], to: [string, Side], points: [number, number][],
+  o: { medium?: LinkMedium; color?: string } = {},
+): IExportDoneJson {
   const [x0, y0] = points[0]!
   return {
     active: false, hide: false, lock: false, resize: false, rotate: false,
@@ -147,10 +154,10 @@ function link(id: string, from: [string, Side], to: [string, Side], points: [num
     common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
     events: [], ports: [],
     props: {
-      stroke: LINE, 'stroke-width': 2, 'marker-start': false, 'marker-end': true,
+      stroke: o.color ?? LINE, 'stroke-width': 2, 'marker-start': false, 'marker-end': true,
       point_position: points.map(([x, y]) => ({ x: x - x0, y: y - y0 })),
       bind_anchors: { start: { type: from[1], id: from[0] }, end: { type: to[1], id: to[0] } },
-      ani_type: 'none', ani_color: '#0a7ae2', ani_dur: 20, ani_play: true, ani_reverse: false,
+      ani_type: o.medium ?? 'none', ani_color: '#0a7ae2', ani_dur: 20, ani_play: true, ani_reverse: false,
     },
   } as IExportDoneJson
 }
