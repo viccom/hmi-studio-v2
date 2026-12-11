@@ -2,8 +2,11 @@
  * rs-iot REST 客户端：JWT 头自动注入 + 非 2xx 抛 ApiError + 401 回调（登出跳转）。
  * base 传 '' 时走同源（vite proxy / gateway 部署两种形态都覆盖）；
  * 缺省 base = endpoints.API_BASE（T18 gateway 部署 build 烘入 '/api/rsiot'）。
+ * 契约标注（Phase 3，类型级零运行时）：api() 返回面 = contract/index.ts 的 RestClient
+ * （get/post/put/del → Promise<unknown>，非 2xx 统一 ApiError）。
  */
 import { API_BASE } from './endpoints'
+import type { RestClient } from './contract'
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly body: unknown, message?: string) {
@@ -63,7 +66,7 @@ async function request(opts: ApiOptions, method: string, path: string, body?: un
   return parseBody(res)
 }
 
-export function api(opts: ApiOptions = {}) {
+export function api(opts: ApiOptions = {}): RestClient {
   return {
     get: (p: string) => request(opts, 'GET', p),
     post: (p: string, b?: unknown) => request(opts, 'POST', p, b),

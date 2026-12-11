@@ -4,7 +4,18 @@
  *   → 200 {"status":"ok"[,"request_id":…,"acked":true]} / 404 "instance not running"
  *   / 422 {"status":"error","error":…} / 504 {"status":"timeout"}（F-2 写回执，最长等 12s）
  * 状态机语义移植自 agent-hmi CommandTracker（pending→confirmed|error|timeout 单向）。
+ * 契约标注（Phase 3，类型级零运行时）：请求体/状态机/生命周期/失败分流类型单源于
+ * lib/contract/commands.ts（CommandReq/CommandState/CommandTrackerLike/CommandFailure/
+ * FailureClassifier/CommandChannel）——buildCommandReq 返回 CommandReq，
+ * CommandTracker implements CommandTrackerLike。
  */
+import type {
+  CommandFailure as ContractCommandFailure,
+  CommandReq,
+  CommandState,
+  CommandTrackerLike,
+  FailureClassifier,
+} from './contract/commands'
 
 /** 命令等待窗口（ms）：rs-iot 写回执（F-2）在实例声明回执能力时最长等 12s 才返回，
  *  前端窗口必须留余量——小于后端会抢在后端答复前把「成功/插件明确失败」误报成超时。
@@ -17,7 +28,7 @@ export const UNKNOWN_RESULT_TEXT = '结果未知（超时）'
 /** 定时器注入（测试可控时钟；默认 setTimeout） */
 export type SetTimer = (fn: () => void, ms: number) => () => void
 
-export type TrackerState = 'pending' | 'confirmed' | 'error' | 'timeout'
+export type TrackerState = CommandState
 
 export class CommandError extends Error {}
 
@@ -28,8 +39,9 @@ export interface TrackerOptions {
   setTimer?: SetTimer
 }
 
-/** 单条命令生命周期：pending 起步，三种终态单向迁移，终态再迁抛 CommandError */
-export class CommandTracker {
+/** 单条命令生命周期：pending 起步，三种终态单向迁移，终态再迁抛 CommandError
+ *  ——契约 CommandTrackerLike（contract/commands.ts） */
+export class CommandTracker implements CommandTrackerLike {
   state: TrackerState = 'pending'
   /** error/timeout 附带说明 */
   message = ''
@@ -53,13 +65,9 @@ export class CommandTracker {
   }
 }
 
-/** {inst,devid,tag,value} → rs-iot CommandReq（data 为插件自解析的 JSON 文本） */
-export function buildCommandReq(o: { inst: string; devid: string; tag: string; value: unknown }): {
-  instance: string
-  devid: string
-  cmd: 'write'
-  data: string
-} {
+/** {inst,devid,tag,value} → rs-iot CommandReq（data 为插件自解析的 JSON 文本）
+ *  ——契约 CommandReq（contract/commands.ts） */
+export function buildCommandReq(o: { inst: string; devid: string; tag: string; value: unknown }): CommandReq {
   return { instance: o.inst, devid: o.devid, cmd: 'write', data: JSON.stringify({ tag: o.tag, value: o.value }) }
 }
 
@@ -70,20 +78,15 @@ export function resolveInstance(registry: ReadonlyMap<string, string>, devid: st
   return inst
 }
 
-export interface CommandFailure {
-  /** 展示文本：后端 error 原文 / UNKNOWN_RESULT_TEXT / HTTP <status> */
-  text: string
-  /** true = 投递可能已生效但业务结果未知（504）——调用方按 warning 提示，不报「命令失败」 */
-  unknown: boolean
-}
+export type CommandFailure = ContractCommandFailure
 
 /**
- * 写命令失败面（F-2 写回执契约，入参取 ApiError 的 status/body）：
+ * 写命令失败面（F-2 写回执契约，入参取 ApiError 的 status/body）——契约 FailureClassifier：
  * - 504 = 投递成功但 12s 内插件无业务结果 → UNKNOWN_RESULT_TEXT（挂起语义，不是发送失败）
  * - 422（编码拒绝/从站异常/未连接…）/ 503（回执通道关闭）→ 透传响应体 JSON `error` 原文
  * - 拿不到 `error` 字段（纯文本体如 404 "instance not running" / 无字段 / 空白）→ HTTP <status>
  */
-export function classifyCommandFailure(status: number, body: unknown): CommandFailure {
+export const classifyCommandFailure: FailureClassifier = (status, body) => {
   if (status === 504) return { text: UNKNOWN_RESULT_TEXT, unknown: true }
   const err = body && typeof body === 'object' ? (body as { error?: unknown }).error : undefined
   if (typeof err === 'string' && err.trim()) return { text: err.trim(), unknown: false }

@@ -6,40 +6,32 @@
  * 事件流与数据流（/api/v1/rtdatas/subscribe）是两个端点，后者仅 dev_id/tag/interval 参数
  * ——无法复用同一条连接，告警走第二条 EventSource（routes_rtdata_subscribe.rs SubQuery 实证）。
  * rs-iot 无 confirm 语义：人工清除 = DELETE /api/v1/alarms?key=（后端发 Clear 事件收敛）。
+ * 契约标注（Phase 3，类型级零运行时）：条目/事件/解析器/级别枚举类型单源于 lib/contract/alarms.ts
+ * ——AlarmItem/AlarmEvent/ScreenEvent 是别名；ScreenEvent 即 contract/resources.ts 的 ResourceMutateEvent
+ * （资源族变更事件）；5 档宿主色板 = AlarmPrio（派生档位，非后端字段）。
  */
+import type {
+  AlarmEvent as ContractAlarmEvent,
+  AlarmEventParser,
+  AlarmItem as ContractAlarmItem,
+  EventStreamHandle,
+  ScreenEventParser,
+} from './contract/alarms'
+import type { ResourceMutateEvent } from './contract/resources'
+import type { StreamState } from './contract/rtd'
 
-export interface AlarmItem {
-  key: string
-  level: string
-  source: string
-  message: string
-  /** ISO8601（REST/SSE 同格式） */
-  ts: string
-  count?: number
-}
+/** 活动告警条目（契约 AlarmItem；level 线上三档 info/warn/error，类型宽松 string 容错未知档） */
+export type AlarmItem = ContractAlarmItem
 
-export interface AlarmEvent {
-  action: 'fire' | 'clear'
-  key: string
-  level?: string
-  source?: string
-  message?: string
-  ts?: string
-}
+/** SSE `alarm` 命名事件体（不含帧体外层 kind:'alarm' 字段——parseAlarmEvent 剥除） */
+export type AlarmEvent = ContractAlarmEvent
 
-/** 画面/主题变更事件（SSE `screen` 帧，P0 版本管理）：运行页据此提示「画面已更新」 */
-export interface ScreenEvent {
-  id: string
-  /** 资源种类（"screen" | "theme"） */
-  resource: string
-  action: 'put' | 'delete' | 'rollback'
-  version: number
-  actor?: string
-  ts?: string
-}
+/** 画面/主题变更事件（SSE `screen` 帧，P0 版本管理）：运行页据此提示「画面已更新」
+ * ——即契约 ResourceMutateEvent（mock 只对 screens 族发，resource 固定 "screen"） */
+export type ScreenEvent = ResourceMutateEvent
 
 /** SSE data 帧 → ScreenEvent；坏 JSON / 缺 id / 未知 action → undefined（静默丢帧，同 parseAlarmEvent） */
-export function parseScreenEvent(raw: string): ScreenEvent | undefined {
+export const parseScreenEvent: ScreenEventParser = (raw) => {
   let obj: unknown
   try { obj = JSON.parse(raw) } catch { return undefined }
   if (typeof obj !== 'object' || obj === null) return undefined
@@ -57,7 +49,7 @@ export function parseScreenEvent(raw: string): ScreenEvent | undefined {
 }
 
 /** SSE data 帧 → AlarmEvent；坏 JSON / 缺 key / 未知 action → undefined（静默丢帧） */
-export function parseAlarmEvent(raw: string): AlarmEvent | undefined {
+export const parseAlarmEvent: AlarmEventParser = (raw) => {
   let obj: unknown
   try { obj = JSON.parse(raw) } catch { return undefined }
   if (typeof obj !== 'object' || obj === null) return undefined
@@ -154,12 +146,13 @@ export interface AlarmStreamOptions {
   onScreen?: (e: ScreenEvent) => void
   /** auth-failed = 连续失败后探测 401（凭证失效——与 sse.ts 同款语义；画面无绑定点位时
    *  本流是唯一的失效信号源，ViewView 据此走全局登出） */
-  onState?: (s: 'online' | 'offline' | 'auth-failed') => void
+  onState?: (s: StreamState) => void
 }
 
 /** /api/v1/events?types=alarm,screen —— 命名事件 `alarm` + `screen`（P0 单连接双事件）；
- *  错误自管重连（同 sse.ts 退避 + 代际守卫 + 3 连错 probe 401 —— 竞态语义与 sse.ts 的回归锁同款） */
-export function createAlarmStream(opts: AlarmStreamOptions): { close(): void } {
+ *  错误自管重连（同 sse.ts 退避 + 代际守卫 + 3 连错 probe 401 —— 竞态语义与 sse.ts 的回归锁同款）。
+ *  返回类型 = 契约 EventStreamHandle（contract/alarms.ts）。 */
+export function createAlarmStream(opts: AlarmStreamOptions): EventStreamHandle {
   let es: EventSource | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let closed = false

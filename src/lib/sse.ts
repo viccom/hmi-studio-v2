@@ -6,17 +6,29 @@
  * 鉴权实测：rs-iot 认 Authorization/Cookie/X-Access-Key，不认 ?token=；EventSource
  * 设不了 header → 统一会话后走同源 HttpOnly cookie（login 下发，自动携带）。
  * 流层（EventSource）不进 jsdom 单测——纯函数在此覆盖，流由 E2E 真实验证。
+ *
+ * 契约标注（Phase 3，类型级零运行时）：帧/解析器/流类型单源于 lib/contract（frames.ts/rtd.ts）——
+ * parseCell/toPoint/parseFrame 是 CellNormalizer/CellToPoint/FrameParser 的实现，
+ * createRtdataStream 实现 RtdSource 句柄面（connect→snapshot→datachange→关闭语义）。
  */
+import { API_BASE } from './endpoints'
+import type { CellNormalizer, CellToPoint, FrameParser } from './contract/frames'
+import type { RtPoint as ContractRtPoint } from './contract/frames'
+import type { RtdSource, RtdSourceOptions } from './contract/rtd'
+import type { StreamState as ContractStreamState } from './contract/rtd'
 
-export interface RtPoint { field: string; value: unknown }
+export type RtPoint = ContractRtPoint
+export type StreamState = ContractStreamState
 
-/** 字符串值归一化：尝试 JSON 解析，失败保留原串（"0"→0、'"RUN"'→'RUN'、'abc'→'abc'） */
-export function parseCell(raw: string): unknown {
+/** 字符串值归一化：尝试 JSON 解析，失败保留原串（"0"→0、'"RUN"'→'RUN'、'abc'→'abc'）
+ *  ——契约 CellNormalizer（contract/frames.ts） */
+export const parseCell: CellNormalizer = (raw) => {
   try { return JSON.parse(raw) } catch { return raw }
 }
 
-/** cell = [ts, localTime, value] → {field, value}；畸形（非数组/长度<3）返回 undefined */
-export function toPoint(field: string, cell: unknown): RtPoint | undefined {
+/** cell = [ts, localTime, value] → {field, value}；畸形（非数组/长度<3）返回 undefined
+ *  ——契约 CellToPoint（contract/frames.ts） */
+export const toPoint: CellToPoint = (field, cell) => {
   if (!Array.isArray(cell) || cell.length < 3) return undefined
   const v = cell[2]
   return { field, value: typeof v === 'string' ? parseCell(v) : v }
@@ -42,7 +54,7 @@ function asRecord(v: unknown): Record<string, unknown> | undefined {
 }
 
 /** SSE 帧 → 点位数组：snapshot 读 points、datachange 读 changes；坏帧/畸形 cell 静默丢弃 */
-export function parseFrame(type: string, raw: string): RtPoint[] {
+export const parseFrame: FrameParser = (type, raw) => {
   let obj: unknown
   try { obj = JSON.parse(raw) } catch { return [] }
   const rec = asRecord(obj)
@@ -58,20 +70,7 @@ export function parseFrame(type: string, raw: string): RtPoint[] {
 
 // ---------- 流层（浏览器 EventSource，E2E 验证） ----------
 
-import { API_BASE } from './endpoints'
-
-export type StreamState = 'online' | 'offline' | 'auth-failed'
-
-export interface RtdataStreamOptions {
-  devs: string[]
-  /** 缺省 endpoints.API_BASE（gateway 部署 '/api/rsiot'——T18） */
-  base?: string
-  interval?: number
-  /** 每次（重）连前取 token（鉴权形态随部署：dev=同步 Cookie；gateway=进 query，endpoints.ts） */
-  getToken?: () => string | null
-  onPoint: (p: RtPoint) => void
-  onState?: (s: StreamState) => void
-}
+export interface RtdataStreamOptions extends RtdSourceOptions {}
 
 /** 探测凭证是否失效：EventSource error 不带 HTTP 状态码，fetch 可读——
  *  对订阅 URL 发一次性 GET（带 Bearer），仅 401 判失效；网络错误视为非鉴权问题（false）。
@@ -89,7 +88,7 @@ export async function probeUnauthorized(url: string, token: string | null): Prom
   } catch { return false }
 }
 
-export function createRtdataStream(opts: RtdataStreamOptions): { close(): void; resubscribe(devs: string[]): void } {
+export function createRtdataStream(opts: RtdataStreamOptions): RtdSource {
   let devs = opts.devs
   let es: EventSource | undefined
   let timer: ReturnType<typeof setTimeout> | undefined

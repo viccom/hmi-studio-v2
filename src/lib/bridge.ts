@@ -8,11 +8,15 @@
  *   504（投递成功但无业务结果）/客户端中止 → warning「结果未知（超时）」。
  * - nav/back/home：经 navHandler（ViewView 注入的事件分发器——与 $mtEventCallBack('nav')
  *   同源同栈）；编辑态缺省直连 vue-router。
+ * 契约标注（Phase 3，类型级零运行时）：send 链是 contract/commands.ts 的 CommandChannel
+ * 消费实现——请求体 buildCommandReq（→ CommandReq），200 回执形状 CommandSendOk
+ * （此处只关心成败），失败分流 classifyCommandFailure；CommandTracker 15s 窗口覆盖后端 12s 回执。
  */
 import { ref, type Ref } from 'vue'
 import type { Router } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, ApiError } from './api'
+import type { CommandSendOk } from './contract/commands'
 import {
   buildCommandReq, classifyCommandFailure, CommandError, CommandTracker, COMMAND_TIMEOUT_MS,
   resolveInstance, UNKNOWN_RESULT_TEXT, type TrackerState,
@@ -111,7 +115,11 @@ export function installBridge(opts: BridgeOptions): BridgeHandle {
       let resultUnknown = false
       try {
         const outcome = await Promise.race([
-          api().post('/api/v1/command/send', buildCommandReq({ inst, devid, tag, value })).then(() => 'ok' as const),
+          // CommandChannel.send（contract/commands.ts）：200 回执 = CommandSendOk（此处只关心成败）
+          api().post('/api/v1/command/send', buildCommandReq({ inst, devid, tag, value })).then((resp) => {
+            void (resp as CommandSendOk)
+            return 'ok' as const
+          }),
           new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), COMMAND_TIMEOUT_MS)),
         ])
         safeTransition(() => (outcome === 'timeout' ? tracker.timeout() : tracker.confirm()))

@@ -2,9 +2,12 @@
  * 画面契约（F4 实测）：doc = {name?,group?,...IExportJson}——meta 与 maotu done_json 同体存 rs-iot。
  * GET /screens → {screens:[id...]}；GET /:id → {id,doc,version}（404）；PUT /:id 全量（创建=PUT 新 id，
  * 可选 ?if_version= 乐观锁，P0）；DELETE 幂等。版本三端点（P0）：versions 列表/单版取回/rollback。
+ * 契约标注（Phase 3，类型级零运行时）：存储面类型单源于 lib/contract/resources.ts——
+ * screensApi 实现 ResourceStore<ScreenDoc>（7 端点全量）；版本/乐观锁/回滚语义见该文件头。
  */
 import type { IExportJson } from '@iotgit/hmi-core'
 import { api } from './api'
+import type { PutResult, ResourceStore, VersionDoc, VersionMeta } from './contract/resources'
 
 /** 设备参数化画面的设备清单（W11）：faceplate 的选择器/按钮清单同源；
  * 首项 = 运行页默认激活设备（传统 HMI：进入即有上下文，无需先选） */
@@ -13,29 +16,11 @@ export interface ScreenMeta { name?: string; group?: string; devs?: DevOpt[] }
 /** 2D 画面文档（maotu done_json + meta 同体） */
 export type ScreenDoc = IExportJson & ScreenMeta
 
-/** 版本元数据行（GET /:id/versions，seq 降序）；expired = 正文已过 TTL（取回将 410） */
-export interface ScreenVersionMeta {
-  seq: number
-  /** 该内容成为 head 的 Unix 秒 */
-  ts: number
-  /** JWT sub（`hmi-mcp` = AI 写作） */
-  author: string
-  size: number
-  sha: string
-  expired: boolean
-}
+/** 版本元数据行（GET /:id/versions，seq 降序）；expired = 正文已过 TTL（取回将 410）——契约 VersionMeta */
+export type ScreenVersionMeta = VersionMeta
 
-/** 单版取回（GET /:id/versions/:seq）：doc 是当时的完整画面文档 */
-export interface ScreenVersionDoc {
-  id: string
-  seq: number
-  ts: number
-  author: string
-  doc: ScreenDoc
-}
-
-/** PUT 成功响应（P0）：version = 本次写入后的版本号（判重命中 = 当前版本号不变） */
-export interface PutResult { status: string; version: number }
+/** 单版取回（GET /:id/versions/:seq）：doc 是当时的完整画面文档——契约 VersionDoc<ScreenDoc> */
+export type ScreenVersionDoc = VersionDoc<ScreenDoc>
 
 export type ApiClient = ReturnType<typeof api>
 
@@ -65,8 +50,9 @@ export function blankScreen(slug: string): ScreenDoc {
 }
 
 /** CRUD 薄封装：只管 URL 拼接与方法，错误统一走 api client（ApiError/401 回调）。
- *  put 的 ifVersion 可选（P0 乐观锁）：缺省 = 无条件写，签名向后兼容（e2e fixtures 同用此封装）。 */
-export function screensApi(client: ApiClient = api()) {
+ *  put 的 ifVersion 可选（P0 乐观锁）：缺省 = 无条件写，签名向后兼容（e2e fixtures 同用此封装）。
+ *  返回类型 = 契约 ResourceStore<ScreenDoc>（contract/resources.ts）。 */
+export function screensApi(client: ApiClient = api()): ResourceStore<ScreenDoc> {
   return {
     list: async (): Promise<string[]> =>
       ((await client.get('/api/v1/screens')) as { screens: string[] }).screens,
