@@ -19,7 +19,8 @@
  */
 import http from 'node:http'
 import { MockDb, HttpError } from './store'
-import { SIM_DEVICES, snapshotPoints, cellAt, valueAt, applyCommand, isWritableField, AlarmEngine } from './realtime'
+import { SIM_DEVICES, snapshotPoints, cellAt, valueAt, applyCommand, processDueCommands, bindPlantPhysics, boundPlantPhysics, isWritableField, AlarmEngine } from './realtime'
+import { createPlantPhysics } from './physics'
 import { seedAll } from './seed'
 
 export const SIM_TOKEN = 'hmi-sim-dev-token-7f3a'
@@ -79,6 +80,12 @@ export function createSimServer(opts: SimServerOptions = {}): {
   const alarms = new AlarmEngine()
   seedAll(db)
 
+  // 因果工艺模型（Phase 1）：服务进程里的权威实例——命令（plant.pump_run/setpoint）落这里，
+  // SSE 每拍 tick 推进；realtime.valueAt 经 bindPlantPhysics 读它的状态。close 时若绑定仍是
+  // 本实例才解绑（同进程多 server 时不动后来者的绑定）。
+  const physics = createPlantPhysics()
+  bindPlantPhysics(physics)
+
   const clients = new Set<SseClient>()
   const lastSent = new Map<string, string>() // field → 上次推送的 raw 值
   let nudgePending = false
@@ -123,7 +130,14 @@ export function createSimServer(opts: SimServerOptions = {}): {
 
   const nudge = (): void => { nudgePending = true }
 
+  // SSE 拍即物理拍：dt 用真实时钟差值（dev 1s / e2e 500ms 两种 interval 都成立），截到 5 s
+  // 防长暂停后跳大步。顺序：先兑现到点的 plant 命令 → tick 推进物理 → 再推数据帧（帧反映新状态）。
+  let lastTickMs = Date.now()
   const timer = setInterval(() => {
+    const nowMs = Date.now()
+    processDueCommands(nowMs)
+    physics.tick(Math.min(5, Math.max(0, (nowMs - lastTickMs) / 1000)))
+    lastTickMs = nowMs
     const t = sec()
     alarms.tick(t)
     pushDatachanges()
@@ -361,6 +375,7 @@ export function createSimServer(opts: SimServerOptions = {}): {
   // rtdata 每路连接记得自己的 devs（闭包内类型扩展：对象上挂 devs 字段）
   const close = async (): Promise<void> => {
     clearInterval(timer)
+    if (boundPlantPhysics() === physics) bindPlantPhysics(null)
     for (const c of clients) c.res.end()
     clients.clear()
     await new Promise<void>((r) => server.close(() => r()))

@@ -3,6 +3,8 @@
  *
  * 确定性：值 = f(t, field)——同一时刻永远同一值（无 Math.random；每 field 的相位/噪声种子
  * 来自 field 名的 FNV 哈希）。这让 history/batch 能按同一公式回放历史，且 e2e 可断言"有数"。
+ * 例外（Phase 1 因果工艺模型，physics.ts）：`plant.*` 四个字段读绑定物理实例的状态积分
+ * （命令 → 流量爬坡 → 水位响应），bindPlantPhysics 绑定后由 valueAt 优先取用——不是 t 的函数。
  * 数据形状对齐 lib/sse.ts 实测帧（snapshot.points / datachange.changes 的 cell =
  * [ts, localTime, JSON字符串]）与 lib/alarms.ts 的告警条目/事件形状。
  *
@@ -14,6 +16,7 @@
  * 其余点位 = 自动曲线，命令写入会被忽略（回执仍成功——仿真不模拟"拒绝"，剧本化失败留给后续）。
  */
 import { IOT_DEVICES, PV_DEVICES, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
+import type { PlantPhysics } from './physics'
 
 export interface SimDevice {
   devid: string
@@ -47,6 +50,21 @@ export const SIM_DEVICES: SimDevice[] = [
       { tag: 'alarm_active', label: '系统报警激活', unit: '', dec: 0, min: 0, max: 1, bool: true },
     ],
   },
+  // 因果工艺模型（Phase 1，physics.ts）：值来自状态积分（命令 → 流量爬坡 → 水位响应），
+  // 不是 t 的解析式——server.ts 启动 bind 权威实例、sim-curve.ts（浏览器预览）bind 无命令实例，
+  // valueAt 对这四个字段优先读绑定实例（见下）。不动 dev_pt1 等任何既有字段的行为。
+  // devid 必须是 'plant'：目录字段 = `${devid}.${tag}`，契约钉死的字段名是 plant.level/flow/pump_run/setpoint。
+  {
+    devid: 'plant',
+    ownerInst: 'sim-collector-1',
+    desc: '水箱工艺单元 dev_plant（泵/PID 因果仿真）',
+    tags: [
+      { tag: 'level', label: '水箱液位', unit: '%', dec: 1, min: 0, max: 100 },
+      { tag: 'flow', label: '泵流量', unit: 'LPM', dec: 1, min: 0, max: 150 },
+      { tag: 'pump_run', label: '泵运行', unit: '', dec: 0, min: 0, max: 1, bool: true },
+      { tag: 'setpoint', label: '水位设定', unit: '%', dec: 1, min: 0, max: 100 },
+    ],
+  },
 ]
 
 const ALL = new Map<string, { dev: SimDevice; tag: TagMeta }>()
@@ -57,7 +75,9 @@ for (const dev of SIM_DEVICES) for (const tag of dev.tags) ALL.set(`${dev.devid}
 // （valueAt 对未知 field 直接返回 null，命令只在目录里存在的点位上生效）
 const WRITABLE = new Set(['dev_em1.load_status', 'dev_em1.breaker_status', 'dev_em2.load_status',
   'dev_em2.breaker_status', 'dev_em3.load_status', 'dev_em3.breaker_status',
-  'dev_env1.fan_status', 'dev_pt1.valve_open', 'dev_wm1.valve_status', 'dev_gm1.valve_pos'])
+  'dev_env1.fan_status', 'dev_pt1.valve_open', 'dev_wm1.valve_status', 'dev_gm1.valve_pos',
+  // 因果工艺模型（physics.ts）：泵手动位与水位设定位——经 processDueCommands 落进绑定实例
+  'plant.pump_run', 'plant.setpoint'])
 
 export function isWritableField(field: string): boolean {
   return WRITABLE.has(field)
@@ -78,6 +98,37 @@ export function applyCommand(field: string, value: number, nowMs = Date.now()): 
   commands.set(field, { value, at: nowMs + 500 })
 }
 
+// ── 因果物理实例绑定（Phase 1，physics.ts） ─────────────────────────────────
+// server.ts 起服务时 bind 权威实例（命令落这里、SSE 拍 tick 推进）；
+// 浏览器侧 sim-curve.ts bind 一个无命令的预览实例（同一模型代码，避免"两套曲线"回归）。
+let plantPhysics: PlantPhysics | null = null
+let modeledSet = new Set<string>()
+
+/** 绑定/解绑（null）因果物理实例；绑定后 valueAt 对 modeledFields 优先读实例状态 */
+export function bindPlantPhysics(inst: PlantPhysics | null): void {
+  plantPhysics = inst
+  modeledSet = inst ? new Set(inst.modeledFields()) : new Set()
+}
+
+/** 当前绑定的物理实例（server.close 只在绑定的仍是自己时解绑） */
+export function boundPlantPhysics(): PlantPhysics | null {
+  return plantPhysics
+}
+
+/**
+ * 把到生效时刻的 plant 命令兑现进绑定实例（server tick 每拍先调）。
+ * applyCommand 只登记（500ms 生效语义不变）；modeled 字段的兑现入口在这里，
+ * 不在 valueAt 里——history 回放会以任意 t 调 valueAt，读函数必须无副作用。
+ */
+export function processDueCommands(nowMs = Date.now()): void {
+  if (!plantPhysics) return
+  for (const [field, c] of commands) {
+    if (!modeledSet.has(field) || nowMs < c.at) continue
+    plantPhysics.applyWrite(field, c.value)
+    commands.delete(field)
+  }
+}
+
 function localTime(ms: number): string {
   const d = new Date(ms)
   const p = (n: number): string => String(n).padStart(2, '0')
@@ -96,6 +147,12 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
   const hit = ALL.get(field)
   if (!hit) return null
   const { tag } = hit
+  // 因果工艺模型（physics.ts）优先：绑定实例的字段读状态积分，不走解析曲线。
+  // 已知限制（Phase 1）：t 对这些字段无效——history 回放 dev_plant 只能取"当前"权威状态。
+  if (modeledSet.has(field)) {
+    const v = plantPhysics?.read(field)
+    if (v !== undefined) return v
+  }
   // 命令位：写入后按命令值（生效延迟后）
   if (isWritableField(field)) {
     const c = commands.get(field)
