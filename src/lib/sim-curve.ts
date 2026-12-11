@@ -15,11 +15,11 @@ import { valueAt, bindPlantPhysics } from '../mock-backend/realtime'
 import { createPlantPhysics } from '../mock-backend/physics'
 
 /**
- * 浏览器侧预览实例（Phase 1 因果工艺模型）：`plant.*` 四个字段的模型代码与运行页/仿真后端
+ * 浏览器侧预览实例（Phase 1 因果工艺模型）：`plant_tank.*` / `plant_pump.*` 四个字段的模型代码与运行页/仿真后端
  * **同一份**（physics.ts），避免"两套曲线"回归。与后端权威实例的差别：
  * - 无命令源——没有人对它 applyWrite/processDueCommands，永远 auto 初态，水位由 PI 守在 50% 附近；
  * - 没有 server 定时器——demoTick/demoValueAt 取值时按真实时钟差惰性 tick（编辑器逐帧取值即推进）。
- * 因此编辑器预览的 plant 水位与运行页 SSE 的权威水位**走势一致但不逐值相等**（有状态模型无法
+ * 因此编辑器预览的 tank 水位与运行页 SSE 的权威水位**走势一致但不逐值相等**（有状态模型无法
  * 按墙钟对齐，Phase 1 接受；dev_pt1 等解析式字段仍两页逐值同源）。
  */
 const previewPhysics = createPlantPhysics()

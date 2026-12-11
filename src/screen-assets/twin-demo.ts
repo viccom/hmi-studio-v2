@@ -117,8 +117,8 @@ function button(id: string, o: { text: string; left: number; top: number; code: 
 }
 
 // ---- 连线契约（纪律 1）：形状抄 hmi-core verification/twin/initial.ts 的 link()/sideMid() ----
-type Side = 'lc' | 'rc' | 'tc' | 'bc'
-type Box = { left: number; top: number; width: number; height: number }
+export type Side = 'lc' | 'rc' | 'tc' | 'bc'
+export type Box = { left: number; top: number; width: number; height: number }
 const LINE = '#8A939D'
 
 /** 设备某条边的中点（未旋转盒子；与编辑器吸附连线算法一致） */
@@ -134,6 +134,17 @@ export function route(a: [number, number], b: [number, number]): [number, number
   if (Math.abs(a[1] - b[1]) < 0.5) return [a, b]
   const mx = (a[0] + b[0]) / 2
   return [a, [mx, a[1]], [mx, b[1]], b]
+}
+
+/**
+ * 从一组设备图元里按 id 取它的画布盒子（连线端点的**单一事实源**）。
+ * 跨画面复用（plant-demo.ts 等）：端点永远由设备自己的 binfo 算出，不许写字面量坐标。
+ * `label` 只进报错文案（定位是哪个画面的端点写错了）。
+ */
+export function deviceBox(items: ReadonlyArray<{ id: string; binfo: unknown }>, id: string, label = ''): Box {
+  const it = items.find((d) => d.id === id)
+  if (!it) throw new Error(`${label ? `${label}: ` : ''}连线端点 ${id} 不是本画面的设备`)
+  return it.binfo as Box
 }
 
 /** sys-line 连线：points 为画布绝对坐标（一律由 sideMid()/route() 算出），保存态把第一个
@@ -244,11 +255,7 @@ export function buildTwinDemoScreen(): ScreenDoc {
   ]
 
   /** 设备边中点重算依据 = 图元自己的 binfo（单一事实源，连线端点永不与设备漂移） */
-  const boxOf = (id: string): Box => {
-    const it = devices.find((d) => d.id === id)
-    if (!it) throw new Error(`twin-demo: 连线端点 ${id} 不是本画面的设备`)
-    return it.binfo as Box
-  }
+  const boxOf = (id: string): Box => deviceBox(devices, id, 'twin-demo')
   const port = (id: string, side: Side): [number, number] => sideMid(boxOf(id), side)
 
   // ---- 连线（6 条；端点全部由 sideMid()/route() 从设备 binfo 算出，无断头路） ----
@@ -347,11 +354,7 @@ export function buildTwinTemplateScreen(): ScreenDoc {
     }),
   ]
 
-  const boxOf = (id: string): TplBox => {
-    const it = devices.find((d) => d.id === id)
-    if (!it) throw new Error(`twin-template: 连线端点 ${id} 不是本画面的设备`)
-    return it.binfo as TplBox
-  }
+  const boxOf = (id: string): TplBox => deviceBox(devices, id, 'twin-template')
   const port = (id: string, side: Side): [number, number] => sideMid(boxOf(id), side)
 
   const links: IExportDoneJson[] = [
@@ -454,11 +457,7 @@ export function buildValveShowcaseScreen(): ScreenDoc {
       [bind('FT-101', 'dev_wm1.flow_rate', 'props.animation.val')]),
   ]
 
-  const boxOf = (id: string): Box => {
-    const it = devices.find((d) => d.id === id)
-    if (!it) throw new Error(`valve-showcase: 连线端点 ${id} 不是本画面的设备`)
-    return it.binfo as Box
-  }
+  const boxOf = (id: string): Box => deviceBox(devices, id, 'valve-showcase')
   const port = (id: string, side: Side): [number, number] => sideMid(boxOf(id), side)
 
   // 一条主管线：罐 → 五类阀 → 流量计（端点全部由 sideMid 从 binfo 算出，无断头）

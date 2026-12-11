@@ -15,8 +15,8 @@
  *   把水位维持到 setpoint 附近（布尔执行器的连续调节）；写 pump_run = 手动模式直通。
  *
  * 模式语义（Phase 1，字段面只有四个，不另设 auto 位）：
- * - 写 `plant.pump_run` → 手动：泵位跟随写入值；
- * - 写 `plant.setpoint` → auto：PI 重新接管（积分清零防切换颠簸）。初态即 auto。
+ * - 写 `plant_pump.pump_run` → 手动：泵位跟随写入值；
+ * - 写 `plant_tank.setpoint` → auto：PI 重新接管（积分清零防切换颠簸）。初态即 auto。
  *
  * Phase 2（光伏因果链）：与水箱**并存于同一实例**、互不反馈。外部驱动 = 辐照 irr(当日秒)
  * ——确定性昼夜余弦钟形（日出 06:00 / 日落 18:00、正午 1000 W/m²、夜间 0）；因果链：
@@ -62,11 +62,18 @@ export interface PlantPhysics {
   reset(): void
 }
 
-/** 模型字段名（dev_plant 的 tag 与之一一对应） */
-const F_LEVEL = 'plant.level'
-const F_FLOW = 'plant.flow'
-const F_PUMP = 'plant.pump_run'
-const F_SET = 'plant.setpoint'
+/**
+ * 模型字段名（**一个 devid = 一个物理对象**：孪生纪律要求设备图元 id = devid，
+ * 一个 devid 承载两个设备会让 3D 铭牌/告警归属错位）。
+ * - plant_tank（水箱）：level（液位 %）、setpoint（水位设定 %）
+ * - plant_pump（泵）：pump_run（运行位 0/1）、flow（流量 LPM）
+ * 因果链跨两个 devid：命令写 plant_pump.pump_run（手动直通）/ plant_tank.setpoint（切回 auto PI），
+ * pump 产出 flow，tank 按 (flow − 外排) 积分水位。
+ */
+const F_LEVEL = 'plant_tank.level'
+const F_FLOW = 'plant_pump.flow'
+const F_PUMP = 'plant_pump.pump_run'
+const F_SET = 'plant_tank.setpoint'
 const MODELED = [F_LEVEL, F_FLOW, F_PUMP, F_SET] as const
 
 /** 光伏模型字段名（devid = pv_model，realtime.ts SIM_DEVICES 有对应设备条目） */

@@ -82,7 +82,7 @@ export function createSimServer(opts: SimServerOptions = {}): {
   // 阈值规则（Phase 2）：水箱高/低液位 + 储能低电量——事件形状与目录剧本完全一致
   for (const r of PLANT_ALARM_RULES) alarms.addThresholdRule(r)
 
-  // 因果工艺模型（Phase 1）：服务进程里的权威实例——命令（plant.pump_run/setpoint）落这里，
+  // 因果工艺模型（Phase 1）：服务进程里的权威实例——命令（plant_pump.pump_run / plant_tank.setpoint）落这里，
   // SSE 每拍 tick 推进；realtime.valueAt 经 bindPlantPhysics 读它的状态。close 时若绑定仍是
   // 本实例才解绑（同进程多 server 时不动后来者的绑定）。
   const physics = createPlantPhysics()

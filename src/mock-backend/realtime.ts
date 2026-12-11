@@ -3,7 +3,7 @@
  *
  * 确定性：值 = f(t, field)——同一时刻永远同一值（无 Math.random；每 field 的相位/噪声种子
  * 来自 field 名的 FNV 哈希）。这让 history/batch 能按同一公式回放历史，且 e2e 可断言"有数"。
- * 例外（Phase 1 因果工艺模型，physics.ts）：`plant.*` 四个字段读绑定物理实例的状态积分
+ * 例外（Phase 1 因果工艺模型，physics.ts）：`plant_tank.*` / `plant_pump.*` 四个字段读绑定物理实例的状态积分
  * （命令 → 流量爬坡 → 水位响应），bindPlantPhysics 绑定后由 valueAt 优先取用——不是 t 的函数。
  * Phase 2：同一实例的光伏子模型 `pv_model.*` 四个字段（辐照钟形 → 功率 → SOC/今日电量积分）
  * 同规则第二优先；另加通用阈值规则（ThresholdRule/PLANT_ALARM_RULES + AlarmEngine.tickRules），
@@ -56,16 +56,25 @@ export const SIM_DEVICES: SimDevice[] = [
   // 因果工艺模型（Phase 1，physics.ts）：值来自状态积分（命令 → 流量爬坡 → 水位响应），
   // 不是 t 的解析式——server.ts 启动 bind 权威实例、sim-curve.ts（浏览器预览）bind 无命令实例，
   // valueAt 对这四个字段优先读绑定实例（见下）。不动 dev_pt1 等任何既有字段的行为。
-  // devid 必须是 'plant'：目录字段 = `${devid}.${tag}`，契约钉死的字段名是 plant.level/flow/pump_run/setpoint。
+  // **一个 devid = 一个物理对象**（孪生纪律：设备图元 id = devid）：水箱与泵拆成两个设备，
+  // 目录字段 = `${devid}.${tag}` → plant_tank.level / plant_tank.setpoint /
+  // plant_pump.pump_run / plant_pump.flow。
   {
-    devid: 'plant',
+    devid: 'plant_tank',
     ownerInst: 'sim-collector-1',
-    desc: '水箱工艺单元 dev_plant（泵/PID 因果仿真）',
+    desc: '水箱 TK-101（液位积分 / PID 控水位）',
     tags: [
       { tag: 'level', label: '水箱液位', unit: '%', dec: 1, min: 0, max: 100 },
-      { tag: 'flow', label: '泵流量', unit: 'LPM', dec: 1, min: 0, max: 150 },
-      { tag: 'pump_run', label: '泵运行', unit: '', dec: 0, min: 0, max: 1, bool: true },
       { tag: 'setpoint', label: '水位设定', unit: '%', dec: 1, min: 0, max: 100 },
+    ],
+  },
+  {
+    devid: 'plant_pump',
+    ownerInst: 'sim-collector-1',
+    desc: '泵 P-101（布尔执行器 → 流量爬坡）',
+    tags: [
+      { tag: 'pump_run', label: '泵运行', unit: '', dec: 0, min: 0, max: 1, bool: true },
+      { tag: 'flow', label: '泵流量', unit: 'LPM', dec: 1, min: 0, max: 150 },
     ],
   },
   // 光伏因果模型（Phase 2，physics.ts 同一实例）：辐照钟形 → 逆变器功率 → SOC/今日电量积分。
@@ -95,7 +104,7 @@ const WRITABLE = new Set(['dev_em1.load_status', 'dev_em1.breaker_status', 'dev_
   'dev_em2.breaker_status', 'dev_em3.load_status', 'dev_em3.breaker_status',
   'dev_env1.fan_status', 'dev_pt1.valve_open', 'dev_wm1.valve_status', 'dev_gm1.valve_pos',
   // 因果工艺模型（physics.ts）：泵手动位与水位设定位——经 processDueCommands 落进绑定实例
-  'plant.pump_run', 'plant.setpoint'])
+  'plant_pump.pump_run', 'plant_tank.setpoint'])
 
 export function isWritableField(field: string): boolean {
   return WRITABLE.has(field)
@@ -169,7 +178,7 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
   if (!hit) return null
   const { tag } = hit
   // 因果工艺模型（physics.ts）优先：绑定实例的字段读状态积分，不走解析曲线。
-  // 已知限制（Phase 1）：t 对这些字段无效——history 回放 dev_plant 只能取"当前"权威状态。
+  // 已知限制（Phase 1）：t 对这些字段无效——history 回放 plant_tank/plant_pump 只能取"当前"权威状态。
   // Phase 2：pv_model.*（光伏子模型，同一实例）同规则第二优先。
   if (modeledSet.has(field) || pvModeledSet.has(field)) {
     const v = plantPhysics?.read(field)
@@ -305,8 +314,8 @@ export interface ThresholdRule {
 
 /** Phase 2 缺省规则：水箱高/低液位 + 储能低电量（文案只作提示，e2e 断言 key 存在性） */
 export const PLANT_ALARM_RULES: ThresholdRule[] = [
-  { key: 'plant.level.hi', field: 'plant.level', op: '>=', threshold: 85, level: 'warn', message: '水箱液位高（≥85%）' },
-  { key: 'plant.level.lo', field: 'plant.level', op: '<=', threshold: 15, level: 'warn', message: '水箱液位低（≤15%）' },
+  { key: 'plant_tank.level.hi', field: 'plant_tank.level', op: '>=', threshold: 85, level: 'warn', message: '水箱液位高（≥85%）' },
+  { key: 'plant_tank.level.lo', field: 'plant_tank.level', op: '<=', threshold: 15, level: 'warn', message: '水箱液位低（≤15%）' },
   { key: 'pv_model.soc.lo', field: 'pv_model.soc', op: '<=', threshold: 15, level: 'warn', message: '储能低电量（SOC≤15%）' },
 ]
 

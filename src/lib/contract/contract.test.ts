@@ -62,7 +62,9 @@ describe('contract：后端契约符合性（mock server 全链路）', () => {
     const devices = (await client.get('/api/v1/devices')) as DeviceCatalog
     const ids = Object.keys(devices)
     expect(ids).toContain('dev_wm1')
-    expect(ids).toContain('plant')
+    // 因果工艺模型拆成两个 devid（一个 devid = 一个物理设备）
+    expect(ids).toContain('plant_tank')
+    expect(ids).toContain('plant_pump')
     const wm1 = devices['dev_wm1']!
     expect(wm1.owner_inst).toBe('sim-collector-1') // 命令路由：registry 取此字段
     expect(wm1.desc).toBe('1# 远传水表')
