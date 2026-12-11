@@ -74,7 +74,12 @@ const F_LEVEL = 'plant_tank.level'
 const F_FLOW = 'plant_pump.flow'
 const F_PUMP = 'plant_pump.pump_run'
 const F_SET = 'plant_tank.setpoint'
-const MODELED = [F_LEVEL, F_FLOW, F_PUMP, F_SET] as const
+/** 控制模式（只读派生位，2026-12 审查 R2/R3）：0 = auto（PI 接管）、1 = 手动（泵位直通）。
+ *  存在的理由：`pump_run` 是"泵实际状态"（auto 下随 PWM 每 10 s 通断），拿它判断"是否处于手动"
+ *  是错的；手动模式又粘滞（写 pump_run 后 PI 不再接管，只能再写 setpoint 才回 auto）——
+ *  没有这个位，操作者无法知道自己在哪个模式，也就无法理解"泵停了水位为什么还在降"。 */
+const F_MODE = 'plant_pump.mode'
+const MODELED = [F_LEVEL, F_FLOW, F_PUMP, F_SET, F_MODE] as const
 
 /** 光伏模型字段名（devid = pv_model，realtime.ts SIM_DEVICES 有对应设备条目） */
 const F_IRR = 'pv_model.irradiance'
@@ -101,8 +106,8 @@ const PV_DERATING = 0.97 // 综合效率
 const PV_IRR_CUTOFF = 50 // W/m²——弱辐照不出力
 const PV_NOON_IRR = 1000 // 正午峰值辐照（W/m²）
 const PV_HOUSE_KW = 4 // 厂用电（夜间由储能放电顶上）
-const PV_CHARGE_KW = 12 // 储能最大充电功率
-const PV_DISCHARGE_KW = 10 // 储能最大放电功率
+const PV_CHARGE_KW = 12 // 储能最大充电功率（白天余量大于此值时封顶——缺省参数下会起作用）
+const PV_DISCHARGE_KW = 10 // 储能最大放电功率（是**上限**不是目标：缺省厂用电 4 kW < 10，永不封顶）
 const ESS_KWH = 61 // 储能容量
 const SOC_MIN = 10
 const SOC_MAX = 95
@@ -243,6 +248,7 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
         case F_FLOW: return round(flow, DEC[F_FLOW])
         case F_PUMP: return pumpOn ? 1 : 0
         case F_SET: return round(setpoint, DEC[F_SET])
+        case F_MODE: return manual ? 1 : 0
         case F_IRR: return round(pvIrr, DEC[F_IRR])
         case F_PKW: return round(pvKw, DEC[F_PKW])
         case F_PSOC: return round(pvSoc, DEC[F_PSOC])

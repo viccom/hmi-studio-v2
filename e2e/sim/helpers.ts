@@ -57,6 +57,29 @@ export async function simApi(page: Page): Promise<SimApi> {
   }
 }
 
+/**
+ * 仿真物理模型全量复位（因果模型用例的隔离手段）。
+ *
+ * 因果模型是**有状态**的（setpoint/pump_run/液位积分），所有 e2e:sim 用例共享同一服务进程与同一
+ * 实例——前序用例留下的 setpoint=95 / 残留告警会让后序用例的前置断言红（实测复用旧服务时
+ * `l0∈(45,55)` 必红）。纪律：**每个动因果模型的用例开头先 reset**（起点确定），
+ * 用 `test.afterEach` 兜底再 reset 一次（断言抛出也不留脏状态——收尾不能靠用例末行）。
+ *
+ * reset 三件事：物理回初态（level≈50 / setpoint=50 / auto）+ 清命令 + 清活动告警与去抖累计。
+ */
+export async function resetSimPhysics(page: Page): Promise<void> {
+  const api = await simApi(page)
+  const res = await api.post('/api/v1/sim/reset', {})
+  if (res.status() !== 200) throw new Error(`sim/reset 失败：${res.status()} ${await res.text()}`)
+}
+
+/** 读某仿真字段当前值（免解析 SSE；未知字段返回 null） */
+export async function simField(api: SimApi, field: string): Promise<unknown> {
+  const res = await api.get(`/api/v1/sim/field?field=${encodeURIComponent(field)}`)
+  if (res.status() !== 200) return null
+  return ((await res.json()) as { value: unknown }).value
+}
+
 /** 只清理 e2e-sim-* 前缀（绝不碰 seed 的演示画面） */
 export async function sweepSimScreens(page: Page): Promise<void> {
   const api = await simApi(page)

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { loginSim, simApi, type SimApi } from './helpers'
+import { loginSim, simApi, resetSimPhysics, type SimApi } from './helpers'
 
 /**
  * 水箱工艺演示画面（plant-demo，2026-12-11）端到端验证：
@@ -7,6 +7,10 @@ import { loginSim, simApi, type SimApi } from './helpers'
  * 画面 = 注册图元实例 + binds（组态源 src/screen-assets/plant-demo.ts），跑在仿真后端
  * 的因果工艺模型（mock-backend/physics.ts）上——`plant_tank.*` / `plant_pump.*` 四个点位
  * 是真的物理状态，不是解析曲线。
+ *
+ * **隔离纪律（2026-12 审查后加）**：因果模型有状态且所有 e2e:sim 用例共享同一服务进程——
+ * 每个用例前 `resetSimPhysics`（液位回初值 50 / setpoint 50 / auto / 无残留告警），
+ * `afterEach` 再 reset 一次（断言抛出也不把脏状态留给后续 spec）。
  *
  * 断言链（四段）：
  * 1. **读上屏**：运行页液位数值块（ah-value-block，DOM 上 `[data-testid="vb-value"]`）
@@ -18,8 +22,6 @@ import { loginSim, simApi, type SimApi } from './helpers'
  *    爬到满流量 → 画面流量数值块与权威 plant_pump.flow 同步（因果链闭合）。
  * 4. **3D 孪生投影**：切 3D → 2 台设备 + 1 条管线（连线是 sys-line，不是 ah-pipe）、
  *    铭牌是中文位号（twin3d.label）、报告零缺漏。
- *
- * 收尾把 setpoint 写回 50（切回 auto PI 控水位），把这条物理状态线留给后续 spec。
  */
 const SLUG = 'plant-demo'
 
@@ -49,15 +51,23 @@ async function sendCmd(api: SimApi, devid: string, tag: string, value: number): 
 }
 
 test.describe('水箱工艺演示（plant 因果模型）', () => {
+  test.beforeEach(async ({ page }) => { await resetSimPhysics(page) })
+  test.afterEach(async ({ page }) => { await resetSimPhysics(page) })
+
   test('读上屏一致 → 写 setpoint 上屏 → 画面按钮真能下发 → 因果链（流量爬坡/衰减）', async ({ page }) => {
     await loginSim(page)
     const api = await simApi(page)
     await page.goto(`/view/${SLUG}`)
     await expect(page.getByTestId('status-bar').locator('.state[data-state="online"]')).toBeVisible({ timeout: 40_000 })
 
+    // ── 0) reset 保证的起点（显式断言，不让"前序残留"伪装成通过）────────────
+    const l0 = await field(api, 'plant_tank.level')
+    expect(l0).not.toBeNull()
+    expect(l0!).toBeGreaterThan(48)
+    expect(l0!).toBeLessThan(52)
+
     // ── 1) 液位数值块显示值 == 权威值 ──────────────────────────────────
-    // 液位是积分量（每秒 ~0.1%），页面读数（SSE 上一拍）与接口读数（此刻）天然有偏差
-    // → 容差 1.0（不钉绝对值：液位初值与前序 spec 的收尾状态有关）
+    // 液位是积分量（每秒 ~0.1%），页面读数（SSE 上一拍）与接口读数（此刻）天然有偏差 → 容差 1.0
     await expect.poll(async () => {
       const shown = await readValue(page, 'pd-vb-level')
       const auth = await field(api, 'plant_tank.level')
@@ -65,7 +75,7 @@ test.describe('水箱工艺演示（plant 因果模型）', () => {
       return Math.abs(shown - auth)
     }, { timeout: 30_000 }).toBeLessThan(1)
 
-    // 罐（3D 设备图元）也绑同一个 plant_tank.level（数值块之外，工艺件同源）
+    // 流量数值块有数字（泵受 PI 控制会周期启停，值在 0~120 之间变化）
     await expect(page.locator('#pd-vb-flow [data-testid="vb-value"]')).toContainText(/\d/, { timeout: 30_000 })
 
     // ── 2) 写 plant_tank.setpoint=90 → 权威值与画面设定值块同步 ─────────
@@ -106,9 +116,7 @@ test.describe('水箱工艺演示（plant 因果模型）', () => {
     await expect.poll(async () => await field(api, 'plant_pump.pump_run'), { timeout: 20_000 }).toBe(0)
     await expect(page.locator('#pd-badge [data-testid="sb-text"]')).toHaveText('停止', { timeout: 20_000 })
     await expect.poll(async () => await field(api, 'plant_pump.flow'), { timeout: 30_000 }).toBeLessThan(10)
-
-    // 收尾：setpoint 写回 50（切回 auto，PI 控水位），把物理状态线留给后续 spec
-    await sendCmd(api, 'plant_tank', 'setpoint', 50)
+    // 收尾交给 afterEach 的 resetSimPhysics（不再靠用例末行——断言抛出也照样复位）
   })
 
   /**

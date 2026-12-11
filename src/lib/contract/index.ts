@@ -18,11 +18,14 @@
  * ### 资源族 screens / scenes / symbols（类型 contract/resources.ts）
  * - GET    /api/v1/<plural> — → {<plural>: string[]} ｜ ResourceCrud.list
  * - GET    /api/v1/<plural>/:id — → {id, doc, version}；404 纯文本；scenes 非 3D 文档 422 ｜ ResourceCrud.get
- * - PUT    /api/v1/<plural>/:id[?if_version=n] 全量 doc → {status:'ok',version}；409 {current_version,message} ｜ ResourceCrud.put / VersionConflict
+ * - PUT    /api/v1/<plural>/:id[?if_version=n] 全量 doc → {status:'ok',version}；409 {current_version,message}；
+ *          **非对象体 → 400** ｜ ResourceCrud.put / VersionConflict
  * - DELETE /api/v1/<plural>/:id — → {status:'ok'}（rs-iot 幂等；mock 缺资源 404 文本） ｜ ResourceCrud.del
  * - GET    /api/v1/<plural>/:id/versions — → {versions:[VersionMeta]}（seq 降序） ｜ ResourceStore.versions
  * - GET    /api/v1/<plural>/:id/versions/:seq — → {id,seq,ts,author,doc}；404 文本 / rs-iot TTL 410 ｜ ResourceStore.versionDoc
- * - POST   /api/v1/<plural>/:id/rollback {to_version}[?if_version=n] → {status:'ok',version} ｜ ResourceStore.rollback
+ * - POST   /api/v1/<plural>/:id/rollback {to_version}[?if_version=n] → {status:'ok',version}；
+ *          **缺 to_version → 400** ｜ ResourceStore.rollback
+ * - 方法不匹配集合端点 → **405**（集合端点只有 GET/PUT/DELETE 三条路径）
  * - 实现：screens=screensApi（lib/screens.ts）；scenes=sceneStore（modules3d/store.ts，另有 getRaw）；symbols=symbolsApi（lib/symbols-api.ts，仅 CRUD 4 端点）
  * - 变更事件：资源变更 → /api/v1/events 的 `screen` 命名事件 ｜ ResourceMutateEvent ｜ 消费 lib/alarms.ts parseScreenEvent
  *
@@ -30,12 +33,19 @@
  * - GET /api/v1/rtdatas/subscribe?dev_id=a,b&interval=ms — → SSE `snapshot`{dev,points} 连接即全量 + `datachange`{changes,removed,ts} 值变才推 ｜ SnapshotFrame/DatachangeFrame/RtCell ｜ 实现 lib/sse.ts createRtdataStream（RtdSource）
  *
  * ### 告警与事件（SSE + REST，类型 contract/alarms.ts）
- * - GET /api/v1/alarms — → AlarmItem[]（ts 倒序，根数组） ｜ AlarmItem
+ * - GET /api/v1/alarms — → AlarmItem[]（ts 倒序，根数组） ｜ AlarmItem（mock 侧 AlarmEngine.list 已标注此类型）
  * - DELETE /api/v1/alarms?key= — → {status:'ok'}（人工清除=确认，后端发 clear 事件收敛）
  * - GET /api/v1/events?types=alarm,screen — → SSE 命名事件 `alarm`{kind:'alarm',...} + `screen` ｜ AlarmEvent/ResourceMutateEvent ｜ 实现 lib/alarms.ts createAlarmStream
  *
  * ### 命令（类型 contract/commands.ts）
- * - POST /api/v1/command/send {instance,devid,cmd:'write',data:JSON字符串} → 200 {status:'ok'[,request_id][,acked]} / 404 纯文本 / 422 {status:'error',error} / 503 / 504 {status:'timeout'} ｜ CommandReq/CommandSendResponse/CommandChannel ｜ 实现 lib/command.ts buildCommandReq + lib/bridge.ts 发送链（12s 写回执窗口，客户端 15s 上层窗口）
+ * - POST /api/v1/command/send {instance,devid,cmd:'write',data:JSON字符串} → 200 {status:'ok'[,request_id][,acked]} / 404 纯文本（instance 未运行）/ 422 {status:'error',error}（非可写位/坏 data）/ 503 / 504 {status:'timeout'}（**503/504 仅 rs-iot 有，mock 不产生**） ｜ CommandReq/CommandSendResponse/CommandChannel ｜ 实现 lib/command.ts buildCommandReq + lib/bridge.ts 发送链（12s 写回执窗口，客户端 15s 上层窗口）
+ *
+ * ### 仿真控制面（仅 mock-backend，rs-iot 无——e2e/演示用，不在消费侧契约内）
+ * - GET  /api/v1/health → {status:'ok',mode:'sim'}
+ * - GET  /api/v1/sim/field?field= → {field,value}；**未知字段 404**（免解析 SSE 读当前值）
+ * - POST /api/v1/sim/alarm-boost {seconds?} → {status:'ok',injected}（注入一批活动告警；
+ *        **缺省 seconds=0 即立即自动清除，不传就别指望它留着**）
+ * - POST /api/v1/sim/reset → {status:'ok',cleared_alarms,cleared_keys,physics_bound}（物理回初态 + 清命令 + 清告警）
  *
  * ### 历史（未类型化——消费侧组件直连）
  * - POST /api/v1/history/batch {queries:[{dev_id,tag,start,end,agg?,interval?}]} → {results:[{dev_id,tag,points,count}]}

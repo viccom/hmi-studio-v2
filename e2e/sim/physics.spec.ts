@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { loginSim, simApi, type SimApi } from './helpers'
+import { loginSim, simApi, resetSimPhysics, type SimApi } from './helpers'
 
 /**
  * 因果工艺模型 e2e（mock-backend 物理引擎 Phase 1，physics.ts）：
@@ -10,8 +10,11 @@ import { loginSim, simApi, type SimApi } from './helpers'
  * 绝对值随时钟漂移。模型节奏（physics.ts 缺省）：满流量 120 LPM、外排 40、爬坡 tau 3 s、
  * 1% 水位 8 L → 满泵净升 ~0.167%/s、纯外排降 ~0.083%/s。
  * 链路时延：命令 ack 300ms + 生效 500ms + SSE 拍 500ms（e2e SIM_INTERVAL=500）。
- * 本 spec 的用例有先后依赖（同一条权威物理状态线），workers=1 下按文件内顺序串行执行。
- * 末组「阈值告警进 tick」（Phase 2）依赖前组留下的 ~50% 液位起点，并把 setpoint 收回 50 收尾。
+ *
+ * **隔离纪律（2026-12 审查后加）**：因果模型有状态、所有 e2e:sim 用例共享同一服务进程与实例，
+ * 用例间**不得依赖执行顺序**。每个用例前 `resetSimPhysics`（起点确定）、`afterEach` 再 reset 一次
+ * （断言抛出也不留脏状态——收尾不能靠用例末行）。阈值告警的「升→报→降→清」合并成单条自足用例：
+ * 拆成两条时会变成"前一条留下越线状态、后一条才能验证清除"，reset 之后后者会假绿。
  *
  * **一个 devid = 一个物理对象**：水箱与泵是两个设备（plant_tank / plant_pump），
  * 字段名前缀随之拆分——写命令要指对 devid（否则 404：instance not running）。
@@ -36,6 +39,9 @@ async function sendCmd(api: SimApi, devid: string, tag: string, value: number): 
 }
 
 test.describe('因果工艺模型（水箱/泵/PID）', () => {
+  test.beforeEach(async ({ page }) => { await resetSimPhysics(page) })
+  test.afterEach(async ({ page }) => { await resetSimPhysics(page) })
+
   test('目录门禁：plant_tank.level 非可写位 → 422', async ({ page }) => {
     await loginSim(page)
     const api = await simApi(page)
@@ -49,9 +55,9 @@ test.describe('因果工艺模型（水箱/泵/PID）', () => {
   test('auto PID：写 setpoint=70 → 泵位投入、水位向设定方向回归', async ({ page }) => {
     await loginSim(page)
     const api = await simApi(page)
+    // reset 保证起点 = 模型初态（level 50 / setpoint 50 / auto）——不再依赖前序用例
     const l0 = await field(api, 'plant_tank.level')
     expect(l0).not.toBeNull()
-    // 稳态水位应由初设 50 附近的 PI 守着（长时间运行的 server 贴 50；±3 带与单测一致）
     expect(l0!).toBeGreaterThan(45)
     expect(l0!).toBeLessThan(55)
 
@@ -74,11 +80,7 @@ test.describe('因果工艺模型（水箱/泵/PID）', () => {
   test('手动泵：写 pump_run=1 → 流量爬到高位、水位上升；写 0 → 流量衰减、水位回落', async ({ page }) => {
     await loginSim(page)
     const api = await simApi(page)
-    // 前序 auto 用例可能留着 setpoint=70 的 PID 在调——先压回 50 让起点确定（水位在 50 附近带内）
-    await sendCmd(api, 'plant_tank', 'setpoint', 50)
-    await expect.poll(async () => await field(api, 'plant_tank.level'), { timeout: 60_000 })
-      .toBeLessThan(58)
-
+    // 起点由 reset 保证（level 50 / auto）；不用再手工压 setpoint
     const l1 = await field(api, 'plant_tank.level')
     expect(l1).not.toBeNull()
     await sendCmd(api, 'plant_pump', 'pump_run', 1)
@@ -108,34 +110,32 @@ test.describe('因果工艺模型（水箱/泵/PID）', () => {
 /**
  * 阈值告警进 tick（Phase 2，PLANT_ALARM_RULES + AlarmEngine.tickRules）：
  * 写 setpoint=95 把液位从 ~50 拉过 85 → `plant_tank.level.hi` 告警出现；回 setpoint=50 →
- * 泵停、液位跌出回差（85−1）→ 告警自动清除。断言告警 key 存在性，不钉文案全字。
- * 物理节奏决定耗时：满泵净升 ~0.167%/s（~3.5 min 到 85）、纯外排降 ~0.083%/s——
- * 两条用例各自放宽 test.setTimeout，先 fire 后 clear 串行依赖同一物理状态线。
+ * 泵停、液位跌出回差（<84）→ 告警自动清除。断言告警 key 存在性，不钉文案全字。
+ *
+ * **单条自足用例**（2026-12 审查后合并）：物理节奏决定耗时（满泵净升 ~0.167%/s → ~3.5 min 到 85，
+ * 去抖累计 30s 才报；纯外排降 ~0.083%/s → 跌出回差 ~20s）。合并原因：拆成「fire」「clear」两条时，
+ * clear 用例必须依赖前一条留下的越线状态——加了 reset 隔离后它会在"本来无告警"上空转通过（假绿）。
  */
 test.describe('阈值告警进 tick（plant_tank.level.hi）', () => {
-  test('setpoint=95 → 液位越 85 → 高液位告警出现', async ({ page }) => {
-    test.setTimeout(420_000)
-    await loginSim(page)
-    const api = await simApi(page)
-    await sendCmd(api, 'plant_tank', 'setpoint', 95)
-    await expect.poll(async () => {
-      const r = await api.get('/api/v1/alarms')
-      if (!r.ok()) return false
-      const list = (await r.json()) as Array<{ key: string }>
-      return list.some((a) => a.key === 'plant_tank.level.hi')
-    }, { timeout: 380_000 }).toBe(true)
-  })
+  test.beforeEach(async ({ page }) => { await resetSimPhysics(page) })
+  test.afterEach(async ({ page }) => { await resetSimPhysics(page) })
 
-  test('回 setpoint=50 → 液位跌出回差 → 高液位告警自动清除', async ({ page }) => {
-    test.setTimeout(240_000)
+  test('setpoint=95 → 液位越 85 → 告警出现；回 setpoint=50 → 跌出回差 → 自动清除', async ({ page }) => {
+    test.setTimeout(480_000)
     await loginSim(page)
     const api = await simApi(page)
-    await sendCmd(api, 'plant_tank', 'setpoint', 50)
-    await expect.poll(async () => {
+    const hasHi = async (): Promise<boolean> => {
       const r = await api.get('/api/v1/alarms')
       if (!r.ok()) return false
-      const list = (await r.json()) as Array<{ key: string }>
-      return !list.some((a) => a.key === 'plant_tank.level.hi')
-    }, { timeout: 200_000 }).toBe(true)
+      return ((await r.json()) as Array<{ key: string }>).some((a) => a.key === 'plant_tank.level.hi')
+    }
+    // 复位后不应有该告警（前置条件显式化，挡住"假绿"）
+    expect(await hasHi()).toBe(false)
+
+    await sendCmd(api, 'plant_tank', 'setpoint', 95)
+    await expect.poll(hasHi, { timeout: 420_000 }).toBe(true)
+
+    await sendCmd(api, 'plant_tank', 'setpoint', 50)
+    await expect.poll(hasHi, { timeout: 180_000 }).toBe(false)
   })
 })

@@ -31,13 +31,15 @@ import type { IDoneJsonBindList, IExportDoneJson } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
 import { bind, canvas, deviceBox, link, route, sideMid, svgItem, textItem, trig } from './twin-demo'
 
-/** 仿真设备与点位（契约钉死的字段名：plant_tank.level / setpoint、plant_pump.pump_run / flow） */
+/** 仿真设备与点位（契约钉死的字段名：plant_tank.level / setpoint、plant_pump.pump_run / flow / mode） */
 const DEV_TANK = 'plant_tank'
 const DEV_PUMP = 'plant_pump'
 const F_LEVEL = 'plant_tank.level'
 const F_SETPOINT = 'plant_tank.setpoint'
 const F_PUMP = 'plant_pump.pump_run'
 const F_FLOW = 'plant_pump.flow'
+/** 控制模式（只读派生位）：0=自动/1=手动——与 pump_run"泵实际状态"区分开 */
+const F_MODE = 'plant_pump.mode'
 
 /** 稳定 id（E2E 锚点：运行页 DOM id = 图元 id，见 hmi-core render-core 的 mt-dzr :id）。
  *  设备图元的 id 必须是 devid（孪生纪律 2）——不是 devid 的图元只能是非设备件。 */
@@ -46,9 +48,11 @@ const ID_VB_LEVEL = 'pd-vb-level'
 const ID_VB_FLOW = 'pd-vb-flow'
 const ID_VB_SP = 'pd-vb-sp'
 const ID_BADGE = 'pd-badge'
+const ID_BADGE_MODE = 'pd-badge-mode'
 const ID_BTN_RUN = 'pd-btn-run'
 const ID_BTN_STOP = 'pd-btn-stop'
 const ID_BTN_SP = 'pd-btn-sp'
+const ID_BTN_AUTO = 'pd-btn-auto'
 const ID_LINK = 'ln-tank-pump'
 
 /**
@@ -127,14 +131,22 @@ export function buildPlantDemoScreen(): ScreenDoc {
         binds: [bind(ID_VB_SP, F_SETPOINT, 'props.value.val')],
       }),
 
-      // ── 状态徽标：泵运行/停止（state 0–4 直写） ─────────────────────────
+      // ── 状态徽标：泵运行/停止（state 0–4 直写）+ 控制模式（自动/手动）─────────
       svgItem('ah-status-badge', ID_BADGE, {
         left: 880, top: 520,
         props: { label: '泵状态', texts: '停止,运行,故障,维护,离线', state: 0 },
         binds: [bind(ID_BADGE, F_PUMP, 'props.state.val')],
       }),
+      // 控制模式：0=自动（PI 接管）/1=手动（泵位直通）。没有这个位，操作者看到"泵停了但水位
+      // 还在降"会误以为模型坏了——实际是手动模式粘滞：写 pump_run 后 PI 不再接管，
+      // 只能再写 setpoint（或点下面的「投入自动」）才回自动。
+      svgItem('ah-status-badge', ID_BADGE_MODE, {
+        left: 880, top: 570,
+        props: { label: '控制模式', texts: '自动,手动', state: 0 },
+        binds: [bind(ID_BADGE_MODE, F_MODE, 'props.state.val')],
+      }),
 
-      // ── 操作区：三个可写按钮（自带 click 模板 → $rsiot.send） ───────────
+      // ── 操作区：四个可写按钮（自带 click 模板 → $rsiot.send） ───────────
       svgItem('ah-push-button', ID_BTN_RUN, {
         left: 1130, top: 120, scale: 1.2,
         props: { fill: '#52c41a', label: '启泵', devid: DEV_PUMP, tag: 'pump_run', value: 1 },
@@ -147,21 +159,32 @@ export function buildPlantDemoScreen(): ScreenDoc {
         left: 1130, top: 360, scale: 1.2,
         props: { fill: '#1677ff', label: 'SP=90%', devid: DEV_TANK, tag: 'setpoint', value: 90 },
       }),
+      // 「投入自动」：写 setpoint=50 → applyWrite(setpoint) 即切回 auto 并清 PI 积分。
+      // 这是手动模式粘滞的显式出口（写 pump_run 进手动后，只有写 setpoint 能回自动）。
+      svgItem('ah-push-button', ID_BTN_AUTO, {
+        left: 1130, top: 480, scale: 1.2,
+        props: { fill: '#faad14', label: '投入自动', devid: DEV_TANK, tag: 'setpoint', value: 50 },
+      }),
 
       // ── 位号与说明（文字一律旁置文本图元：F16） ───────────────────────
       textItem('pd-txt-tank', { text: 'TK-101 水箱', left: 140, top: 420, width: 150, fontSize: 12 }),
-      textItem('pd-txt-pump', { text: 'P-101 泵（手动位）', left: 510, top: 400, width: 180, fontSize: 12 }),
+      textItem('pd-txt-pump', { text: 'P-101 泵（运行位）', left: 505, top: 400, width: 190, fontSize: 12 }),
       textItem('pd-txt-note-1', {
-        text: '因果链：命令 → 流量爬坡 → 水位积分 → 阈值告警（高限 ≥85% / 低限 ≤15%）',
-        left: 16, top: 600, width: 790, height: 26, fill: '#e8edf2', fontSize: 14,
+        text: '因果链：命令 → 流量爬坡 → 水位积分 → 阈值告警（高限 ≥85% / 低限 ≤15%，连续越限 30s 才报）',
+        left: 16, top: 600, width: 800, height: 26, fill: '#e8edf2', fontSize: 14,
       }),
       textItem('pd-txt-note-2', {
-        text: '可写交互：启泵 / 停泵 → plant_pump.pump_run（手动直通）；SP=90% → plant_tank.setpoint（切回自动 PID 控水位）',
-        left: 16, top: 632, width: 790, height: 26, fill: '#e8edf2', fontSize: 13,
+        text: '启泵 / 停泵 → plant_pump.pump_run（切手动，泵位直通）；SP=90% / 投入自动 → plant_tank.setpoint（切回自动 PID）',
+        left: 16, top: 632, width: 800, height: 26, fill: '#e8edf2', fontSize: 13,
       }),
+      // 手动模式粘滞 + 外排是"泵停水位仍降"的正解：泵停=进水断，但下游仍在取水（40 LPM）
       textItem('pd-txt-note-3', {
-        text: '只读量：plant_tank.level（液位 %）· plant_pump.flow（泵流量 LPM）｜ 画面全部由注册图元实例 + 绑定组成',
-        left: 16, top: 664, width: 790, height: 26, fill: '#e8edf2', fontSize: 12,
+        text: '注意：手动停泵后下游仍在取水（40 LPM）→ 水位持续下降属正常；此时点「投入自动」交回 PID 才补得回来',
+        left: 16, top: 664, width: 800, height: 26, fill: '#faad14', fontSize: 13,
+      }),
+      textItem('pd-txt-note-4', {
+        text: '只读量：plant_tank.level（液位 %）· plant_pump.flow（流量 LPM）· plant_pump.mode（0 自动 / 1 手动）',
+        left: 16, top: 696, width: 800, height: 26, fill: '#e8edf2', fontSize: 12,
       }),
     ],
     eventList: [],

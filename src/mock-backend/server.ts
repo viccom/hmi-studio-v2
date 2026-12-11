@@ -14,12 +14,18 @@
  * - POST /api/v1/command/send    {instance,devid,cmd:'write',data:'{"tag","value"}'} → 200 {status:'ok'}（延迟剧本回执）
  * - POST /api/v1/history/batch   {queries:[{dev_id,tag,start,end,agg?,interval?}]} → {results:[{dev_id,tag,points,count}]}
  *
+ * 仿真控制面（仅 mock 有，rs-iot 无；e2e/演示用）：
+ * - GET  /api/v1/health          → {status:'ok',mode:'sim'}
+ * - GET  /api/v1/sim/field?field= → {field,value}（免解析 SSE 读当前值；未知字段 404）
+ * - POST /api/v1/sim/alarm-boost {seconds?} → 注入一批活动告警（等价剧本窗口命中）
+ * - POST /api/v1/sim/reset       → 全量复位：物理模型回初态 + 清命令 + 清活动告警（e2e 用例间隔离）
+ *
  * 鉴权：REST 认 `Authorization: Bearer sim-*` 或 cookie `webhmi_session`（SSE 依赖后者）；
  * 未带凭证 → 401（api.ts 的 onUnauthorized 链、probeUnauthorized 语义都成立）。
  */
 import http from 'node:http'
 import { MockDb, HttpError } from './store'
-import { SIM_DEVICES, snapshotPoints, cellAt, valueAt, applyCommand, processDueCommands, bindPlantPhysics, boundPlantPhysics, isWritableField, AlarmEngine, PLANT_ALARM_RULES } from './realtime'
+import { SIM_DEVICES, snapshotPoints, cellAt, valueAt, applyCommand, clearCommands, processDueCommands, bindPlantPhysics, boundPlantPhysics, isWritableField, AlarmEngine, PLANT_ALARM_RULES } from './realtime'
 import { createPlantPhysics } from './physics'
 import { seedAll } from './seed'
 
@@ -83,14 +89,13 @@ export function createSimServer(opts: SimServerOptions = {}): {
   for (const r of PLANT_ALARM_RULES) alarms.addThresholdRule(r)
 
   // 因果工艺模型（Phase 1）：服务进程里的权威实例——命令（plant_pump.pump_run / plant_tank.setpoint）落这里，
-  // SSE 每拍 tick 推进；realtime.valueAt 经 bindPlantPhysics 读它的状态。close 时若绑定仍是
-  // 本实例才解绑（同进程多 server 时不动后来者的绑定）。
+  // SSE 每拍 tick 推进；realtime.valueAt 经 bindPlantPhysics 读它的状态。
+  // 拿**解绑令牌**：close 时只解自己的绑（同进程多 server 时不会拆掉后来者的绑定）。
   const physics = createPlantPhysics()
-  bindPlantPhysics(physics)
+  const unbindPhysics = bindPlantPhysics(physics)
 
   const clients = new Set<SseClient>()
   const lastSent = new Map<string, string>() // field → 上次推送的 raw 值
-  let nudgePending = false
 
   const broadcast = (type: string, payload: unknown, filter?: (c: SseClient) => boolean): void => {
     const data = `event: ${type}\ndata: ${JSON.stringify(payload)}\n\n`
@@ -130,7 +135,14 @@ export function createSimServer(opts: SimServerOptions = {}): {
     }
   }
 
-  const nudge = (): void => { nudgePending = true }
+  // 立即向所有 datachange 订阅者推一帧（复位/命令生效后用）。
+  // 2026-12 审查（R7）：原实现只置 nudgePending 标志、由 tick 末尾消费——但 tick 在消费前已无条件
+  // 推过一帧且两次之间状态不变，第二次恒为空转（与接口注释"立即推"不符）。改为直接推：
+  // 先兑现到期的 modeled 命令（让本帧反映刚生效的命令），再推 datachange。
+  const nudge = (): void => {
+    processDueCommands(Date.now())
+    pushDatachanges()
+  }
 
   // SSE 拍即物理拍：dt 用真实时钟差值（dev 1s / e2e 500ms 两种 interval 都成立），截到 5 s
   // 防长暂停后跳大步。顺序：先兑现到点的 plant 命令 → tick 推进物理 → 目录剧本告警 +
@@ -145,7 +157,6 @@ export function createSimServer(opts: SimServerOptions = {}): {
     alarms.tick(t)
     alarms.tickRules(t, (f) => valueAt(f, t))
     pushDatachanges()
-    if (nudgePending) { nudgePending = false; pushDatachanges() }
   }, opts.interval ?? 1000)
 
   // 告警 fire/clear → `alarm` 命名事件
@@ -315,6 +326,20 @@ export function createSimServer(opts: SimServerOptions = {}): {
       return send(res, 200, { status: 'ok', injected: inject.length })
     }
 
+    // ---- 仿真全量复位（e2e 用例间隔离）：有状态的因果模型会被前序用例改写（setpoint/pump_run/
+    //      液位积分），复用同一服务进程时后序用例的前置断言会红。复位三件事：物理模型回初态、
+    //      清全部已登记命令（含未到期的）、清活动告警与阈值规则的去抖累计 ----
+    if (p === '/api/v1/sim/reset' && method === 'POST') {
+      const wasBound = boundPlantPhysics() === physics
+      physics.reset()
+      clearCommands()
+      const cleared = alarms.resetAll()
+      // 复位后立刻推一帧：连接中的客户端马上看到初态，不必等下一拍
+      lastTickMs = Date.now()
+      nudge()
+      return send(res, 200, { status: 'ok', cleared_alarms: cleared.length, cleared_keys: cleared, physics_bound: wasBound })
+    }
+
     // ---- 命令 ----
     if (p === '/api/v1/command/send' && method === 'POST') {
       const body = (await readBody(req)) as { instance?: string; devid?: string; cmd?: string; data?: string } | undefined
@@ -379,7 +404,7 @@ export function createSimServer(opts: SimServerOptions = {}): {
   // rtdata 每路连接记得自己的 devs（闭包内类型扩展：对象上挂 devs 字段）
   const close = async (): Promise<void> => {
     clearInterval(timer)
-    if (boundPlantPhysics() === physics) bindPlantPhysics(null)
+    unbindPhysics() // 只解自己的绑（令牌内自带"仍是当前绑定"判断）
     for (const c of clients) c.res.end()
     clients.clear()
     await new Promise<void>((r) => server.close(() => r()))

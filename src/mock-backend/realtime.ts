@@ -19,6 +19,9 @@
  * 其余点位 = 自动曲线，命令写入会被忽略（回执仍成功——仿真不模拟"拒绝"，剧本化失败留给后续）。
  */
 import { IOT_DEVICES, PV_DEVICES, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
+// 线上形状与消费侧共用契约定义（Phase 3 contract/）：mock 漂移在编译期报错，而不是等前端解析端炸
+import type { RtCell } from '../lib/contract/frames'
+import type { AlarmItem } from '../lib/contract/alarms'
 import type { PlantPhysics } from './physics'
 
 export interface SimDevice {
@@ -28,6 +31,8 @@ export interface SimDevice {
   tags: TagMeta[]
 }
 
+/** SSE cell 的**序列化前形态**（内部对象；线上形状是 contract/frames.ts 的 `RtCell` 三元组，
+ *  在 snapshotPoints/pushDatachanges 里由 `[ts, local, raw]` 组装）。 */
 export interface Cell {
   ts: number
   local: string
@@ -75,6 +80,9 @@ export const SIM_DEVICES: SimDevice[] = [
     tags: [
       { tag: 'pump_run', label: '泵运行', unit: '', dec: 0, min: 0, max: 1, bool: true },
       { tag: 'flow', label: '泵流量', unit: 'LPM', dec: 1, min: 0, max: 150 },
+      // 控制模式（只读派生位）：0=自动（PI 接管）/1=手动（泵位直通）。
+      // pump_run 是"泵实际状态"（auto 下随 PWM 通断），不能用它判断是否手动——见 physics.ts F_MODE 注释
+      { tag: 'mode', label: '控制模式', unit: '', dec: 0, min: 0, max: 1 },
     ],
   },
   // 光伏因果模型（Phase 2，physics.ts 同一实例）：辐照钟形 → 逆变器功率 → SOC/今日电量积分。
@@ -125,22 +133,42 @@ export function applyCommand(field: string, value: number, nowMs = Date.now()): 
   commands.set(field, { value, at: nowMs + 500 })
 }
 
+/** 清空全部已登记命令（仿真复位用——命令位的"当前值"回到目录缺省，未到期的命令一并作废） */
+export function clearCommands(): void {
+  commands.clear()
+}
+
 // ── 因果物理实例绑定（Phase 1，physics.ts） ─────────────────────────────────
 // server.ts 起服务时 bind 权威实例（命令落这里、SSE 拍 tick 推进）；
 // 浏览器侧 sim-curve.ts bind 一个无命令的预览实例（同一模型代码，避免"两套曲线"回归）。
 // Phase 2：同一实例还携带光伏子模型（modeledPvFields），绑定后一并登记到 pvModeledSet。
+//
+// **单例语义（2026-12 审查 R5）**：绑定是模块级单例——同一 JS 环境只能有一个权威模型。
+// 这是有意的（valueAt 是模块级纯函数，调用面很广，改成显式传参是横切重构），但"后来者静默
+// 顶掉前一个"很危险：两个 server 实例同进程 / 浏览器侧 preview 与 server 同环境时，
+// 读写会串到别人的模型上。缓解措施（不改调用面）：
+// - bindPlantPhysics 返回**解绑令牌**：调用方 close 时只解自己的绑（不再手工比较实例引用）；
+// - 顶掉已有绑定时打一条 warn（不再静默）；同实例重复绑定不告警。
 let plantPhysics: PlantPhysics | null = null
 let modeledSet = new Set<string>()
 let pvModeledSet = new Set<string>()
 
-/** 绑定/解绑（null）因果物理实例；绑定后 valueAt 对 modeledFields/modeledPvFields 优先读实例状态 */
-export function bindPlantPhysics(inst: PlantPhysics | null): void {
+/**
+ * 绑定因果物理实例；传 null 解绑。返回**解绑令牌**：调用 `token()` 只在自己仍是当前绑定时解绑
+ * （防止 A.close() 把 B 的绑定拆掉）。设置第二个不同实例时会在控制台 warn（静默串线 → 可见）。
+ */
+export function bindPlantPhysics(inst: PlantPhysics | null): () => void {
+  if (inst !== null && plantPhysics !== null && plantPhysics !== inst) {
+    console.warn('[sim-backend] 因果物理实例被重复绑定：后绑者顶掉前绑者（同一环境只应有一个权威实例）')
+  }
   plantPhysics = inst
   modeledSet = inst ? new Set(inst.modeledFields()) : new Set()
   pvModeledSet = inst ? new Set(inst.modeledPvFields()) : new Set()
+  const bound = inst
+  return () => { if (plantPhysics === bound) bindPlantPhysics(null) }
 }
 
-/** 当前绑定的物理实例（server.close 只在绑定的仍是自己时解绑） */
+/** 当前绑定的物理实例（诊断/测试用；解绑请用 bindPlantPhysics 返回的令牌） */
 export function boundPlantPhysics(): PlantPhysics | null {
   return plantPhysics
 }
@@ -184,10 +212,13 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
     const v = plantPhysics?.read(field)
     if (v !== undefined) return v
   }
-  // 命令位：写入后按命令值（生效延迟后）
+  // 命令位：写入后按命令值（生效延迟后）。
+  // 判断用**回放时刻 tSec** 而非墙钟（2026-12 审查 R8）：history/batch 会以任意 t 调 valueAt，
+  // 用 Date.now() 会让"写过命令之后，查任何历史时刻都返回命令值"（1 小时前、365 天后全是新值）。
+  // 实时路径 t = now，两者等价；回放路径命令只在 t ≥ 生效时刻时生效。
   if (isWritableField(field)) {
     const c = commands.get(field)
-    if (c && Date.now() >= c.at) return c.value
+    if (c && tSec * 1000 >= c.at) return c.value
   }
   const seed = fnv1a(field)
   const phase = ((seed & 0xffff) / 0xffff) * Math.PI * 2
@@ -268,10 +299,12 @@ export function cellAt(field: string, tSec: number, nowMs = Date.now()): Cell | 
   return { ts: Math.floor(tSec), local: localTime(nowMs), raw: JSON.stringify(v) }
 }
 
-/** dev_id 列表 → 该批设备全部点位的 snapshot points（连接即全量，rs-iot 同语义） */
-export function snapshotPoints(devs: string[], tSec: number, nowMs = Date.now()): Record<string, [number, string, string]> {
+/** dev_id 列表 → 该批设备全部点位的 snapshot points（连接即全量，rs-iot 同语义）。
+ *  返回类型用契约 `RtCell`（contract/frames.ts）——线上形状与消费侧共用一份定义，
+ *  mock 内部若把 cell 改成四段/非字符串值会在编译期报错，而不是等前端解析端炸。 */
+export function snapshotPoints(devs: string[], tSec: number, nowMs = Date.now()): Record<string, RtCell> {
   const wanted = new Set(devs)
-  const out: Record<string, [number, string, string]> = {}
+  const out: Record<string, RtCell> = {}
   for (const [field] of ALL) {
     const dev = field.slice(0, field.indexOf('.'))
     if (!wanted.has(dev)) continue
@@ -296,7 +329,16 @@ interface ActiveAlarm extends SimAlarm { count: number }
 /**
  * 通用阈值规则（Phase 2）：进 tick 的模型量告警——与目录 LIMITS 剧本（tick 对 catalog 点位的
  * 真实评估）互补，只增不改（flow_rate/co2/fault 剧本窗口原样保留）。规则按 field 从取值函数
- * 读当前值，连续 debounce 拍越限才 fire（去抖防边界抖动），回落到阈值 ∓ hysteresis 以内自动 clear。
+ * 读当前值，**累计越限时长满 debounce 秒**才 fire，回落到阈值 ∓ hysteresis 以内自动 clear。
+ *
+ * 去抖语义（2026-12-11 审查后由"连续 N 拍"改为"累计 N 秒"，R1/R4 合并修复）：
+ * - 按**秒**不按拍：拍数语义随 tick 节拍漂移（dev 1s/拍、e2e 0.5s/拍 → 同是"3 拍"实际差一倍）；
+ * - 按**累计**不按连续：越限秒数累加、回落**不清零**——"连续 N 拍"对 85.2↔84.9 这类抖动信号
+ *   永远攒不满（每 2 拍被清零 → 真实越限 50% 的时间却永不告警）；累计语义下抖动仍能报出。
+ *   代价是偶发单拍越限也会慢慢攒（每 100s 越限 1s 要 3000s 才报）——属"间歇越限累计到一定程度
+ *   值得报警"的合理语义；
+ * - 时间窗缺省 30s：挡住模型趋近设定时的一次性越线（实测 SP=84 越线 24s），真越限只晚 ~5s 报出。
+ *   **设定值离阈值 <1.5% 属边缘操作**——稳态会落在告警回差带内，告警持续到设定值调离。
  */
 export interface ThresholdRule {
   /** 告警 key（不得与目录 `${field}.{hh|h|l|ll}` 形态撞车——用 hi/lo 等自有后缀） */
@@ -306,13 +348,23 @@ export interface ThresholdRule {
   threshold: number
   level: 'info' | 'warn' | 'error'
   message: string
-  /** 连续越限拍数去抖（缺省 3） */
+  /** 累计越限时长去抖，单位**秒**（缺省 DEBOUNCE_SEC = 30）。注意：2026-12-11 前是"连续拍数"，语义已变 */
   debounce?: number
   /** 恢复回差（越限方向内缩，缺省 1） */
   hysteresis?: number
 }
 
-/** Phase 2 缺省规则：水箱高/低液位 + 储能低电量（文案只作提示，e2e 断言 key 存在性） */
+/** 缺省去抖时长（秒）——见 ThresholdRule 头注释：挡 24s 一次性越线，真越限晚 ~5s */
+export const DEBOUNCE_SEC = 30
+
+/**
+ * Phase 2 缺省规则：水箱高/低液位 + 储能低电量（文案只作提示，e2e 断言 key 存在性）。
+ *
+ * **已知行为（非缺陷，2026-12 审查 R6 复核结论）**：`pv_model.soc.lo` 在 dev:sim 整夜挂着时会
+ * 常亮约 5 小时（18:00 起 6.9h 首次越限、7.6h 触底 10%、到日出充电才回升）。储能按 4 kW 厂用电
+ * 放电，61 kWh 容量约 7.6h 见底——**电池耗尽后低电量告警持续是忠实行为**，不该为了"看起来干净"
+ * 去改物理或抬高阈值（抬高会让该告警永无触发场景）。要看告警演示用 `plant_tank.level.hi`。
+ */
 export const PLANT_ALARM_RULES: ThresholdRule[] = [
   { key: 'plant_tank.level.hi', field: 'plant_tank.level', op: '>=', threshold: 85, level: 'warn', message: '水箱液位高（≥85%）' },
   { key: 'plant_tank.level.lo', field: 'plant_tank.level', op: '<=', threshold: 15, level: 'warn', message: '水箱液位低（≤15%）' },
@@ -322,9 +374,11 @@ export const PLANT_ALARM_RULES: ThresholdRule[] = [
 export class AlarmEngine {
   private actives = new Map<string, ActiveAlarm>()
   private listeners = new Set<(e: { action: 'fire' | 'clear'; key: string; level?: string; source?: string; message?: string; ts?: string }) => void>()
-  /** Phase 2 阈值规则与其去抖状态（key → 连续越限拍数） */
+  /** Phase 2 阈值规则与其去抖状态：ruleOverSec = key → 累计越限秒数（回落不清零）；
+   *  ruleLastT = key → 上次评估时刻（秒）——同一时刻重复 tick 不累计时长 */
   private rules: ThresholdRule[] = []
-  private ruleStreak = new Map<string, number>()
+  private ruleOverSec = new Map<string, number>()
+  private ruleLastT = new Map<string, number>()
 
   onEvent(fn: (e: { action: 'fire' | 'clear'; key: string; level?: string; source?: string; message?: string; ts?: string }) => void): () => void {
     this.listeners.add(fn)
@@ -393,16 +447,25 @@ export class AlarmEngine {
 
   /**
    * 逐拍评估阈值规则（server tick 在 alarms.tick 旁调用；取值函数注入——模型量不经目录曲线）。
-   * 连续 debounce 拍越限才 fire；恢复 = 回落到阈值 ∓ hysteresis 以内即 clear。
-   * 取值缺失（null/非数值）不触发也不清除：数据缺失时告警状态保持、去抖清零。
+   * 累计越限满 debounce **秒**才 fire；恢复 = 回落到阈值 ∓ hysteresis 以内即 clear。
+   * 取值缺失（null/非数值）不触发也不清除：数据缺失时告警状态保持、去抖累计清零。
+   *
+   * 时长计法：dt = 本次 tSec − 上次评估 tSec，本次越限则累加 dt（**按值采样时刻归属**，边界拍有
+   * ±1 拍误差）。首次评估 dt 记 0（无基准）；同一时刻重复 tick dt=0 不累计——时长只随 tSec 走，
+   * 不随调用次数走。回落**不清零**累计（见 ThresholdRule 头注释的抖动语义）。
    */
   tickRules(tSec: number, valueOf: (field: string) => number | string | boolean | null): void {
     const iso = new Date(tSec * 1000).toISOString()
     for (const rule of this.rules) {
+      const lastT = this.ruleLastT.get(rule.key)
+      // dt 上限 5s：与 server 物理拍的截断同口径，长暂停后不一次攒够窗口
+      const dt = lastT === undefined ? 0 : Math.min(5, Math.max(0, tSec - lastT))
+      this.ruleLastT.set(rule.key, tSec)
+
       const raw = valueOf(rule.field)
       const v = typeof raw === 'number' ? raw : Number(raw)
       if (raw === null || raw === undefined || typeof raw === 'boolean' || !Number.isFinite(v)) {
-        this.ruleStreak.set(rule.key, 0)
+        this.ruleOverSec.set(rule.key, 0)
         continue
       }
       const hit = rule.op === '>=' ? v >= rule.threshold
@@ -411,9 +474,9 @@ export class AlarmEngine {
             : v < rule.threshold
       const active = this.actives.get(rule.key)
       if (hit) {
-        const streak = (this.ruleStreak.get(rule.key) ?? 0) + 1
-        this.ruleStreak.set(rule.key, streak)
-        if (!active && streak >= (rule.debounce ?? 3)) {
+        const over = (this.ruleOverSec.get(rule.key) ?? 0) + dt
+        this.ruleOverSec.set(rule.key, over)
+        if (!active && over >= (rule.debounce ?? DEBOUNCE_SEC)) {
           this.actives.set(rule.key, { key: rule.key, level: rule.level, source: rule.field, message: rule.message, ts: iso, count: 1 })
           for (const fn of this.listeners) fn({ action: 'fire', key: rule.key, level: rule.level, source: rule.field, message: rule.message, ts: iso })
         } else if (active) {
@@ -421,12 +484,12 @@ export class AlarmEngine {
         }
         continue
       }
-      this.ruleStreak.set(rule.key, 0)
       if (active) {
         const hyst = rule.hysteresis ?? 1
         const inside = rule.op === '>=' || rule.op === '>' ? v < rule.threshold - hyst : v > rule.threshold + hyst
         if (inside) {
           this.actives.delete(rule.key)
+          this.ruleOverSec.set(rule.key, 0) // 清除后重新计：不带旧账，下次越限须重新满窗
           for (const fn of this.listeners) fn({ action: 'clear', key: rule.key })
         }
       }
@@ -440,8 +503,10 @@ export class AlarmEngine {
     for (const fn of this.listeners) fn({ action: 'fire', key, level, source, message, ts })
   }
 
-  /** REST 快照（ts 倒序）；人工 DELETE 即 clear（rs-iot 无 confirm 语义） */
-  list(): Array<ActiveAlarm> {
+  /** REST 快照（ts 倒序）；人工 DELETE 即 clear（rs-iot 无 confirm 语义）。
+   *  返回类型用契约 `AlarmItem`——mock 的 ActiveAlarm（level 收窄为三档）必须可赋给它，
+   *  字段漂移（少 source / ts 不是字符串）在编译期报错。 */
+  list(): AlarmItem[] {
     return [...this.actives.values()].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
   }
 
@@ -449,5 +514,18 @@ export class AlarmEngine {
     if (!this.actives.delete(key)) return false
     for (const fn of this.listeners) fn({ action: 'clear', key })
     return true
+  }
+
+  /**
+   * 全量复位（仿真控制面 `POST /api/v1/sim/reset` 用——e2e 用例间隔离）：
+   * 清空全部活动告警（逐条发 clear 事件，SSE 端横幅收敛）与阈值规则的去抖累计/时间基准。
+   * 规则清单本身保留（addThresholdRule 注册的不动）。返回被清除的 key。
+   */
+  resetAll(): string[] {
+    const keys = [...this.actives.keys()]
+    for (const k of keys) this.clear(k)
+    this.ruleOverSec.clear()
+    this.ruleLastT.clear()
+    return keys
   }
 }

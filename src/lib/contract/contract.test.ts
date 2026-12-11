@@ -218,4 +218,34 @@ describe('contract：后端契约符合性（mock server 全链路）', () => {
       expect(typeof a.ts).toBe('string')
     }
   })
+
+  it('sim/reset 全量复位：物理回初态 + 命令清空（值回缺省）+ 活动告警清除（e2e 隔离的契约面）', async () => {
+    // 1) 制造脏状态：setpoint 改 95（物理偏离初态）、非 modeled 命令位写 0、注入活动告警
+    const write = (devid: string, tag: string, value: number) =>
+      client.post('/api/v1/command/send', { instance: 'sim-collector-1', devid, cmd: 'write', data: JSON.stringify({ tag, value }) })
+    await write('plant_tank', 'setpoint', 95)
+    await write('dev_em1', 'breaker_status', 0)
+    await client.post('/api/v1/sim/alarm-boost', { seconds: 60 })
+    // 等命令生效（ack 300ms + 生效 500ms）
+    await new Promise((r) => setTimeout(r, 1200))
+    const dirtySp = (await client.get('/api/v1/sim/field?field=plant_tank.setpoint')) as { value: unknown }
+    expect(dirtySp.value).toBe(95)
+    const dirtyBrk = (await client.get('/api/v1/sim/field?field=dev_em1.breaker_status')) as { value: unknown }
+    expect(dirtyBrk.value).toBe(0)
+    expect(((await client.get('/api/v1/alarms')) as AlarmItem[]).length).toBeGreaterThan(0)
+
+    // 2) 复位
+    const res = (await client.post('/api/v1/sim/reset', {})) as { status: string; cleared_alarms: number; cleared_keys: string[] }
+    expect(res.status).toBe('ok')
+    expect(res.cleared_alarms).toBeGreaterThan(0)
+    expect(res.cleared_keys).toHaveLength(res.cleared_alarms) // 数量与 key 清单一致（调试可追溯）
+    expect(res.cleared_keys).toContain('sim.boost.flow.hh')
+
+    // 3) 三件事都回去了
+    const sp = (await client.get('/api/v1/sim/field?field=plant_tank.setpoint')) as { value: unknown }
+    expect(sp.value).toBe(50) // 物理回初态（初值设定 50）
+    const brk = (await client.get('/api/v1/sim/field?field=dev_em1.breaker_status')) as { value: unknown }
+    expect(brk.value).toBe(1) // 命令清空 → 回目录缺省（投运位默认 1）
+    expect(((await client.get('/api/v1/alarms')) as AlarmItem[]).length).toBe(0)
+  })
 })

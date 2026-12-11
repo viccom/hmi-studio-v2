@@ -40,7 +40,9 @@ const bindsOf = (i: IDoneJson): Array<{ bind_id: string; bind_attr: string }> =>
 /** 仿真设备与点位（契约钉死的字段名：两个 devid = 两个物理对象） */
 const DEV_TANK = 'plant_tank'
 const DEV_PUMP = 'plant_pump'
-const PLANT_FIELDS = ['plant_tank.level', 'plant_tank.setpoint', 'plant_pump.pump_run', 'plant_pump.flow']
+/** 订阅面：四个模型量 + 控制模式（只读派生位，2026-12 审查 R2/R3 新增——
+ *  区分"泵实际状态 pump_run"与"处于手动模式"，并给手动粘滞一个显式出口「投入自动」） */
+const PLANT_FIELDS = ['plant_tank.level', 'plant_tank.setpoint', 'plant_pump.pump_run', 'plant_pump.flow', 'plant_pump.mode']
 /** 可写位白名单（realtime.ts 的 WRITABLE，全字段名 <devid>.<tag>） */
 const WRITABLE = new Set(['plant_pump.pump_run', 'plant_tank.setpoint'])
 
@@ -90,14 +92,14 @@ describe('plant-demo 画面：文档形状', () => {
   })
 })
 
-describe('plant-demo 画面：绑定面（四个点位）', () => {
-  it('collectBinds 收集到的订阅面正是四个点位、两个 devid', () => {
+describe('plant-demo 画面：绑定面（五个点位）', () => {
+  it('collectBinds 收集到的订阅面正是五个点位、两个 devid', () => {
     const { fields, devs } = collectBinds({ json: doc.json })
     expect(fields).toEqual([...PLANT_FIELDS].sort())
     expect(devs).toEqual([DEV_PUMP, DEV_TANK])
   })
 
-  it('四个点位每个都出现在某个图元实例的 binds 里', () => {
+  it('五个点位每个都出现在某个图元实例的 binds 里', () => {
     const seen = new Set(items.flatMap((i) => bindsOf(i).map((b) => b.bind_id)))
     for (const f of PLANT_FIELDS) expect(seen, `没有图元绑 ${f}`).toContain(f)
   })
@@ -157,7 +159,7 @@ describe('plant-demo 画面：可写交互（按钮实例）', () => {
     }
   })
 
-  it('启泵写 pump_run=1、停泵写 pump_run=0、还有一个写 setpoint', () => {
+  it('启泵写 pump_run=1、停泵写 pump_run=0、还有写 setpoint 的控件（SP=90% 与 投入自动）', () => {
     const byTag = new Map(buttons.map((b) => {
       const p = propsOf(b)
       return [`${String(p.devid)}.${String(p.tag)}=${String(p.value)}`, b] as const
@@ -165,6 +167,18 @@ describe('plant-demo 画面：可写交互（按钮实例）', () => {
     expect(byTag.has('plant_pump.pump_run=1'), '缺启泵按钮（plant_pump.pump_run=1）').toBe(true)
     expect(byTag.has('plant_pump.pump_run=0'), '缺停泵按钮（plant_pump.pump_run=0）').toBe(true)
     expect([...byTag.keys()].some((k) => k.startsWith('plant_tank.setpoint=')), '缺写 plant_tank.setpoint 的控件').toBe(true)
+    // 「投入自动」= 手动模式粘滞的显式出口：写 setpoint 才回 auto（R2 修复的可交互面）
+    expect(byTag.has('plant_tank.setpoint=50'), '缺「投入自动」按钮（plant_tank.setpoint=50 切回 auto）').toBe(true)
+  })
+
+  it('有控制模式徽标（自动/手动）：state 绑 plant_pump.mode，档位文案两档', () => {
+    const modeBadge = items.find((i) => i.id === 'pd-badge-mode')
+    expect(modeBadge, '缺控制模式徽标 pd-badge-mode').toBeTruthy()
+    const b = bindsOf(modeBadge!).find((x) => x.bind_id === 'plant_pump.mode')
+    expect(b, '模式徽标没有绑 plant_pump.mode').toBeTruthy()
+    expect(b!.bind_attr).toBe('props.state.val')
+    const texts = String(propsOf(modeBadge!).texts)
+    expect(texts.split(',')).toEqual(['自动', '手动']) // state 0=自动 / 1=手动
   })
 
   it('按钮带注册项自带的 click 事件模板（$rsiot.send(devid, tag, value)）', () => {

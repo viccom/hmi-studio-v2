@@ -5,9 +5,9 @@
 // 3. PID 回归——auto 模式写 setpoint 后水位向设定值回归并趋稳（带回差地"维持"，不钉绝对值）；
 // 4. 量程夹紧——水位永远落在 0–100；
 // 5. 未建模字段 read 返回 undefined（不伪造）。
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createPlantPhysics, type PlantPhysics } from './physics'
-import { valueAt, applyCommand, bindPlantPhysics, processDueCommands, isWritableField } from './realtime'
+import { valueAt, applyCommand, bindPlantPhysics, boundPlantPhysics, processDueCommands, isWritableField } from './realtime'
 
 /** 固定步长推进（模型要求 tick 用真实 dt；测试里用等步长即可锁确定性） */
 function run(p: PlantPhysics, steps: number, dt = 0.5): void {
@@ -114,12 +114,35 @@ describe('物理模型：PID（auto 调泵维持设定水位）', () => {
 })
 
 describe('物理模型：字段面', () => {
-  it('modeledFields 恰为四个字段（两个 devid：plant_tank 两点 / plant_pump 两点）；未建模字段 read 返回 undefined', () => {
+  it('modeledFields 恰为五个字段（plant_tank 两点 / plant_pump 三点，含只读 mode）；未建模字段 read 返回 undefined', () => {
     const p = createPlantPhysics()
-    expect(p.modeledFields()).toEqual(['plant_tank.level', 'plant_pump.flow', 'plant_pump.pump_run', 'plant_tank.setpoint'])
+    expect(p.modeledFields()).toEqual([
+      'plant_tank.level', 'plant_pump.flow', 'plant_pump.pump_run', 'plant_tank.setpoint', 'plant_pump.mode',
+    ])
     expect(p.read('dev_pt1.level')).toBeUndefined()
     expect(p.read('plant_tank.oops')).toBeUndefined()
     expect(p.read('plant.oops')).toBeUndefined()
+  })
+
+  it('控制模式 mode：初态 auto(0) → 写 pump_run 进手动(1) 且粘滞 → 写 setpoint 回 auto(0)（R2/R3）', () => {
+    const p = createPlantPhysics()
+    expect(p.read('plant_pump.mode')).toBe(0) // 初态 auto
+    p.tick(1)
+    expect(p.read('plant_pump.mode')).toBe(0)
+    p.applyWrite('plant_pump.pump_run', 1)
+    expect(p.read('plant_pump.mode')).toBe(1) // 写泵位即进手动
+    // 手动粘滞：长期 tick 也不回 auto（这正是"泵停水位仍降、且没人接手"的机制）
+    for (let i = 0; i < 600; i++) p.tick(1)
+    expect(p.read('plant_pump.mode')).toBe(1)
+    expect(p.read('plant_pump.pump_run')).toBe(1) // 手动直通：泵位恒为写入值
+    p.applyWrite('plant_tank.setpoint', 50)
+    expect(p.read('plant_pump.mode')).toBe(0) // 写 setpoint 即交回 PI
+  })
+
+  it('mode 是只读派生位：applyWrite(mode) 返回 false（不是可写位）', () => {
+    const p = createPlantPhysics()
+    expect(p.applyWrite('plant_pump.mode', 1)).toBe(false)
+    expect(p.read('plant_pump.mode')).toBe(0) // 没被改动
   })
 
   it('applyWrite 未知字段返回 false；setpoint 写入夹在 0–100', () => {
@@ -287,10 +310,13 @@ describe('realtime 绑定：pv_model 字段（Phase 2）', () => {
 describe('realtime 绑定：modeledFields 优先', () => {
   it('绑定后 valueAt 读物理状态；命令经 processDueCommands 在生效时刻落进模型', () => {
     const p = createPlantPhysics()
+    // 基线：绑定**之前**的解析式取值（未建模字段）
+    const before = valueAt('dev_pt1.level', 1234)
+    expect(before).not.toBeNull()
     bindPlantPhysics(p)
     try {
-      // 未建模前缀不受影响：dev_pt1.level 仍走原曲线（同 t 同值、与绑定无关）
-      expect(valueAt('dev_pt1.level', 1234)).toBe(valueAt('dev_pt1.level', 1234))
+      // 未建模字段不受绑定影响：绑定前后同 t 必须同值（这才是"绑定不影响原曲线"的证明）
+      expect(valueAt('dev_pt1.level', 1234)).toBe(before)
       // 绑定实例的当前状态直接可见（水位初值 50）
       expect(valueAt('plant_tank.level', 9999)).toBe(50)
       // 命令：at = now+500 → 未到生效时刻不落模型；到点后落模型（500ms 生效语义保留）
@@ -319,5 +345,132 @@ describe('realtime 绑定：modeledFields 优先', () => {
     } finally {
       bindPlantPhysics(null)
     }
+  })
+})
+
+// ── 控制回路结构（机制级：钉住一阶惯性 / PI 各项 / PWM / 抗饱和 / 速率常数）──────────
+// 2026-12 审查用变异实测（52 个变异体）发现控制回路的 8 个变异全部存活——原用例只验
+// "水位最终落在带内"，不验**怎么**到的。本节按机制逐项钉住，每个用例对应一个可被杀死的变异。
+describe('控制回路结构（杀变异：一阶惯性 / PI 各项 / PWM / 抗饱和）', () => {
+  const L = 'plant_tank.level'
+  const F = 'plant_pump.flow'
+  const P = 'plant_pump.pump_run'
+  const S = 'plant_tank.setpoint'
+
+  it('泵流量是一阶惯性爬坡（tau=3s）：0.5s 未到位、3s 约 63%、10s 接近满流量', () => {
+    const p = createPlantPhysics()
+    p.applyWrite(P, 1)
+    p.tick(0.5)
+    const f05 = p.read(F)!
+    expect(f05).toBeGreaterThan(5) // 在爬（不是 0）
+    expect(f05).toBeLessThan(40) // 但远未到位 —— 瞬时赋值变异(flow=120)会让这里 >100
+    p.tick(2.5) // 累计 3s ≈ tau → 1-e^-1 = 63%×120 ≈ 76
+    const f3 = p.read(F)!
+    expect(f3).toBeGreaterThan(55)
+    expect(f3).toBeLessThan(100)
+    for (let i = 0; i < 7; i++) p.tick(1) // 累计 10s ≈ 3.3τ → 96%
+    expect(p.read(F)!).toBeGreaterThan(105)
+    expect(p.read(F)!).toBeLessThanOrEqual(120)
+  })
+
+  it('PI 的 I 项必需：稳态无静差（纯 P 会因 KP 有限而留下 ~1.7% 稳态落差）', () => {
+    const p = createPlantPhysics()
+    p.applyWrite(S, 70)
+    for (let i = 0; i < 1200; i++) p.tick(1)
+    // 纯 P：平衡需 flow=drain=40 → u=1/3 → err=u/KP=1.67 → 稳态 ≈68.3
+    // 有 I：稳态贴 70（容差 1.0 足以区分）
+    expect(Math.abs(p.read(L)! - 70)).toBeLessThan(1)
+  })
+
+  it('KI 作用方向：调高设定值后积分累积推动水位越过 70（不是只有 P 的短促响应）', () => {
+    const p = createPlantPhysics()
+    p.applyWrite(S, 70)
+    for (let i = 0; i < 300; i++) p.tick(1)
+    const l1 = p.read(L)!
+    for (let i = 0; i < 300; i++) p.tick(1)
+    const l2 = p.read(L)!
+    // 前 300s 已接近，再 300s 应进一步收紧（I 项消除残差）；两者都贴 70
+    expect(Math.abs(l1 - 70)).toBeLessThan(3)
+    expect(Math.abs(l2 - 70)).toBeLessThan(1)
+  })
+
+  it('PWM 占空比通断：auto 稳态下泵位在 60s 内既有 0 也有 1（布尔执行器的连续调节）', () => {
+    const p = createPlantPhysics()
+    for (let i = 0; i < 300; i++) p.tick(1) // 先到稳态
+    const seen = new Set<number>()
+    for (let i = 0; i < 60; i++) { p.tick(1); seen.add(p.read(P)!) }
+    expect(seen.has(0), '稳态 60s 内泵位从未关断（PWM 失效 → 变成阈值开关）').toBe(true)
+    expect(seen.has(1), '稳态 60s 内泵位从未开启').toBe(true)
+  })
+
+  it('抗饱和 + 积分限幅：长时间饱和后能及时退出（去掉 frozen 或限幅会让泵永不关）', () => {
+    const p = createPlantPhysics()
+    p.applyWrite(S, 100) // 大偏差 → 输出饱和 → 长时间运行
+    for (let i = 0; i < 900; i++) p.tick(1)
+    expect(p.read(L)!).toBeGreaterThan(95) // 已到高位
+    p.applyWrite(S, 50) // 掉头：把设定拉回低处
+    // 无 windup 抑制时积分项会攒到几千，泵继续全开、水位滞留高位
+    let offAt = -1
+    for (let i = 1; i <= 300; i++) { p.tick(1); if (p.read(P) === 0) { offAt = i; break } }
+    expect(offAt, '设定拉回 50 后 300s 内泵位从未关断（积分饱和未抑制）').toBeGreaterThan(0)
+    expect(offAt).toBeLessThan(200) // 且要及时退出，不是拖到窗口末尾
+    // 关断后流量惯性衰减完 → 水位必须开始回落（0.083%/s × 180s ≈ 15%）
+    for (let i = 0; i < 180; i++) p.tick(1)
+    expect(p.read(L)!).toBeLessThan(96)
+  })
+
+  it('速率常数：手动满泵净升 ≈ (120−40)/60/8 = 0.167 %/s（钉住满流量/外排/箱容三常数）', () => {
+    const p = createPlantPhysics()
+    p.applyWrite(P, 1)
+    for (let i = 0; i < 30; i++) p.tick(1) // 让流量爬满、避开爬坡段
+    const l1 = p.read(L)!
+    for (let i = 0; i < 60; i++) p.tick(1)
+    const slope = (p.read(L)! - l1) / 60
+    expect(slope).toBeGreaterThan(0.13)
+    expect(slope).toBeLessThan(0.21)
+  })
+
+  it('纯外排下降 ≈ 40/60/8 = 0.083 %/s（泵停、流量衰减完后）', () => {
+    const p = createPlantPhysics()
+    p.applyWrite(P, 0)
+    for (let i = 0; i < 60; i++) p.tick(1) // 流量衰减到 ~0
+    const l1 = p.read(L)!
+    for (let i = 0; i < 120; i++) p.tick(1)
+    const slope = (l1 - p.read(L)!) / 120
+    expect(slope).toBeGreaterThan(0.06)
+    expect(slope).toBeLessThan(0.11)
+  })
+})
+
+// ── 绑定单例语义（R5 缓解措施的回归）：解绑令牌 + 竞争绑定告警 ─────────────────
+describe('bindPlantPhysics 解绑令牌（防静默串线）', () => {
+  it('A 的解绑令牌不会拆掉 B 的绑定（同进程双实例场景）', () => {
+    const a = createPlantPhysics()
+    const b = createPlantPhysics()
+    const unbindA = bindPlantPhysics(a)
+    try {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      bindPlantPhysics(b) // 后绑者顶掉前绑者，必须告警（静默串线 → 可见）
+      expect(warn).toHaveBeenCalled()
+      warn.mockRestore()
+      expect(boundPlantPhysics()).toBe(b)
+      unbindA() // A 的令牌此时已失效（绑定不是 A）
+      expect(boundPlantPhysics()).toBe(b) // B 的绑定还在
+    } finally {
+      bindPlantPhysics(null)
+    }
+  })
+
+  it('同实例重复绑定不告警；令牌解绑后回到未绑定（未建模字段回解析曲线）', () => {
+    const p = createPlantPhysics()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const token = bindPlantPhysics(p)
+    bindPlantPhysics(p)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+    expect(valueAt('plant_tank.level', 0)).toBe(50) // 绑定态读模型
+    token()
+    expect(boundPlantPhysics()).toBeNull()
+    expect(valueAt('plant_tank.level', 0)).not.toBeNull() // 解绑后回解析曲线（不是 null）
   })
 })
