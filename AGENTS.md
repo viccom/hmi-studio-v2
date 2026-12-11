@@ -13,6 +13,11 @@
 写代码、写文档、对话一律用该表的词；尤其"3D 场景"只指 SceneDoc 那条线，2D 投影出来的视图叫"3D 孪生视图"。
 **渲染链路**（源 → 屏的 7 段，带行号与不变量）见 [`docs/twin-render-pipeline.md`](docs/twin-render-pipeline.md)。
 
+**「3D 模型组态 / 3D 组态编辑器」= 上述「3D 场景」线**：编辑器本体是 hmi-core 的 meteor3d vendor
+唯一副本（`src/scene3d/vendor/meteor3d/`，上游与补丁见内核 `PATCHES.md`），本仓 `src/modules3d/`
+只是**集成层**（路由 `/screens3d`、`/edit3d/:id`、点位绑定与工厂场景数据）。**不要**与孪生线的
+「模型设计」页（TwinPane / 孪生作者工作台，属 `./twin` 线）混称——两条线互不相通。
+
 **职责边界**（与 hmi-core 的分工，改错层 = 架构回退）：
 
 | 属于本仓（应用层） | 属于 hmi-core（内核层，本仓不改） |
