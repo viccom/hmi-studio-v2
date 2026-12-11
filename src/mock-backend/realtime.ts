@@ -3,10 +3,11 @@
  *
  * 确定性：值 = f(t, field)——同一时刻永远同一值（无 Math.random；每 field 的相位/噪声种子
  * 来自 field 名的 FNV 哈希）。这让 history/batch 能按同一公式回放历史，且 e2e 可断言"有数"。
- * 例外（Phase 1 因果工艺模型，physics.ts）：`plant_tank.*` / `plant_pump.*` 四个字段读绑定物理实例的状态积分
- * （命令 → 流量爬坡 → 水位响应），bindPlantPhysics 绑定后由 valueAt 优先取用——不是 t 的函数。
- * Phase 2：同一实例的光伏子模型 `pv_model.*` 四个字段（辐照钟形 → 功率 → SOC/今日电量积分）
- * 同规则第二优先；另加通用阈值规则（ThresholdRule/PLANT_ALARM_RULES + AlarmEngine.tickRules），
+ * 例外（因果工艺模型，physics.ts）：`plant_tank.*` / `plant_pump.*` 与 Phase 3 净水线
+ * （`plant_filter.*` / `plant_clear.*` / `plant_dose.*` / `plant_supply.*`）读绑定物理实例的状态积分
+ * （命令 → 流量爬坡 → 过滤/液位/余氯/压力响应），bindPlantPhysics 绑定后由 valueAt 优先取用——
+ * 不是 t 的函数。Phase 2 光伏子模型 `pv_model.*` 四个字段同规则第二优先；
+ * 另加通用阈值规则（ThresholdRule/PLANT_ALARM_RULES + AlarmEngine.tickRules），
  * 由 server tick 在 alarms.tick 旁评估——既有 flow_rate/co2/fault 剧本窗口原样保留。
  * 数据形状对齐 lib/sse.ts 实测帧（snapshot.points / datachange.changes 的 cell =
  * [ts, localTime, JSON字符串]）与 lib/alarms.ts 的告警条目/事件形状。
@@ -83,6 +84,56 @@ export const SIM_DEVICES: SimDevice[] = [
       // 控制模式（只读派生位）：0=自动（PI 接管）/1=手动（泵位直通）。
       // pump_run 是"泵实际状态"（auto 下随 PWM 通断），不能用它判断是否手动——见 physics.ts F_MODE 注释
       { tag: 'mode', label: '控制模式', unit: '', dec: 0, min: 0, max: 1 },
+      // 能耗（Phase 3 净水线）：运行时 2.2 kW、当日累计电量（跨零点归零，与光伏同一天时钟）
+      { tag: 'power_kw', label: '泵功率', unit: 'kW', dec: 2, min: 0, max: 5 },
+      { tag: 'energy_kwh', label: '泵当日电量', unit: 'kWh', dec: 2, min: 0, max: 1000 },
+    ],
+  },
+  // ── 净水工艺线（Phase 3，physics.ts 同一实例）：过滤 → 清水池 → 供水 + 加药 ──
+  // 一个 devid = 一个物理对象；四个设备各自承载自己的量，因果链跨 devid 由模型内部积分。
+  {
+    devid: 'plant_filter',
+    ownerInst: 'sim-collector-1',
+    desc: '滤池 FIL-101（压差累积 / 水头损失 / 反洗）',
+    tags: [
+      { tag: 'dp', label: '过滤压差', unit: 'kPa', dec: 1, min: 0, max: 120 },
+      { tag: 'flow', label: '滤池出水', unit: 'LPM', dec: 1, min: 0, max: 40 },
+      { tag: 'throughput_kl', label: '累积处理水量', unit: 'kL', dec: 3, min: 0, max: 1e6 },
+      { tag: 'backwash', label: '反洗', unit: '', dec: 0, min: 0, max: 1, bool: true },
+    ],
+  },
+  {
+    devid: 'plant_clear',
+    ownerInst: 'sim-collector-1',
+    desc: '清水池 TK-102（液位积分 / 余氯 CSTR）',
+    tags: [
+      { tag: 'level', label: '清水池液位', unit: '%', dec: 1, min: 0, max: 100 },
+      { tag: 'chlorine', label: '余氯', unit: 'mg/L', dec: 2, min: 0, max: 5 },
+    ],
+  },
+  {
+    devid: 'plant_dose',
+    ownerInst: 'sim-collector-1',
+    desc: '加药泵 DOS-101（加药速度 → 投加流量 → 余氯目标）',
+    tags: [
+      { tag: 'dose_speed', label: '加药速度', unit: '%', dec: 0, min: 0, max: 100 },
+      { tag: 'dose_flow', label: '加药流量', unit: 'LPM', dec: 2, min: 0, max: 1 },
+    ],
+  },
+  {
+    devid: 'plant_supply',
+    ownerInst: 'sim-collector-1',
+    desc: '供水泵 P-102（昼夜需求 / PI 恒压 / 能耗）',
+    tags: [
+      { tag: 'speed', label: '供水泵速度', unit: '%', dec: 0, min: 0, max: 100 },
+      { tag: 'setpoint', label: '压力设定', unit: 'bar', dec: 2, min: 0, max: 6 },
+      { tag: 'mode', label: '控制模式', unit: '', dec: 0, min: 0, max: 1 },
+      { tag: 'pressure', label: '供水压力', unit: 'bar', dec: 2, min: 0, max: 6 },
+      { tag: 'flow', label: '供水流量', unit: 'LPM', dec: 1, min: 0, max: 120 },
+      // 需求是只读派生量（昼夜曲线，不是独立设备）：画面第 6 块读数用它，与供水流量对照看"供不应求"
+      { tag: 'demand', label: '管网需求（模型）', unit: 'LPM', dec: 1, min: 0, max: 100 },
+      { tag: 'power_kw', label: '供水泵功率', unit: 'kW', dec: 2, min: 0, max: 10 },
+      { tag: 'energy_kwh', label: '供水泵当日电量', unit: 'kWh', dec: 2, min: 0, max: 1000 },
     ],
   },
   // 光伏因果模型（Phase 2，physics.ts 同一实例）：辐照钟形 → 逆变器功率 → SOC/今日电量积分。
@@ -112,7 +163,9 @@ const WRITABLE = new Set(['dev_em1.load_status', 'dev_em1.breaker_status', 'dev_
   'dev_em2.breaker_status', 'dev_em3.load_status', 'dev_em3.breaker_status',
   'dev_env1.fan_status', 'dev_pt1.valve_open', 'dev_wm1.valve_status', 'dev_gm1.valve_pos',
   // 因果工艺模型（physics.ts）：泵手动位与水位设定位——经 processDueCommands 落进绑定实例
-  'plant_pump.pump_run', 'plant_tank.setpoint'])
+  'plant_pump.pump_run', 'plant_tank.setpoint',
+  // 净水工艺线（Phase 3）：反洗位 / 加药速度 / 供水速度 / 供水压力设定
+  'plant_filter.backwash', 'plant_dose.dose_speed', 'plant_supply.speed', 'plant_supply.setpoint'])
 
 export function isWritableField(field: string): boolean {
   return WRITABLE.has(field)
@@ -369,6 +422,11 @@ export const PLANT_ALARM_RULES: ThresholdRule[] = [
   { key: 'plant_tank.level.hi', field: 'plant_tank.level', op: '>=', threshold: 85, level: 'warn', message: '水箱液位高（≥85%）' },
   { key: 'plant_tank.level.lo', field: 'plant_tank.level', op: '<=', threshold: 15, level: 'warn', message: '水箱液位低（≤15%）' },
   { key: 'pv_model.soc.lo', field: 'pv_model.soc', op: '<=', threshold: 15, level: 'warn', message: '储能低电量（SOC≤15%）' },
+  // Phase 3 净水线：滤池堵塞 / 余氯双侧 / 供水压力低（de-bounce 与 hysteresis 走缺省）
+  { key: 'plant_filter.dp.hi', field: 'plant_filter.dp', op: '>=', threshold: 70, level: 'warn', message: '过滤压差高，请反洗' },
+  { key: 'plant_clear.chlorine.lo', field: 'plant_clear.chlorine', op: '<=', threshold: 0.2, level: 'warn', message: '余氯偏低' },
+  { key: 'plant_clear.chlorine.hi', field: 'plant_clear.chlorine', op: '>=', threshold: 1.0, level: 'warn', message: '余氯偏高' },
+  { key: 'plant_supply.pressure.lo', field: 'plant_supply.pressure', op: '<=', threshold: 2.0, level: 'warn', message: '供水压力低' },
 ]
 
 export class AlarmEngine {

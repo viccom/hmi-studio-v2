@@ -22,11 +22,17 @@ import type { CompareOperator, IExportDoneJson, IExportJson, IDoneJsonBindList, 
 import type { ScreenDoc } from '../lib/screens'
 import type { HmiSymbol } from '../symbols/types'
 import { allSymbols } from '../symbols/registry'
+import { packSymbols } from '../symbols/pack-symbols'
 
 export const sym = (id: string): HmiSymbol => {
   const s = allSymbols().find((x) => x.id === id)
-  if (!s) throw new Error(`twin-demo: 未注册图元 ${id}`)
-  return s
+  if (s) return s
+  // 行业包图元（pi-*）不在宿主注册表（注册走左面板 packSymbols），这里退到图元包查——
+  // 否则组态源无法实例化 pi-filter / pi-pump-metering 这类"注册表里没有但 classify 认"的图元。
+  // 包条目没有 width/height（内核实例化时用 64 兜底），svgItem 取默认 64。
+  const p = packSymbols().find((x) => x.id === id)
+  if (!p) throw new Error(`twin-demo: 未注册图元 ${id}`)
+  return p as HmiSymbol
 }
 
 /** 画布骨架：缺省 1280×800（背景色与 3D 舞台写死的 #10151b 同款——并排两侧底色一致，R50）。

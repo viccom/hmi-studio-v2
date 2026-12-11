@@ -123,9 +123,15 @@ describe('AlarmEngine 阈值规则（连续越限时长去抖、恢复自动清�
   }
   const hi = (e: AlarmEngine): boolean => e.list().some((a) => a.key === 'plant_tank.level.hi')
   const lo = (e: AlarmEngine): boolean => e.list().some((a) => a.key === 'plant_tank.level.lo')
+  /** 只给液位点位喂值，其余规则取 null——Phase 3 新增规则（dp/余氯/压力）不参与这些液位用例，
+   *  否则"所有字段同一个值"会被它们误触发（例如 90 同时越 dp≥70 与余氯≥1.0）。 */
+  const onlyLevel = (v: number) => (f: string): number | null => (f === 'plant_tank.level' ? v : null)
 
-  it('缺省规则就位：高/低液位 + 储能低电量三条，key 不与目录 LIMITS 后缀撞车', () => {
-    expect(PLANT_ALARM_RULES.map((r) => r.key)).toEqual(['plant_tank.level.hi', 'plant_tank.level.lo', 'pv_model.soc.lo'])
+  it('缺省规则就位：高/低液位 + 储能低电量 + 净水线四条，key 不与目录 LIMITS 后缀撞车', () => {
+    expect(PLANT_ALARM_RULES.map((r) => r.key)).toEqual([
+      'plant_tank.level.hi', 'plant_tank.level.lo', 'pv_model.soc.lo',
+      'plant_filter.dp.hi', 'plant_clear.chlorine.lo', 'plant_clear.chlorine.hi', 'plant_supply.pressure.lo',
+    ])
     for (const r of PLANT_ALARM_RULES) {
       expect(['hh', 'h', 'l', 'll']).not.toContain(r.key.slice(r.key.lastIndexOf('.') + 1))
     }
@@ -136,6 +142,11 @@ describe('AlarmEngine 阈值规则（连续越限时长去抖、恢复自动清�
     expect(byKey['plant_tank.level.hi']).toMatchObject({ field: 'plant_tank.level', op: '>=', threshold: 85, level: 'warn' })
     expect(byKey['plant_tank.level.lo']).toMatchObject({ field: 'plant_tank.level', op: '<=', threshold: 15, level: 'warn' })
     expect(byKey['pv_model.soc.lo']).toMatchObject({ field: 'pv_model.soc', op: '<=', threshold: 15, level: 'warn' })
+    // Phase 3 净水线：压差高 / 余氯双侧 / 供水压力低（阈值与算子按现场设定钉死）
+    expect(byKey['plant_filter.dp.hi']).toMatchObject({ field: 'plant_filter.dp', op: '>=', threshold: 70, level: 'warn' })
+    expect(byKey['plant_clear.chlorine.lo']).toMatchObject({ field: 'plant_clear.chlorine', op: '<=', threshold: 0.2, level: 'warn' })
+    expect(byKey['plant_clear.chlorine.hi']).toMatchObject({ field: 'plant_clear.chlorine', op: '>=', threshold: 1.0, level: 'warn' })
+    expect(byKey['plant_supply.pressure.lo']).toMatchObject({ field: 'plant_supply.pressure', op: '<=', threshold: 2.0, level: 'warn' })
   })
 
   it('阈值是边界值本身：恰好 85 触发 hi、恰好 15 触发 lo（>= / <= 而非 > / <）', () => {
@@ -205,9 +216,9 @@ describe('AlarmEngine 阈值规则（连续越限时长去抖、恢复自动清�
     const events: string[] = []
     e.onEvent((ev) => events.push(ev.action))
     let level = 84
-    run(e, 1000, 24, () => { level = 85.3; return level })
+    run(e, 1000, 24, (f) => { level = 85.3; return f === 'plant_tank.level' ? level : null })
     expect(hi(e)).toBe(false)
-    run(e, 1100, 60, () => 84)
+    run(e, 1100, 60, onlyLevel(84))
     expect(hi(e)).toBe(false)
     expect(events).toEqual([])
   })
@@ -274,34 +285,34 @@ describe('AlarmEngine 阈值规则（连续越限时长去抖、恢复自动清�
   it('未激活时数据缺失会清零去抖：越限 29s → 缺失 1 拍 → 再越限必须重新满 30s', () => {
     const e = mkEngine()
     // 前 30 拍（首拍 dt=0）累计 29s
-    let t = ticks(e, 1000, 30, () => 90)
+    let t = ticks(e, 1000, 30, onlyLevel(90))
     expect(hi(e)).toBe(false)
     e.tickRules(t, () => null); t++ // 缺失一拍 → 累计清零（时间基准照常推进）
     // 再喂 29 拍：累计 29s（缺失后首拍 dt=1，不再是 0）→ 仍不 fire
-    t = ticks(e, t, 29, () => 90)
+    t = ticks(e, t, 29, onlyLevel(90))
     expect(hi(e)).toBe(false)
     // 第 30 拍累计满 30s → fire
-    e.tickRules(t, () => 90)
+    e.tickRules(t, onlyLevel(90))
     expect(hi(e)).toBe(true)
   })
 
   it('清除后去抖重新计：不带旧账，下次越限须重新满窗', () => {
     const e = mkEngine()
-    run(e, 1000, D, () => 90)
+    run(e, 1000, D, onlyLevel(90))
     expect(hi(e)).toBe(true)
-    e.tickRules(1000 + D + 50, () => 83.9) // 回差外 → 清除
+    e.tickRules(1000 + D + 50, onlyLevel(83.9)) // 回差外 → 清除
     expect(hi(e)).toBe(false)
     // 立刻再越限：若清除没重置累计，这一拍（dt 截 5s）就会带着旧账立即 fire
-    e.tickRules(1000 + D + 51, () => 90)
-    e.tickRules(1000 + D + 52, () => 90)
+    e.tickRules(1000 + D + 51, onlyLevel(90))
+    e.tickRules(1000 + D + 52, onlyLevel(90))
     expect(hi(e)).toBe(false)
   })
 
   it('长暂停不一次攒够窗口：越限中隔 100s 不评估，回来 dt 截到 5s', () => {
     const e = mkEngine()
-    e.tickRules(1000, () => 90)
-    e.tickRules(1100, () => 90) // dt=100 → 截 5
-    e.tickRules(1101, () => 90)
+    e.tickRules(1000, onlyLevel(90))
+    e.tickRules(1100, onlyLevel(90)) // dt=100 → 截 5
+    e.tickRules(1101, onlyLevel(90))
     expect(hi(e)).toBe(false) // 累计仅 6s
   })
 })

@@ -114,14 +114,25 @@ describe('物理模型：PID（auto 调泵维持设定水位）', () => {
 })
 
 describe('物理模型：字段面', () => {
-  it('modeledFields 恰为五个字段（plant_tank 两点 / plant_pump 三点，含只读 mode）；未建模字段 read 返回 undefined', () => {
+  it('modeledFields 含 Phase 1 五字段 + Phase 3 净水线 18 字段；未建模字段 read 返回 undefined', () => {
     const p = createPlantPhysics()
+    // Phase 1 五字段顺序不变（既有绑定/测试依赖），Phase 3 字段追加在后
+    expect(p.modeledFields().slice(0, 5)).toEqual([
+      'plant_tank.level', 'plant_pump.flow', 'plant_pump.pump_run', 'plant_tank.setpoint', 'plant_pump.mode',
+    ])
     expect(p.modeledFields()).toEqual([
       'plant_tank.level', 'plant_pump.flow', 'plant_pump.pump_run', 'plant_tank.setpoint', 'plant_pump.mode',
+      'plant_filter.dp', 'plant_filter.flow', 'plant_filter.throughput_kl', 'plant_filter.backwash',
+      'plant_clear.level', 'plant_clear.chlorine',
+      'plant_dose.dose_speed', 'plant_dose.dose_flow',
+      'plant_supply.speed', 'plant_supply.setpoint', 'plant_supply.mode', 'plant_supply.pressure',
+      'plant_supply.flow', 'plant_supply.demand', 'plant_supply.power_kw', 'plant_supply.energy_kwh',
+      'plant_pump.power_kw', 'plant_pump.energy_kwh',
     ])
     expect(p.read('dev_pt1.level')).toBeUndefined()
     expect(p.read('plant_tank.oops')).toBeUndefined()
     expect(p.read('plant.oops')).toBeUndefined()
+    expect(p.read('plant_filter.oops')).toBeUndefined()
   })
 
   it('控制模式 mode：初态 auto(0) → 写 pump_run 进手动(1) 且粘滞 → 写 setpoint 回 auto(0)（R2/R3）', () => {
@@ -474,3 +485,344 @@ describe('bindPlantPhysics 解绑令牌（防静默串线）', () => {
     expect(valueAt('plant_tank.level', 0)).not.toBeNull() // 解绑后回解析曲线（不是 null）
   })
 })
+
+// ── Phase 3：净水工艺线（过滤 / 清水池 / 加药 / 供水）────────────────────────
+// 冻结的不变量：
+// 1. 滤池：dp 随过水量累积（40 LPM → 0.25 kPa/s，含 DEMO_TIME_SCALE 加速）、水头损失让 flow < 进水；
+//    反洗 → flow=0、dp 以 2 kPa/s 回落（下限 15）；
+// 2. 余氯：CSTR 一阶滞后（tau 30 s）+ 停留时间衰减；加大药 → 余氯升，减药 → 降；
+// 3. 供水：压力与速度同向、供不应求时压力跌；功率 ∝ speed³；当日电量积分、跨零点归零；
+//    昼夜需求峰 65 LPM / 谷 24.75 LPM；auto PI 恒压收敛到 setpoint；
+// 4. 清水池液位按 (滤池出水 − 供水) 积分——与水箱同一 8 L/% 换算。
+describe('净水线：滤池 FIL-101（压差累积 / 水头损失 / 反洗）', () => {
+  const D = 'plant_filter.dp'
+  const FF = 'plant_filter.flow'
+
+  it('初值：dp=15 / 出水=40 / 累积 0 / 未反洗', () => {
+    const p = createPlantPhysics()
+    expect(p.read(D)).toBe(15)
+    expect(p.read(FF)).toBe(40)
+    expect(p.read('plant_filter.throughput_kl')).toBe(0)
+    expect(p.read('plant_filter.backwash')).toBe(0)
+    expect(p.read('plant_dose.dose_speed')).toBe(50)
+    expect(p.read('plant_dose.dose_flow')).toBe(0.25)
+  })
+
+  it('dp 随过水量累积：40 LPM 下 0.25 kPa/s（10 s +2.5），出水随堵塞下降', () => {
+    const p = createPlantPhysics()
+    for (let i = 0; i < 20; i++) p.tick(0.5) // 10 s
+    expect(p.read(D)!).toBeCloseTo(17.5, 1)
+    // 水头损失：dp 越高出水越低（同一拍里也是进水 × 损失系数）
+    expect(p.read(FF)!).toBeLessThan(40)
+    expect(p.read(FF)!).toBeGreaterThan(38)
+    for (let i = 0; i < 460; i++) p.tick(0.5) // 再 230 s → dp ≈ 75
+    expect(p.read(D)!).toBeGreaterThan(70)
+    expect(p.read(FF)!).toBeLessThan(30)
+    // 上限 120：长时间不反洗不越界
+    for (let i = 0; i < 4000; i++) p.tick(1)
+    expect(p.read(D)).toBe(120)
+    expect(p.read(FF)!).toBeCloseTo(40 * 0.6, 1) // 损失系数下限 0.6
+  })
+
+  it('反洗：写 backwash=1 → 出水归零、dp 回落；写 0 → 恢复出水', () => {
+    const p = createPlantPhysics()
+    for (let i = 0; i < 440; i++) p.tick(0.5) // 220 s → dp = 70
+    expect(p.read(D)!).toBeCloseTo(70, 1)
+    const flowBefore = p.read(FF)!
+    expect(p.applyWrite('plant_filter.backwash', 1)).toBe(true)
+    expect(p.read('plant_filter.backwash')).toBe(1)
+    p.tick(10)
+    expect(p.read(FF)).toBe(0)
+    expect(p.read(D)!).toBeCloseTo(50, 1) // 70 − 2 kPa/s × 10 s
+    expect(flowBefore).toBeGreaterThan(0)
+    p.applyWrite('plant_filter.backwash', 0)
+    p.tick(1)
+    expect(p.read(FF)!).toBeGreaterThan(0)
+    // 下限：从干净压差继续反洗不再下降
+    p.applyWrite('plant_filter.backwash', 1)
+    for (let i = 0; i < 100; i++) p.tick(1)
+    expect(p.read(D)).toBe(15)
+  })
+
+  it('累积处理水量按进水量积分（kL）：150 s × 40 LPM = 0.1 kL；反洗段不计', () => {
+    const p = createPlantPhysics()
+    for (let i = 0; i < 300; i++) p.tick(0.5) // 150 s
+    expect(p.read('plant_filter.throughput_kl')!).toBeCloseTo(0.1, 3)
+    const tp = p.read('plant_filter.throughput_kl')!
+    p.applyWrite('plant_filter.backwash', 1)
+    for (let i = 0; i < 60; i++) p.tick(1)
+    expect(p.read('plant_filter.throughput_kl')).toBe(tp) // 反洗不增量
+  })
+})
+
+describe('净水线：清水池 TK-102 余氯（CSTR + 停留衰减）', () => {
+  const C = 'plant_clear.chlorine'
+  const DS = 'plant_dose.dose_speed'
+
+  it('初值 0.4；默认加药 50% 下稳态 = Cin/(1+kτ) ≈ 0.85×投加浓度（衰减不补偿）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    expect(p.read(C)).toBe(0.4)
+    for (let i = 0; i < 200; i++) p.tick(1) // 200 s（滤池出水 40→~32，投加浓度 0.375→0.47）
+    const v = p.read(C)!
+    // 稳态比投加浓度低 ~15%（k=ln2/2h×60、τ=30 s → kτ≈0.17）；不把衰减抵消掉
+    expect(v).toBeGreaterThan(0.3)
+    expect(v).toBeLessThan(0.55)
+  })
+
+  it('加大药 → 余氯升；减药 → 余氯降（同一轨迹的两个方向）', () => {
+    const hi = createPlantPhysics({ pvStartDaySec: 0 })
+    const lo = createPlantPhysics({ pvStartDaySec: 0 })
+    for (const p of [hi, lo]) for (let i = 0; i < 120; i++) p.tick(1) // 120 s 同起点
+    hi.applyWrite(DS, 100)
+    lo.applyWrite(DS, 10)
+    for (let i = 0; i < 120; i++) { hi.tick(1); lo.tick(1) }
+    expect(hi.read(C)!).toBeGreaterThan(0.6)
+    expect(lo.read(C)!).toBeLessThan(0.2)
+    expect(hi.read(C)!).toBeGreaterThan(lo.read(C)!)
+  })
+
+  it('清水池液位按 (滤池出水 − 供水) 积分：白天供水大于滤池出水时下降', () => {
+    // 正午需求 65 LPM > 滤池出水 ~40 → 清水池被抽低
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    const l0 = p.read('plant_clear.level')!
+    expect(l0).toBe(50)
+    for (let i = 0; i < 120; i++) p.tick(1)
+    expect(p.read('plant_clear.level')!).toBeLessThan(l0)
+  })
+
+  it('反洗断流 → 清水池进水为 0、液位继续被供水抽低', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 }) // 夜间需求 24.75 → 供水小于滤池出水
+    for (let i = 0; i < 120; i++) p.tick(1)
+    const l1 = p.read('plant_clear.level')!
+    p.applyWrite('plant_filter.backwash', 1)
+    for (let i = 0; i < 120; i++) p.tick(1)
+    expect(p.read('plant_clear.level')!).toBeLessThan(l1)
+    expect(p.read('plant_filter.flow')).toBe(0)
+  })
+})
+
+describe('净水线：供水 P-102（昼夜需求 / 压力 / 功率 / 电量 / PI 恒压）', () => {
+  const P = 'plant_supply.pressure'
+  const S = 'plant_supply.speed'
+  const SP = 'plant_supply.setpoint'
+  const DM = 'plant_supply.demand'
+
+  it('昼夜需求曲线：正午峰 40 LPM（= 滤池清洁出力）、午夜谷 24 LPM', () => {
+    // 两条硬约束：日峰 ≤ 滤池处理能力 40（否则清水池必然抽干）；日均 ≈ 滤池实际出力 ~32（否则常空/常溢）。
+    // 基线 32 × (1±0.25) → 峰 40 / 谷 24；摆动比用户侧小（出厂干管经清水池+管网蓄水后更平坦）。
+    expect(createPlantPhysics({ pvStartDaySec: 43200 }).read(DM)).toBe(40)
+    expect(createPlantPhysics({ pvStartDaySec: 0 }).read(DM)).toBe(24)
+    // 06:00 位于基线 32 处（sin 0）
+    expect(createPlantPhysics({ pvStartDaySec: 21600 }).read(DM)).toBe(32)
+  })
+
+  it('质量平衡：从日峰起跑 10 分钟清水池不被抽干（峰 40 = 滤池清洁出力）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    let min = 100
+    for (let i = 0; i < 600; i++) { p.tick(1); min = Math.min(min, p.read('plant_clear.level')!) }
+    expect(min).toBeGreaterThan(30) // 初值 50，峰段 10 分钟只轻微下降
+  })
+
+  it('压力与速度同向（手动速度直通）：60% → 2.4 bar、100% → 4.0 bar', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    p.applyWrite(S, 60)
+    p.tick(1)
+    expect(p.read(S)).toBe(60)
+    expect(p.read(P)!).toBeCloseTo(2.4, 2)
+    p.applyWrite(S, 100)
+    p.tick(1)
+    expect(p.read(P)!).toBeCloseTo(4.0, 2)
+  })
+
+  it('供不应求时压力跌：同样 20% 速度，正午（需求 40）压力低于夜间（需求 24）', () => {
+    const noon = createPlantPhysics({ pvStartDaySec: 43200 })
+    const night = createPlantPhysics({ pvStartDaySec: 0 })
+    for (const p of [noon, night]) { p.applyWrite(S, 20); p.tick(1) }
+    expect(noon.read(P)!).toBeLessThan(night.read(P)!)
+    expect(noon.read(P)!).toBeGreaterThan(0)
+    // 缺口压降项确实参与：20% 能力=20 LPM。正午（40）缺 20 → 0.8−0.24=0.56；
+    // 夜间（24）缺 4 → 0.8−0.048≈0.75（仍低于满速 0.8，但明显高于正午）
+    expect(noon.read(P)!).toBeCloseTo(0.8 - 0.012 * (40 - 20), 2)
+    expect(night.read(P)!).toBeCloseTo(0.8 - 0.012 * (24 - 20), 2)
+  })
+
+  it('功率 ∝ speed³（相似律）：50% → 0.69 kW、100% → 5.5 kW，比值 ≈ 8', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    p.applyWrite(S, 50)
+    p.tick(1)
+    const half = p.read('plant_supply.power_kw')!
+    p.applyWrite(S, 100)
+    p.tick(1)
+    const full = p.read('plant_supply.power_kw')!
+    expect(half).toBeCloseTo(5.5 * 0.125, 2)
+    expect(full).toBeCloseTo(5.5, 2)
+    expect(full / half).toBeCloseTo(8, 1)
+  })
+
+  it('当日电量积分、跨零点归零（与光伏同一天时钟）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 86000 }) // 23:53:20，400 s 后跨零点
+    p.applyWrite(S, 80)
+    for (let i = 0; i < 70; i++) p.tick(5) // 350 s：仍在当日
+    const before = p.read('plant_supply.energy_kwh')!
+    expect(before).toBeGreaterThan(0.2)
+    for (let i = 0; i < 30; i++) p.tick(5) // 再 150 s：跨零点后重新累积
+    expect(p.read('plant_supply.energy_kwh')!).toBeLessThan(0.1)
+  })
+
+  it('auto PI 恒压：不写命令 → 速度升到 ~87.5%、压力收敛到设定 3.5 bar；写速度进手动、写设定回自动', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    expect(p.read('plant_supply.mode')).toBe(0)
+    for (let i = 0; i < 600; i++) p.tick(1)
+    expect(p.read(P)!).toBeCloseTo(3.5, 0)
+    expect(Math.abs(p.read(P)! - 3.5)).toBeLessThan(0.15)
+    expect(p.read(S)!).toBeGreaterThan(84)
+    expect(p.read(S)!).toBeLessThan(92)
+    p.applyWrite(S, 60) // 写速度 = 手动
+    expect(p.read('plant_supply.mode')).toBe(1)
+    p.tick(1)
+    expect(p.read(S)).toBe(60)
+    p.applyWrite(SP, 3.5) // 写设定 = 回自动（积分清零）
+    expect(p.read('plant_supply.mode')).toBe(0)
+    p.tick(1)
+    expect(p.read(S)!).toBeGreaterThan(60)
+  })
+
+  it('设定值夹 0–6 bar；速度夹 0–100%', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    p.applyWrite(SP, 99)
+    expect(p.read(SP)).toBe(6)
+    p.applyWrite(S, -20)
+    expect(p.read(S)).toBe(0)
+    p.applyWrite(S, 150)
+    expect(p.read(S)).toBe(100)
+  })
+})
+
+describe('净水线：真实联锁（加药无水流保护 / 清水池干转保护 / 余氯上限可达）', () => {
+  const FF = 'plant_filter.flow'
+  const CL = 'plant_clear.chlorine'
+  const CLV = 'plant_clear.level'
+  const SF = 'plant_supply.flow'
+  const SP = 'plant_supply.pressure'
+  const DS = 'plant_dose.dose_speed'
+
+  it('加药无水流联锁：反洗（滤池出水 0）时余氯只衰减、不被推高', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    for (let i = 0; i < 300; i++) p.tick(1) // 稳态（默认加药 50%）
+    const base = p.read(CL)!
+    expect(base).toBeGreaterThan(0.2)
+    p.applyWrite('plant_filter.backwash', 1) // 反洗：滤池出水归零
+    p.tick(1)
+    expect(p.read(FF)).toBe(0)
+    for (let i = 0; i < 120; i++) p.tick(1)
+    // 联锁生效：Cin=0 → 余氯单调下降，绝不冲高（旧"投进无流管路"写法会把它推到数 mg/L）
+    expect(p.read(CL)!).toBeLessThan(base)
+    expect(p.read(CL)!).toBeGreaterThanOrEqual(0)
+  })
+
+  it('清水池干转保护：池子见底时供水被切断（滤池堵了没人反洗的真实后果）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 }) // 正午峰
+    let everDry = false
+    let guardEngaged = false
+    let minLevel = 100
+    for (let i = 0; i < 40000; i++) {
+      p.tick(1)
+      const lv = p.read(CLV)!
+      minLevel = Math.min(minLevel, lv)
+      const flow = p.read(SF)!
+      const press = p.read(SP)!
+      if (lv <= 0.6) everDry = true
+      // 保护介入的证据：低液位时供水流量为 0 且压力为 0（流量与压力成对出现）
+      if (lv <= 0.6 && flow === 0 && press === 0) guardEngaged = true
+    }
+    // 液位永不越界（clamp 生效）
+    expect(minLevel).toBeGreaterThanOrEqual(0)
+    if (everDry) {
+      // 抽干后保护必须介入过（见底—回蓄—再供会快速振荡，故按窗口取证而非单点）
+      expect(guardEngaged, '液位已到 0.6% 以下却从未切断供水（干转保护失效）').toBe(true)
+    } else {
+      // 没跑干说明水量平衡成立——此时供水压力必须始终 > 0
+      expect(p.read(SP)!).toBeGreaterThan(0)
+    }
+  })
+
+  it('余氯上限可达：加药 100% + 滤池堵塞 → C_ss ≥ 1.0（chlorine.hi 不是死规则）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    p.applyWrite(DS, 100)
+    // 堵滤池：不反洗，让 dp 升到上限（出水降到 24 LPM）
+    for (let i = 0; i < 1200; i++) p.tick(1)
+    const cin = 40 / Math.max(p.read(FF)!, 1) // 40 mg/min ÷ 出水
+    const css = cin / (1 + 0.17) // C_ss = Cin/(1+kτ)，kτ≈0.17
+    expect(css).toBeGreaterThanOrEqual(1.0)
+    // 实测余氯应朝着这个稳态走（给足滞后时间）
+    for (let i = 0; i < 600; i++) p.tick(1)
+    expect(p.read(CL)!).toBeGreaterThan(0.9)
+  })
+})
+
+describe('净水线：进水泵能耗（P-101 power/energy）', () => {
+  it('运行时 2.2 kW、停时 0；当日电量只累计运行段', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    p.applyWrite('plant_pump.pump_run', 1)
+    expect(p.read('plant_pump.power_kw')).toBe(2.2)
+    for (let i = 0; i < 60; i++) p.tick(1)
+    const e1 = p.read('plant_pump.energy_kwh')!
+    expect(e1).toBeCloseTo((2.2 * 60) / 3600, 2)
+    p.applyWrite('plant_pump.pump_run', 0)
+    p.tick(1)
+    expect(p.read('plant_pump.power_kw')).toBe(0)
+    const e2 = p.read('plant_pump.energy_kwh')!
+    for (let i = 0; i < 60; i++) p.tick(1)
+    expect(p.read('plant_pump.energy_kwh')).toBe(e2) // 停机不增量
+  })
+})
+
+describe('净水线：确定性 / reset / 字段面', () => {
+  it('同初态同 dt 序列 → 同 dp/余氯/压力轨迹', () => {
+    const mk = (): PlantPhysics => createPlantPhysics({ pvStartDaySec: 36000 })
+    const a = mk()
+    const b = mk()
+    for (let i = 0; i < 120; i++) { a.tick(1); b.tick(1) }
+    for (const f of ['plant_filter.dp', 'plant_filter.flow', 'plant_clear.chlorine', 'plant_clear.level',
+      'plant_supply.pressure', 'plant_supply.flow', 'plant_supply.speed']) {
+      expect(b.read(f), f).toEqual(a.read(f))
+    }
+  })
+
+  it('reset 回净水线初态（dp 15 / 余氯 0.4 / 加药 50 / 供水 auto 80% / 电量 0）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    p.applyWrite('plant_filter.backwash', 1)
+    p.applyWrite('plant_dose.dose_speed', 90)
+    p.applyWrite('plant_supply.speed', 30)
+    for (let i = 0; i < 120; i++) p.tick(1)
+    p.reset()
+    expect(p.read('plant_filter.dp')).toBe(15)
+    expect(p.read('plant_filter.flow')).toBe(40)
+    expect(p.read('plant_filter.backwash')).toBe(0)
+    expect(p.read('plant_filter.throughput_kl')).toBe(0)
+    expect(p.read('plant_clear.level')).toBe(50)
+    expect(p.read('plant_clear.chlorine')).toBe(0.4)
+    expect(p.read('plant_dose.dose_speed')).toBe(50)
+    expect(p.read('plant_supply.speed')).toBe(80)
+    expect(p.read('plant_supply.mode')).toBe(0)
+    expect(p.read('plant_supply.energy_kwh')).toBe(0)
+    expect(p.read('plant_pump.energy_kwh')).toBe(0)
+  })
+
+  it('新字段也可经 realtime 绑定读出（modeledFields 优先）；可写位全在目录里', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0 })
+    bindPlantPhysics(p)
+    try {
+      expect(valueAt('plant_filter.dp', 0)).toBe(15)
+      expect(valueAt('plant_clear.chlorine', 0)).toBe(0.4)
+      expect(valueAt('plant_supply.pressure', 0)).toBe(3.2)
+      expect(isWritableField('plant_filter.backwash')).toBe(true)
+      expect(isWritableField('plant_dose.dose_speed')).toBe(true)
+      expect(isWritableField('plant_supply.speed')).toBe(true)
+      expect(isWritableField('plant_supply.setpoint')).toBe(true)
+    } finally {
+      bindPlantPhysics(null)
+    }
+  })
+})
+

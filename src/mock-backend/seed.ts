@@ -55,9 +55,9 @@ export function seedAll(db: MockDb): void {
   put('screens', 'valve-showcase', buildValveShowcaseScreen() as unknown as Record<string, unknown>)
   // 光伏电站（2026-12-09）：纯 2D 组态 + 自动 3D 投影（对标 voltrus 的 solar_pv 页面）
   put('screens', 'solar-pv', buildSolarPvScreen() as unknown as Record<string, unknown>)
-  // 水箱工艺演示（2026-12-11）：仿真设备 plant_tank / plant_pump 的因果模型画面
-  // （plant_tank.level/setpoint、plant_pump.pump_run/flow）——组态源 src/screen-assets/plant-demo.ts，
-  // 纯注册图元 + binds + 一条 sys-line（进 3D 孪生）
+  // 净水工艺演示（2026-12-11 重做）：取水 → 过滤 → 消毒 → 供水的完整因果链画面
+  // （plant_tank / plant_pump / plant_filter / plant_clear / plant_dose / plant_supply，
+  // 6 台设备 + 5 条 sys-line 进 3D 孪生）——组态源 src/screen-assets/plant-demo.ts
   put('screens', 'plant-demo', buildPlantDemoScreen() as unknown as Record<string, unknown>)
 
   const home = buildHomeScreens()
