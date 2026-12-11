@@ -17,6 +17,14 @@
  * 模式语义（Phase 1，字段面只有四个，不另设 auto 位）：
  * - 写 `plant.pump_run` → 手动：泵位跟随写入值；
  * - 写 `plant.setpoint` → auto：PI 重新接管（积分清零防切换颠簸）。初态即 auto。
+ *
+ * Phase 2（光伏因果链）：与水箱**并存于同一实例**、互不反馈。外部驱动 = 辐照 irr(当日秒)
+ * ——确定性昼夜余弦钟形（日出 06:00 / 日落 18:00、正午 1000 W/m²、夜间 0）；因果链：
+ * irr → 每逆变器功率（铭牌 × irr/1000 × 0.97，irr<50 → 0）→ 站内总有功 = 8×单机 − 厂用电（夹 ≥0）
+ * → 储能 SOC 积分（白天余量充电、夜间放电解扣厂用电，夹 10–95%）→ energy_today 积分
+ * （站内功率对时间积分，kWh，当日零点起、跨零点归零）。SOC/电量是状态积分（tick 推进），
+ * 辐照/总功率是瞬时量。当日秒相位缺省取构造时的墙钟（与 server 的 Date.now 同基准），
+ * 测试用 `pvStartDaySec` 注入固定时刻。
  */
 
 /** 模型可调参数（缺省值即演示剧本；测试与 e2e 都按缺省断言方向/幅度，不钉绝对值） */
@@ -33,6 +41,10 @@ export interface PlantPhysicsOptions {
   initialLevel?: number
   /** 初值设定水位（%） */
   initialSetpoint?: number
+  /** 光伏：起始当日秒（0–86399，当地零点起算；缺省 = 构造时的墙钟当日秒）——测试固定时刻用 */
+  pvStartDaySec?: number
+  /** 光伏：初值 SOC（%） */
+  pvInitialSoc?: number
 }
 
 export interface PlantPhysics {
@@ -44,6 +56,8 @@ export interface PlantPhysics {
   read(field: string): number | undefined
   /** 建模字段清单（realtime.valueAt 按它优先读绑定实例） */
   modeledFields(): string[]
+  /** 光伏模型的建模字段（Phase 2；realtime.valueAt 的第二优先级，与水箱字段并存于同一实例） */
+  modeledPvFields(): string[]
   /** 回固定初态 */
   reset(): void
 }
@@ -55,6 +69,13 @@ const F_PUMP = 'plant.pump_run'
 const F_SET = 'plant.setpoint'
 const MODELED = [F_LEVEL, F_FLOW, F_PUMP, F_SET] as const
 
+/** 光伏模型字段名（devid = pv_model，realtime.ts SIM_DEVICES 有对应设备条目） */
+const F_IRR = 'pv_model.irradiance'
+const F_PKW = 'pv_model.pv_total_kw'
+const F_PSOC = 'pv_model.soc'
+const F_PEN = 'pv_model.energy_today'
+const PV_MODELED = [F_IRR, F_PKW, F_PSOC, F_PEN] as const
+
 /** PI + PWM 缺省参数：Kp 使 5% 偏差即饱和（快速趋近），Ki 消 P 残差（稳态贴设定） */
 const MAX_FLOW = 120
 const DRAIN = 40
@@ -65,8 +86,25 @@ const KI = 0.01
 const INTEGRAL_LIMIT = 120 // ×KI = 1.2 > 1：积分不会顶满饱和输出
 const PWM_PERIOD = 10
 const DT_CAP = 30
+
+// ── 光伏缺省参数（量纲对齐 iot-catalog PV_DEVICES：8×115 kWp、Victron 61 kWh） ──
+const PV_INVERTERS = 8
+const PV_NAMEPLATE_KW = 115 // 每台铭牌（对齐 pv_inv*.kw 量程上限）
+const PV_DERATING = 0.97 // 综合效率
+const PV_IRR_CUTOFF = 50 // W/m²——弱辐照不出力
+const PV_NOON_IRR = 1000 // 正午峰值辐照（W/m²）
+const PV_HOUSE_KW = 4 // 厂用电（夜间由储能放电顶上）
+const PV_CHARGE_KW = 12 // 储能最大充电功率
+const PV_DISCHARGE_KW = 10 // 储能最大放电功率
+const ESS_KWH = 61 // 储能容量
+const SOC_MIN = 10
+const SOC_MAX = 95
+const SOC_INIT = 60
+const DAY_SEC = 86400
+const NOON_SEC = 43200
+
 /** read 的显示位数（对齐 realtime 目录 dev_plant 各 tag 的 dec） */
-const DEC = { [F_LEVEL]: 1, [F_FLOW]: 1, [F_PUMP]: 0, [F_SET]: 1 } as Record<string, number>
+const DEC = { [F_LEVEL]: 1, [F_FLOW]: 1, [F_PUMP]: 0, [F_SET]: 1, [F_IRR]: 0, [F_PKW]: 1, [F_PSOC]: 2, [F_PEN]: 2 } as Record<string, number>
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v))
@@ -77,6 +115,23 @@ function round(v: number, dec: number): number {
   return Math.round(v * f) / f
 }
 
+/** 昼夜钟形辐照：整段余弦（半周期 12 h）→ 日出 06:00 / 日落 18:00、正午峰值、夜间 0（早晚平滑过渡） */
+function bellIrr(daySec: number): number {
+  const c = Math.cos((Math.PI * (daySec - NOON_SEC)) / NOON_SEC)
+  return c > 0 ? PV_NOON_IRR * c : 0
+}
+
+/** 站内总有功（kW）：8 × 单机（铭牌 × irr/1000 × derating，irr<50 → 0）− 厂用电，夹 ≥0 */
+function stationKw(irr: number): number {
+  const perInv = irr < PV_IRR_CUTOFF ? 0 : PV_NAMEPLATE_KW * (irr / PV_NOON_IRR) * PV_DERATING
+  return Math.max(0, perInv * PV_INVERTERS - PV_HOUSE_KW)
+}
+
+/** 当地当日秒（墙钟，无随机——与 server 的 Date.now 确定性基准同源） */
+function localDaySec(d: Date): number {
+  return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()
+}
+
 export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics {
   const maxFlow = opts.maxFlowLpm ?? MAX_FLOW
   const drain = opts.drainLpm ?? DRAIN
@@ -84,6 +139,32 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
   const litersPerPercent = opts.litersPerPercent ?? L_PER_PERCENT
   const initLevel = opts.initialLevel ?? 50
   const initSetpoint = opts.initialSetpoint ?? 50
+
+  // ── 光伏状态（reset 全量还原；day0 = 注入或墙钟当日秒） ──
+  const pvDay0 = (((opts.pvStartDaySec ?? localDaySec(new Date())) % DAY_SEC) + DAY_SEC) % DAY_SEC
+  const pvSoc0 = clamp(opts.pvInitialSoc ?? SOC_INIT, SOC_MIN, SOC_MAX)
+  let pvDaySec = pvDay0 // 当日秒（0..86400，tick 推进；跨零点归零当日电量）
+  let pvSoc = pvSoc0 // 储能 SOC（%）
+  let pvEnergyKwh = 0 // 今日发电量（kWh，零点起算）
+  let pvIrr = bellIrr(pvDay0) // 瞬时辐照（构造即采样，read 不要求先 tick）
+  let pvKw = stationKw(pvIrr) // 瞬时站内总有功
+
+  /** 光伏子模型推进：跨零点电量归零 → 采样辐照/功率 → SOC 积分（充放限功率、夹 10–95）→ 电量积分 */
+  function pvTick(dt: number): void {
+    pvDaySec += dt
+    if (pvDaySec >= DAY_SEC) {
+      pvDaySec -= DAY_SEC
+      pvEnergyKwh = 0
+    }
+    pvIrr = bellIrr(pvDaySec)
+    const perInv = pvIrr < PV_IRR_CUTOFF ? 0 : PV_NAMEPLATE_KW * (pvIrr / PV_NOON_IRR) * PV_DERATING
+    const gross = perInv * PV_INVERTERS
+    pvKw = Math.max(0, gross - PV_HOUSE_KW)
+    // 储能：白天余量充电（限充）、夜间放电解扣厂用电（限放）；ΔSOC = P/C × 100 × dt/3600
+    const pBat = clamp(gross - PV_HOUSE_KW, -PV_DISCHARGE_KW, PV_CHARGE_KW)
+    pvSoc = clamp(pvSoc + ((pBat / ESS_KWH) * 100 * dt) / 3600, SOC_MIN, SOC_MAX)
+    pvEnergyKwh += (pvKw * dt) / 3600
+  }
 
   // ── 状态（reset 全量还原，保证确定性） ──
   let level = initLevel
@@ -128,6 +209,9 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
 
       // 4) 水箱积分：净流量(LPM) → L/s(/60) → %(/litersPerPercent)，夹 0–100
       level = clamp(level + ((flow - drain) / 60 / litersPerPercent) * dt, 0, 100)
+
+      // 5) 光伏子模型（与水箱互不反馈）：辐照采样 → 功率 → SOC/电量积分
+      pvTick(dt)
     },
 
     applyWrite(field: string, value: number): boolean {
@@ -152,12 +236,20 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
         case F_FLOW: return round(flow, DEC[F_FLOW])
         case F_PUMP: return pumpOn ? 1 : 0
         case F_SET: return round(setpoint, DEC[F_SET])
+        case F_IRR: return round(pvIrr, DEC[F_IRR])
+        case F_PKW: return round(pvKw, DEC[F_PKW])
+        case F_PSOC: return round(pvSoc, DEC[F_PSOC])
+        case F_PEN: return round(pvEnergyKwh, DEC[F_PEN])
         default: return undefined
       }
     },
 
     modeledFields(): string[] {
       return [...MODELED]
+    },
+
+    modeledPvFields(): string[] {
+      return [...PV_MODELED]
     },
 
     reset(): void {
@@ -169,6 +261,11 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
       integral = 0
       pwmPhase = 0
       pumpOn = false
+      pvDaySec = pvDay0
+      pvSoc = pvSoc0
+      pvEnergyKwh = 0
+      pvIrr = bellIrr(pvDay0)
+      pvKw = stationKw(pvIrr)
     },
   }
 }

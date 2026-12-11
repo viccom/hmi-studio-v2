@@ -5,6 +5,9 @@
  * 来自 field 名的 FNV 哈希）。这让 history/batch 能按同一公式回放历史，且 e2e 可断言"有数"。
  * 例外（Phase 1 因果工艺模型，physics.ts）：`plant.*` 四个字段读绑定物理实例的状态积分
  * （命令 → 流量爬坡 → 水位响应），bindPlantPhysics 绑定后由 valueAt 优先取用——不是 t 的函数。
+ * Phase 2：同一实例的光伏子模型 `pv_model.*` 四个字段（辐照钟形 → 功率 → SOC/今日电量积分）
+ * 同规则第二优先；另加通用阈值规则（ThresholdRule/PLANT_ALARM_RULES + AlarmEngine.tickRules），
+ * 由 server tick 在 alarms.tick 旁评估——既有 flow_rate/co2/fault 剧本窗口原样保留。
  * 数据形状对齐 lib/sse.ts 实测帧（snapshot.points / datachange.changes 的 cell =
  * [ts, localTime, JSON字符串]）与 lib/alarms.ts 的告警条目/事件形状。
  *
@@ -65,6 +68,21 @@ export const SIM_DEVICES: SimDevice[] = [
       { tag: 'setpoint', label: '水位设定', unit: '%', dec: 1, min: 0, max: 100 },
     ],
   },
+  // 光伏因果模型（Phase 2，physics.ts 同一实例）：辐照钟形 → 逆变器功率 → SOC/今日电量积分。
+  // 落点与 plant 同款：独立 devid 只进 SIM_DEVICES，不动 iot-catalog 的 PV_DEVICES——
+  // pv_plant/pv_ess 被 solar-pv 画面与 e2e 投影断言引用（station_kw/irr/soc 等既有字段保留解析曲线），
+  // 新 tag 挂这里即"新增不迁移"，3D 投影设备数（24）也不受影响。
+  {
+    devid: 'pv_model',
+    ownerInst: 'sim-collector-pv',
+    desc: '光伏因果模型（辐照→功率→储能 SOC/今日电量）',
+    tags: [
+      { tag: 'irradiance', label: '辐照度（模型）', unit: 'W/m²', dec: 0, min: 0, max: 1200 },
+      { tag: 'pv_total_kw', label: '站点总功率（模型）', unit: 'kW', dec: 1, min: 0, max: 925 },
+      { tag: 'soc', label: '储能 SOC（模型）', unit: '%', dec: 2, min: 0, max: 100 },
+      { tag: 'energy_today', label: '今日发电量（模型）', unit: 'kWh', dec: 2, min: 0, max: 8000 },
+    ],
+  },
 ]
 
 const ALL = new Map<string, { dev: SimDevice; tag: TagMeta }>()
@@ -101,13 +119,16 @@ export function applyCommand(field: string, value: number, nowMs = Date.now()): 
 // ── 因果物理实例绑定（Phase 1，physics.ts） ─────────────────────────────────
 // server.ts 起服务时 bind 权威实例（命令落这里、SSE 拍 tick 推进）；
 // 浏览器侧 sim-curve.ts bind 一个无命令的预览实例（同一模型代码，避免"两套曲线"回归）。
+// Phase 2：同一实例还携带光伏子模型（modeledPvFields），绑定后一并登记到 pvModeledSet。
 let plantPhysics: PlantPhysics | null = null
 let modeledSet = new Set<string>()
+let pvModeledSet = new Set<string>()
 
-/** 绑定/解绑（null）因果物理实例；绑定后 valueAt 对 modeledFields 优先读实例状态 */
+/** 绑定/解绑（null）因果物理实例；绑定后 valueAt 对 modeledFields/modeledPvFields 优先读实例状态 */
 export function bindPlantPhysics(inst: PlantPhysics | null): void {
   plantPhysics = inst
   modeledSet = inst ? new Set(inst.modeledFields()) : new Set()
+  pvModeledSet = inst ? new Set(inst.modeledPvFields()) : new Set()
 }
 
 /** 当前绑定的物理实例（server.close 只在绑定的仍是自己时解绑） */
@@ -149,7 +170,8 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
   const { tag } = hit
   // 因果工艺模型（physics.ts）优先：绑定实例的字段读状态积分，不走解析曲线。
   // 已知限制（Phase 1）：t 对这些字段无效——history 回放 dev_plant 只能取"当前"权威状态。
-  if (modeledSet.has(field)) {
+  // Phase 2：pv_model.*（光伏子模型，同一实例）同规则第二优先。
+  if (modeledSet.has(field) || pvModeledSet.has(field)) {
     const v = plantPhysics?.read(field)
     if (v !== undefined) return v
   }
@@ -262,9 +284,38 @@ export interface SimAlarm {
 
 interface ActiveAlarm extends SimAlarm { count: number }
 
+/**
+ * 通用阈值规则（Phase 2）：进 tick 的模型量告警——与目录 LIMITS 剧本（tick 对 catalog 点位的
+ * 真实评估）互补，只增不改（flow_rate/co2/fault 剧本窗口原样保留）。规则按 field 从取值函数
+ * 读当前值，连续 debounce 拍越限才 fire（去抖防边界抖动），回落到阈值 ∓ hysteresis 以内自动 clear。
+ */
+export interface ThresholdRule {
+  /** 告警 key（不得与目录 `${field}.{hh|h|l|ll}` 形态撞车——用 hi/lo 等自有后缀） */
+  key: string
+  field: string
+  op: '>=' | '<=' | '>' | '<'
+  threshold: number
+  level: 'info' | 'warn' | 'error'
+  message: string
+  /** 连续越限拍数去抖（缺省 3） */
+  debounce?: number
+  /** 恢复回差（越限方向内缩，缺省 1） */
+  hysteresis?: number
+}
+
+/** Phase 2 缺省规则：水箱高/低液位 + 储能低电量（文案只作提示，e2e 断言 key 存在性） */
+export const PLANT_ALARM_RULES: ThresholdRule[] = [
+  { key: 'plant.level.hi', field: 'plant.level', op: '>=', threshold: 85, level: 'warn', message: '水箱液位高（≥85%）' },
+  { key: 'plant.level.lo', field: 'plant.level', op: '<=', threshold: 15, level: 'warn', message: '水箱液位低（≤15%）' },
+  { key: 'pv_model.soc.lo', field: 'pv_model.soc', op: '<=', threshold: 15, level: 'warn', message: '储能低电量（SOC≤15%）' },
+]
+
 export class AlarmEngine {
   private actives = new Map<string, ActiveAlarm>()
   private listeners = new Set<(e: { action: 'fire' | 'clear'; key: string; level?: string; source?: string; message?: string; ts?: string }) => void>()
+  /** Phase 2 阈值规则与其去抖状态（key → 连续越限拍数） */
+  private rules: ThresholdRule[] = []
+  private ruleStreak = new Map<string, number>()
 
   onEvent(fn: (e: { action: 'fire' | 'clear'; key: string; level?: string; source?: string; message?: string; ts?: string }) => void): () => void {
     this.listeners.add(fn)
@@ -322,6 +373,53 @@ export class AlarmEngine {
       } else if (!seen.has(key) && this.actives.has(key)) {
         this.actives.delete(key)
         for (const fn of this.listeners) fn({ action: 'clear', key })
+      }
+    }
+  }
+
+  /** 注册一条阈值规则（server 启动时装配；事件形状与 tick/注入路径完全一致） */
+  addThresholdRule(rule: ThresholdRule): void {
+    this.rules.push(rule)
+  }
+
+  /**
+   * 逐拍评估阈值规则（server tick 在 alarms.tick 旁调用；取值函数注入——模型量不经目录曲线）。
+   * 连续 debounce 拍越限才 fire；恢复 = 回落到阈值 ∓ hysteresis 以内即 clear。
+   * 取值缺失（null/非数值）不触发也不清除：数据缺失时告警状态保持、去抖清零。
+   */
+  tickRules(tSec: number, valueOf: (field: string) => number | string | boolean | null): void {
+    const iso = new Date(tSec * 1000).toISOString()
+    for (const rule of this.rules) {
+      const raw = valueOf(rule.field)
+      const v = typeof raw === 'number' ? raw : Number(raw)
+      if (raw === null || raw === undefined || typeof raw === 'boolean' || !Number.isFinite(v)) {
+        this.ruleStreak.set(rule.key, 0)
+        continue
+      }
+      const hit = rule.op === '>=' ? v >= rule.threshold
+        : rule.op === '<=' ? v <= rule.threshold
+          : rule.op === '>' ? v > rule.threshold
+            : v < rule.threshold
+      const active = this.actives.get(rule.key)
+      if (hit) {
+        const streak = (this.ruleStreak.get(rule.key) ?? 0) + 1
+        this.ruleStreak.set(rule.key, streak)
+        if (!active && streak >= (rule.debounce ?? 3)) {
+          this.actives.set(rule.key, { key: rule.key, level: rule.level, source: rule.field, message: rule.message, ts: iso, count: 1 })
+          for (const fn of this.listeners) fn({ action: 'fire', key: rule.key, level: rule.level, source: rule.field, message: rule.message, ts: iso })
+        } else if (active) {
+          active.count += 1
+        }
+        continue
+      }
+      this.ruleStreak.set(rule.key, 0)
+      if (active) {
+        const hyst = rule.hysteresis ?? 1
+        const inside = rule.op === '>=' || rule.op === '>' ? v < rule.threshold - hyst : v > rule.threshold + hyst
+        if (inside) {
+          this.actives.delete(rule.key)
+          for (const fn of this.listeners) fn({ action: 'clear', key: rule.key })
+        }
       }
     }
   }

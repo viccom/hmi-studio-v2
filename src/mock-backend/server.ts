@@ -19,7 +19,7 @@
  */
 import http from 'node:http'
 import { MockDb, HttpError } from './store'
-import { SIM_DEVICES, snapshotPoints, cellAt, valueAt, applyCommand, processDueCommands, bindPlantPhysics, boundPlantPhysics, isWritableField, AlarmEngine } from './realtime'
+import { SIM_DEVICES, snapshotPoints, cellAt, valueAt, applyCommand, processDueCommands, bindPlantPhysics, boundPlantPhysics, isWritableField, AlarmEngine, PLANT_ALARM_RULES } from './realtime'
 import { createPlantPhysics } from './physics'
 import { seedAll } from './seed'
 
@@ -79,6 +79,8 @@ export function createSimServer(opts: SimServerOptions = {}): {
   const db = new MockDb()
   const alarms = new AlarmEngine()
   seedAll(db)
+  // 阈值规则（Phase 2）：水箱高/低液位 + 储能低电量——事件形状与目录剧本完全一致
+  for (const r of PLANT_ALARM_RULES) alarms.addThresholdRule(r)
 
   // 因果工艺模型（Phase 1）：服务进程里的权威实例——命令（plant.pump_run/setpoint）落这里，
   // SSE 每拍 tick 推进；realtime.valueAt 经 bindPlantPhysics 读它的状态。close 时若绑定仍是
@@ -131,7 +133,8 @@ export function createSimServer(opts: SimServerOptions = {}): {
   const nudge = (): void => { nudgePending = true }
 
   // SSE 拍即物理拍：dt 用真实时钟差值（dev 1s / e2e 500ms 两种 interval 都成立），截到 5 s
-  // 防长暂停后跳大步。顺序：先兑现到点的 plant 命令 → tick 推进物理 → 再推数据帧（帧反映新状态）。
+  // 防长暂停后跳大步。顺序：先兑现到点的 plant 命令 → tick 推进物理 → 目录剧本告警 +
+  // Phase 2 阈值规则（取值经 valueAt 优先读物理状态）→ 再推数据帧（帧反映新状态）。
   let lastTickMs = Date.now()
   const timer = setInterval(() => {
     const nowMs = Date.now()
@@ -140,6 +143,7 @@ export function createSimServer(opts: SimServerOptions = {}): {
     lastTickMs = nowMs
     const t = sec()
     alarms.tick(t)
+    alarms.tickRules(t, (f) => valueAt(f, t))
     pushDatachanges()
     if (nudgePending) { nudgePending = false; pushDatachanges() }
   }, opts.interval ?? 1000)

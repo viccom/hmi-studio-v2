@@ -4,7 +4,7 @@
 // 2. 吸水罐液位是演示剧本：4 分钟周期内在 8–92% 之间往复（2D 液柱与 3D 罐体液面都要看得见升降）；
 // 3. 命令位优先于曲线：applyCommand 生效后 valueAt 返回命令值（bool 位同样适用）。
 import { describe, it, expect } from 'vitest'
-import { valueAt, applyCommand } from './realtime'
+import { valueAt, applyCommand, AlarmEngine, PLANT_ALARM_RULES } from './realtime'
 
 describe('仿真曲线：确定性', () => {
   it('同一时刻同一字段取值恒等', () => {
@@ -77,5 +77,89 @@ describe('命令位优先', () => {
     expect(Number(valueAt('dev_wm1.valve_status', 1))).toBe(1)
     applyCommand('dev_wm1.valve_status', 0, 0)
     expect(Number(valueAt('dev_wm1.valve_status', 1))).toBe(0)
+  })
+})
+
+// ── Phase 2：AlarmEngine 通用阈值规则（进 tick 的模型量告警；既有剧本窗口不在此路径） ──
+describe('AlarmEngine 阈值规则（连续 3 拍去抖、恢复自动清除）', () => {
+  const mkEngine = (): AlarmEngine => {
+    const e = new AlarmEngine()
+    for (const r of PLANT_ALARM_RULES) e.addThresholdRule(r)
+    return e
+  }
+
+  it('缺省规则就位：高/低液位 + 储能低电量三条，key 不与目录 LIMITS 后缀撞车', () => {
+    expect(PLANT_ALARM_RULES.map((r) => r.key)).toEqual(['plant.level.hi', 'plant.level.lo', 'pv_model.soc.lo'])
+    for (const r of PLANT_ALARM_RULES) {
+      expect(['hh', 'h', 'l', 'll']).not.toContain(r.key.slice(r.key.lastIndexOf('.') + 1))
+    }
+  })
+
+  it('连续 3 拍越限才 fire；第 1/2 拍不 fire（去抖）', () => {
+    const e = mkEngine()
+    const events: string[] = []
+    e.onEvent((ev) => events.push(ev.action))
+    const vals = new Map<string, number>([['plant.level', 90]])
+    const valueOf = (f: string): number | null => vals.get(f) ?? null
+    e.tickRules(1000, valueOf)
+    e.tickRules(1001, valueOf)
+    expect(e.list().find((a) => a.key === 'plant.level.hi')).toBeUndefined()
+    e.tickRules(1002, valueOf)
+    const hit = e.list().find((a) => a.key === 'plant.level.hi')
+    expect(hit).toBeDefined()
+    expect(hit!.level).toBe('warn')
+    expect(hit!.source).toBe('plant.level')
+    expect(events).toEqual(['fire'])
+  })
+
+  it('恢复清除带回差：回落到 84.5（阈值 85 − 回差 1 内）不清；回到 50 才清', () => {
+    const e = mkEngine()
+    const events: string[] = []
+    e.onEvent((ev) => events.push(ev.action))
+    const vals = new Map<string, number>([['plant.level', 90]])
+    const valueOf = (f: string): number | null => vals.get(f) ?? null
+    for (let i = 0; i < 3; i++) e.tickRules(1000 + i, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(true)
+    vals.set('plant.level', 84.5)
+    e.tickRules(1010, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(true)
+    vals.set('plant.level', 50)
+    e.tickRules(1011, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(false)
+    expect(events).toEqual(['fire', 'clear'])
+  })
+
+  it('低液位 ≤15 与储能低电量 ≤15 同机制触发与清除', () => {
+    const e = mkEngine()
+    const vals = new Map<string, number>([['plant.level', 10], ['pv_model.soc', 12]])
+    const valueOf = (f: string): number | null => vals.get(f) ?? null
+    for (let i = 0; i < 3; i++) e.tickRules(2000 + i, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.lo')).toBe(true)
+    expect(e.list().some((a) => a.key === 'pv_model.soc.lo')).toBe(true)
+    vals.set('pv_model.soc', 60)
+    e.tickRules(2010, valueOf)
+    expect(e.list().some((a) => a.key === 'pv_model.soc.lo')).toBe(false)
+    expect(e.list().some((a) => a.key === 'plant.level.lo')).toBe(true)
+  })
+
+  it('取值缺失（null）不触发也不清除：活跃规则保持、去抖清零', () => {
+    const e = mkEngine()
+    const vals = new Map<string, number>([['plant.level', 90]])
+    const valueOf = (f: string): number | null => vals.get(f) ?? null
+    for (let i = 0; i < 3; i++) e.tickRules(1000 + i, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(true)
+    vals.delete('plant.level')
+    e.tickRules(1010, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(true) // 数据缺失 → 保持
+    e.tickRules(1011, valueOf)
+    e.tickRules(1012, valueOf)
+    vals.set('plant.level', 90)
+    e.tickRules(1013, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(true) // 恢复取值后仍活跃
+    e.tickRules(1014, valueOf)
+    e.tickRules(1015, valueOf)
+    vals.set('plant.level', 50) // 回差内 → 清除
+    e.tickRules(1016, valueOf)
+    expect(e.list().some((a) => a.key === 'plant.level.hi')).toBe(false)
   })
 })

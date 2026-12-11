@@ -11,6 +11,7 @@ import { loginSim, simApi, type SimApi } from './helpers'
  * 1% 水位 8 L → 满泵净升 ~0.167%/s、纯外排降 ~0.083%/s。
  * 链路时延：命令 ack 300ms + 生效 500ms + SSE 拍 500ms（e2e SIM_INTERVAL=500）。
  * 本 spec 的用例有先后依赖（同一条权威物理状态线），workers=1 下按文件内顺序串行执行。
+ * 末组「阈值告警进 tick」（Phase 2）依赖前组留下的 ~50% 液位起点，并把 setpoint 收回 50 收尾。
  */
 
 /** 读某 plant 字段当前值；失败返回 null（交给 expect.poll 重试） */
@@ -98,5 +99,40 @@ test.describe('因果工艺模型（水箱/泵/PID）', () => {
     expect(l2).not.toBeNull()
     await expect.poll(async () => await field(api, 'level'), { timeout: 45_000 })
       .toBeLessThan(l2!)
+  })
+})
+
+/**
+ * 阈值告警进 tick（Phase 2，PLANT_ALARM_RULES + AlarmEngine.tickRules）：
+ * 写 setpoint=95 把液位从 ~50 拉过 85 → `plant.level.hi` 告警出现；回 setpoint=50 →
+ * 泵停、液位跌出回差（85−1）→ 告警自动清除。断言告警 key 存在性，不钉文案全字。
+ * 物理节奏决定耗时：满泵净升 ~0.167%/s（~3.5 min 到 85）、纯外排降 ~0.083%/s——
+ * 两条用例各自放宽 test.setTimeout，先 fire 后 clear 串行依赖同一物理状态线。
+ */
+test.describe('阈值告警进 tick（plant.level.hi）', () => {
+  test('setpoint=95 → 液位越 85 → 高液位告警出现', async ({ page }) => {
+    test.setTimeout(420_000)
+    await loginSim(page)
+    const api = await simApi(page)
+    await sendCmd(api, 'setpoint', 95)
+    await expect.poll(async () => {
+      const r = await api.get('/api/v1/alarms')
+      if (!r.ok()) return false
+      const list = (await r.json()) as Array<{ key: string }>
+      return list.some((a) => a.key === 'plant.level.hi')
+    }, { timeout: 380_000 }).toBe(true)
+  })
+
+  test('回 setpoint=50 → 液位跌出回差 → 高液位告警自动清除', async ({ page }) => {
+    test.setTimeout(240_000)
+    await loginSim(page)
+    const api = await simApi(page)
+    await sendCmd(api, 'setpoint', 50)
+    await expect.poll(async () => {
+      const r = await api.get('/api/v1/alarms')
+      if (!r.ok()) return false
+      const list = (await r.json()) as Array<{ key: string }>
+      return !list.some((a) => a.key === 'plant.level.hi')
+    }, { timeout: 200_000 }).toBe(true)
   })
 })
