@@ -23,6 +23,7 @@ import { buildIotBiStationScreen } from '../screen-assets/iot-bi-screen'
 import { buildDemoScreen, buildCatalogScreen } from '../screen-assets/demo-screen'
 import { buildTwinDemoScreen, buildTwinTemplateScreen, buildValveShowcaseScreen } from '../screen-assets/twin-demo'
 import { buildSolarPvScreen } from '../screen-assets/solar-pv'
+import { buildPlantDemoScreen } from '../screen-assets/plant-demo'
 import { buildHomeScreens } from '../screen-assets/home-screens'
 import { buildPlantScene } from '../modules3d/adapter/plant-scene'
 
@@ -54,6 +55,9 @@ export function seedAll(db: MockDb): void {
   put('screens', 'valve-showcase', buildValveShowcaseScreen() as unknown as Record<string, unknown>)
   // 光伏电站（2026-12-09）：纯 2D 组态 + 自动 3D 投影（对标 voltrus 的 solar_pv 页面）
   put('screens', 'solar-pv', buildSolarPvScreen() as unknown as Record<string, unknown>)
+  // 水箱工艺演示（2026-12-11）：仿真设备 plant 的因果模型画面（plant.level/flow 只读，
+  // plant.pump_run/setpoint 可写）——组态源 src/screen-assets/plant-demo.ts，纯注册图元 + binds
+  put('screens', 'plant-demo', buildPlantDemoScreen() as unknown as Record<string, unknown>)
 
   const home = buildHomeScreens()
   put('screens', 'home-meter-power', home.power as unknown as Record<string, unknown>)

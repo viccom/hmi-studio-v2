@@ -32,7 +32,11 @@ const capColor = computed(() => props.fill ?? '#1677ff')
     <circle cx="40" cy="40" r="28" fill="#1c2128" />
     <!-- 按钮帽：按下沿 y 轴下沉 2px + 缩径（视觉行程） -->
     <circle :cx="40" :cy="pressed ? 42 : 38" r="24" :fill="capColor" stroke="rgba(0,0,0,0.45)" stroke-width="1.5" />
-    <circle v-if="!pressed" :cx="40" :cy="38" r="24" fill="rgba(255,255,255,0.12)" />
+    <!-- 帽面高光圈：**恒在 DOM 里**（按下时只改 fill 透明度，不用 v-if 摘节点）——
+         v-if 会在 pointerdown 与 mouseup 之间替换 DOM，浏览器据此判定
+         「按下目标已消失」而不派发 click 事件 → 运行页点按钮无命令下发。
+         恒在 + 改属性 = DOM 稳定，click 照常派发，视觉一致。 -->
+    <circle :cx="40" :cy="pressed ? 42 : 38" r="24" :fill="pressed ? 'transparent' : 'rgba(255,255,255,0.12)'" />
     <!-- 帽面高光（定色件） -->
     <ellipse :cx="40" :cy="pressed ? 34 : 30" rx="14" ry="7" fill="rgba(255,255,255,0.22)" />
     <!-- 标签（真 text，vue 型合法） -->
