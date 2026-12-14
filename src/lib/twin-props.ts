@@ -10,7 +10,7 @@
  *   是三条人工路径里的第一条（另两条：导入 GLB 资产 → `glb:` 键；外部工具产 GLB 再导入）。
  */
 import { twinOverrideErrors } from '@iotgit/hmi-core/twin'
-import type { TwinItemOverride, TwinOrientation } from '@iotgit/hmi-core/twin'
+import type { TwinItemOverride, TwinOrientation, TwinTransformDelta } from '@iotgit/hmi-core/twin'
 
 /**
  * 朝向的"默认"用非空哨兵 `inherit`：el-select 把空串当成"没有值"（显示占位符——实测是英文
@@ -31,6 +31,9 @@ export interface TwinOverrideDraft {
 
 export const OFFSET_LIMIT_M = 1
 export const YAW_LIMIT_DEG = 180
+
+/** 平移写回精度（米）：射线给的增量是浮点，按毫米取整，免得文档里躺着一串 0.30000000000000004 */
+const OFFSET_PRECISION = 1000
 
 export const EMPTY_DRAFT: TwinOverrideDraft = {
   label: '', model: 'inherit', orientation: 'inherit', yawDeg: 0, offsetX: 0, offsetZ: 0, hidden: false,
@@ -92,6 +95,58 @@ export function mergeTwinOverride(prev: unknown, draft: TwinOverrideDraft): Twin
 export function foreignOverrideKeys(prev: unknown): string[] {
   if (!prev || typeof prev !== 'object' || Array.isArray(prev)) return []
   return Object.keys(prev).filter((key) => !(UI_OWNED_KEYS as readonly string[]).includes(key))
+}
+
+/** 一次 3D 拖拽的位姿增量：直接用内核 `MtTwinViewer` 的 `transform` 事件载荷类型（R57），
+ *  这里只做别名再导出——事件形状由内核定义，宿主不复制第二份定义 */
+export type { TwinTransformDelta }
+
+/** 限幅（含非有限数兜底为 0）：拖出量程就停在边界上——文档回推后设备会落回该位置，是可见的反馈 */
+function clamp(v: number, limit: number): number {
+  if (!Number.isFinite(v)) return 0
+  return Math.max(-limit, Math.min(limit, v))
+}
+
+/** 按精度取整（默认毫米）：射线增量是浮点，不取整会在文档里留下 0.30000000000000004 这种噪音 */
+function round(v: number, precision = OFFSET_PRECISION): number {
+  const r = Math.round(v * precision) / precision
+  return Object.is(r, -0) ? 0 : r
+}
+
+/**
+ * 把一次拖拽的增量加到图元已有的 `twin3d` 覆写上（R57 的写回核心，纯函数）。
+ *
+ * 为什么是「加」而不是「赋值」：内核给的增量相对**本次手势开始前**的投影结果，而设备的绝对
+ * 位置 = 2D 盒子投影 + 当前覆写，只有宿主读得到当前覆写是多少。连续拖两次要能累加，
+ * 第二次不能把第一次抹掉。
+ *
+ * 规则：
+ * - `offset` / `yawDeg` 逐分量累加后按宿主量程限幅（±1 m / ±180°），平移取整到毫米；
+ * - 归零的分量删键，两个分量都零就删掉整个 `offset`（回到 2D 原位时不留覆写）；
+ * - **其余键（`model` / `extents` / `label` / `hidden` / `orientation`）原样保留**——拖拽只改位姿；
+ * - 全部抵消时返回 `undefined`（调用方据此删掉图元顶层的 `twin3d`）。
+ *
+ * 不做"回到生成序即删键"的完整 prune：那需要传投影基线，而拖拽改的恰恰是基线之外的
+ * 相对量（offset / yaw 的基线恒为 0），逐值判零就是正确的 prune。
+ */
+export function applyTransformDelta(prev: unknown, delta: TwinTransformDelta): TwinItemOverride | undefined {
+  const base: TwinItemOverride =
+    prev && typeof prev === 'object' && !Array.isArray(prev) ? { ...(prev as TwinItemOverride) } : {}
+  const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+
+  const prevOffset = prev && typeof prev === 'object' && !Array.isArray(prev)
+    ? ((prev as TwinItemOverride).offset ?? {})
+    : {}
+  const x = round(clamp(num(prevOffset.x) + delta.offsetX, OFFSET_LIMIT_M))
+  const z = round(clamp(num(prevOffset.z) + delta.offsetZ, OFFSET_LIMIT_M))
+  if (x || z) base.offset = { ...(x ? { x } : {}), ...(z ? { z } : {}) }
+  else delete base.offset
+
+  const yaw = clamp(num(base.yawDeg) + delta.yawDeg, YAW_LIMIT_DEG)
+  if (yaw) base.yawDeg = yaw
+  else delete base.yawDeg
+
+  return Object.keys(base).length ? base : undefined
 }
 
 /**

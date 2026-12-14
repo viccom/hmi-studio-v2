@@ -18,8 +18,9 @@ import { twinReport } from '../twin/report'
 import { registerDemoTwinModels } from '../twin/custom-models'
 import { demoPointValues, demoTick } from '../lib/sim-curve'
 import {
-  buildOverride, draftOf, EMPTY_DRAFT, foreignOverrideKeys, mergeTwinOverride, OFFSET_LIMIT_M,
+  applyTransformDelta, buildOverride, draftOf, EMPTY_DRAFT, foreignOverrideKeys, mergeTwinOverride, OFFSET_LIMIT_M,
   overrideWarnings, validateOverride, YAW_LIMIT_DEG, type TwinOverrideDraft, type TwinOrientationDraft,
+  type TwinTransformDelta,
 } from '../lib/twin-props'
 import { modelKeyGroups, modelKeyLabel } from '../lib/model-key-options'
 import { assetKey, importGlbAsset, registerSavedGlbAssets, type GlbAsset } from '../twin/glb-assets'
@@ -144,6 +145,30 @@ const selId = computed(() => last3dSelected.value ?? (props.selection.length ===
 function onViewerSelect(id: string | null): void {
   last3dSelected.value = id
   if (id && tab.value === 'preview') pickTab('props')
+}
+
+// ── R57：3D 摆位（拖拽改位置 / Shift 拖拽转朝向）──
+/**
+ * 摆位开关。缺省关——预览页默认是"看"，不是"改"；开着时按住设备的手势归摆位，
+ * 轨道相机自动让位（内核 R57）。写回仍是 K1 三件套：`patchItem` + `commitHistory`，
+ * 所以撤销 / 重做 / 保存 / 变更日志全都天然接得上，不存在第二条持久化通路。
+ */
+const placing = ref(false)
+/**
+ * 内核给的是**相对本次手势开始前**的增量（米 / 度）：设备的绝对位置 = 2D 盒子投影 +
+ * 当前 `twin3d` 覆写，只有本仓读得到覆写是多少，所以"加上去 + 限幅"必须在宿主做
+ * （`applyTransformDelta`）。写回后文档回推，设备落到限幅后的位置——拖出 ±1 m 会被
+ * 弹回边界，这本身就是量程反馈，不额外弹提示（连续越界时会刷屏）。
+ */
+async function onTransform(id: string, delta: TwinTransformDelta): Promise<void> {
+  if (!placing.value || !props.editor) return
+  const item = props.editor.getItem(id)
+  if (!item) return // 拖到一半设备被删了：增量作废
+  const next = applyTransformDelta(item.twin3d, delta)
+  if (twin3dKey(next) === twin3dKey(item.twin3d)) return // 限幅后没变化：不写、不记撤销步
+  if (!props.editor.patchItem(id, { twin3d: next })) return
+  await props.editor.commitHistory()
+  if (selId.value === id) reload() // 3D 属性页的平移 / 偏航草稿跟着刷新
 }
 const draft = reactive<TwinOverrideDraft>({ ...EMPTY_DRAFT })
 const itemTag = ref('')
@@ -293,12 +318,18 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
         :doc-key="docKey"
         :classify="classifyTwin"
         :kpis="kpis"
+        :draggable="placing"
         title="编辑预览"
         @select="onViewerSelect"
+        @transform="onTransform"
       />
       <label class="tp-demo">
         <input v-model="demo" type="checkbox" data-testid="tp-demo" />
         演示数据
+      </label>
+      <label class="tp-placing" data-testid="tp-placing-row" title="按住设备沿地面拖动改位置；Shift + 拖动按 15° 转朝向">
+        <input v-model="placing" type="checkbox" data-testid="tp-placing" />
+        3D 摆位
       </label>
       <div v-if="!demo" class="tp-note">演示数据已关闭：设备显示离线。勾选「演示数据」看运行 / 流动 / 液位。</div>
     </div>
@@ -448,6 +479,14 @@ const ORIENTATIONS: Array<{ value: TwinOrientationDraft; label: string }> = [
   display: inline-flex; gap: 4px; align-items: center;
   color: #cfe0f0; font-size: 11px; background: rgba(10, 16, 24, 0.72);
   padding: 3px 8px; border-radius: 4px;
+}
+/* 摆位开关：贴右下——左下已被内核的图例 / 导航条与本页的「演示数据」占满（内核 R49 就是为避让改到左下的）。
+   右上是 KPI 条，只有右下角空着。 */
+.tp-placing {
+  position: absolute; right: 10px; bottom: 10px; z-index: 30;
+  display: inline-flex; gap: 4px; align-items: center;
+  color: #cfe0f0; font-size: 11px; background: rgba(10, 16, 24, 0.72);
+  padding: 3px 8px; border-radius: 4px; cursor: pointer;
 }
 .tp-note { color: var(--el-text-color-secondary); font-size: 11px; padding: 6px 10px; }
 .tp-note:last-of-type { padding-bottom: 2px; }

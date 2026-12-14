@@ -394,6 +394,112 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
     const saved = await saveAndGet(page)
     expect('twin3d' in itemOf(saved, 'dev_em1')).toBe(false)
   })
+
+  /**
+   * R57：3D 摆位（内核 CHANGES R57）。这一段只能靠真浏览器验——jsdom 里 WebGL 起不来，
+   * 「pointerdown 走 capture 才能赶在 OrbitControls 之前接管手势」「按住设备拖拽时相机不许转」
+   * 这两条都是 DOM 事件时序，替身舞台测不到。
+   *
+   * 判据一律走**库里的文档真相**（saveAndGet），不看画面像素：拖拽的产物是 `twin3d.offset`，
+   * 写回通路就是 K1 三件套（patchItem + commitHistory），与 3D 属性页共用一条。
+   */
+  test('3D 摆位：按住设备拖地面 → twin3d.offset 落档并持久；关掉后同样拖拽不改文档', async ({ page }) => {
+    await loginSim(page)
+    await seed(page)
+    await openEditor(page)
+    await page.getByTestId('edit-mode-both').click()
+    const view = page.getByTestId('twin-pane-host').getByTestId('twin-view')
+    await expect(view).toBeVisible({ timeout: 40_000 })
+
+    // 开关默认关：只读预览不该多一行手势说明（内核 R57 的提示挂在标题卡里）
+    await expect(view.getByTestId('twin-drag-hint')).toHaveCount(0)
+    await page.getByTestId('tp-placing').check()
+    await expect(view.getByTestId('twin-drag-hint')).toContainText('Shift')
+
+    // 罐子最高，铭牌下方一点必然命中模型本体（铭牌是 DOM 叠层，点它会走选中而不是拖拽）
+    const plate = view.locator('[data-testid="twin-plate"]', { hasText: 'ah-tank' }).first()
+    const box = await plate.boundingBox()
+    if (!box) throw new Error('3D 里找不到罐子的铭牌')
+    const grab = { x: box.x + box.width / 2, y: box.y + box.height + 12 }
+
+    await page.mouse.move(grab.x, grab.y)
+    await page.mouse.down()
+    await page.mouse.move(grab.x + 150, grab.y, { steps: 10 }) // 远超 ±1 m 量程，必然撞限幅
+    await page.mouse.up()
+    await page.waitForTimeout(800) // 去抖推文档 + 一次投影
+
+    const dragged = await saveAndGet(page)
+    const offset = (itemOf(dragged, 'dev_pt1').twin3d ?? {}).offset as { x?: number; z?: number }
+    expect(offset, '拖拽没写出 offset：手势没被摆位接管（capture 时序或拾取失效）').toBeTruthy()
+    // 屏幕上的水平拖拽投到地面后落在 x 还是 z，取决于相机方位角（用户可转）——不断言方向，
+    // 只断言「真的挪了」且「没越过宿主量程 ±1 m」（越界会被截断到边界，这里 60px 的拖距本该超界）
+    const moved = Math.hypot(offset.x ?? 0, offset.z ?? 0)
+    expect(moved).toBeGreaterThan(0.01)
+    expect(Math.abs(offset.x ?? 0)).toBeLessThanOrEqual(1)
+    expect(Math.abs(offset.z ?? 0)).toBeLessThanOrEqual(1)
+    expect([Math.abs(offset.x ?? 0), Math.abs(offset.z ?? 0)].some((v) => v === 1),
+      '150px 的拖距应当撞上限幅（否则量程这条没被检验到）').toBe(true)
+
+    // 刷新后仍在（覆写进了文档，不是运行时旁路表）
+    await page.reload()
+    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
+    await page.getByTestId('edit-mode-both').click()
+    await page.getByTestId('tp-placing').check()
+    const plate2 = page.getByTestId('twin-pane-host').getByTestId('twin-view')
+      .locator('[data-testid="twin-plate"]', { hasText: 'ah-tank' }).first()
+    await expect(plate2).toBeVisible({ timeout: 40_000 })
+    // 关掉摆位：同样的拖拽应当归轨道相机（转视角），文档一个字都不许多
+    await page.getByTestId('tp-placing').uncheck()
+    const b2 = await plate2.boundingBox()
+    await page.mouse.move(b2!.x + b2!.width / 2, b2!.y + b2!.height + 12)
+    await page.mouse.down()
+    await page.mouse.move(b2!.x + b2!.width / 2 + 60, b2!.y + b2!.height + 12, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(800)
+    const after = await saveAndGet(page)
+    expect(itemOf(after, 'dev_pt1').twin3d).toEqual(itemOf(dragged, 'dev_pt1').twin3d)
+  })
+
+  test('3D 摆位：Shift + 拖拽按 15° 改朝向；原地按下再松手仍算选中', async ({ page }) => {
+    await loginSim(page)
+    await seed(page)
+    await openEditor(page)
+    await page.getByTestId('edit-mode-both').click()
+    const view = page.getByTestId('twin-pane-host').getByTestId('twin-view')
+    await expect(view).toBeVisible({ timeout: 40_000 })
+    await page.getByTestId('tp-placing').check()
+
+    const plate = view.locator('[data-testid="twin-plate"]', { hasText: 'ah-tank' }).first()
+    const box = await plate.boundingBox()
+    if (!box) throw new Error('3D 里找不到罐子的铭牌')
+    const grab = { x: box.x + box.width / 2, y: box.y + box.height + 12 }
+
+    // Shift + 水平拖：只转朝向，不挪位置
+    await page.keyboard.down('Shift')
+    await page.mouse.move(grab.x, grab.y)
+    await page.mouse.down()
+    await page.mouse.move(grab.x + 60, grab.y, { steps: 8 })
+    await page.mouse.up()
+    await page.keyboard.up('Shift')
+    await page.waitForTimeout(800)
+    const saved = await saveAndGet(page)
+    const ov = itemOf(saved, 'dev_pt1').twin3d ?? {}
+    const yaw = Number(ov.yawDeg)
+    expect(yaw, 'Shift 拖拽没写出 yawDeg：旋转分支没接上').not.toBe(0)
+    expect(yaw % 15).toBe(0) // 步进吸附（内核 TWIN_ROTATE_STEP_DEG）
+    expect(ov.offset).toBeUndefined()
+
+    // 原地按下 + 松手（没有移动）= 一次点击：仍然选中该图元并切到 3D 属性页
+    await page.getByTestId('tp-tab-preview').click()
+    const plate2 = page.getByTestId('twin-pane-host').getByTestId('twin-view')
+      .locator('[data-testid="twin-plate"]', { hasText: 'ah-tank' }).first()
+    const b2 = await plate2.boundingBox()
+    await page.mouse.move(b2!.x + b2!.width / 2, b2!.y + b2!.height + 12)
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.waitForTimeout(400)
+    await expect(page.getByTestId('tp-props')).toContainText('dev_pt1')
+  })
 })
 
 test.describe('投影报告能指出问题（E4）', () => {
