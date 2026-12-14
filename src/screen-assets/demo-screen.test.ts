@@ -21,8 +21,9 @@ const svgItems = (items: Array<Record<string, unknown>>) => items.filter((i) => 
 const textItems = (items: Array<Record<string, unknown>>) => items.filter((i) => i.tag === 'text-vue')
 
 describe('demo-screen 取水泵房（A）', () => {
-  it('G-M3 规模：≥12 图元 = 10 自绘 svg + ≥2 值牌文本', () => {
-    expect(svgItems(itemsA)).toHaveLength(10)
+  it('G-M3 规模：≥12 图元 = 11 自绘 svg + ≥2 值牌文本', () => {
+    // 11 = 原 10 + 电气柜（2026-12-14，3D 里选中即绕铰链开柜门）
+    expect(svgItems(itemsA)).toHaveLength(11)
     expect(textItems(itemsA).length).toBeGreaterThanOrEqual(4) // 值牌×2 + 标题/标签
     expect(itemsA.length).toBeGreaterThanOrEqual(12)
     // 上画自绘图元 ⊆ 注册表（Jr 导入契约前提）——全量覆盖判据归 catalog-demo（图元陈列室）

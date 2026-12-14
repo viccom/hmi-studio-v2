@@ -1712,6 +1712,65 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "lock": false,
       "resize": true,
       "rotate": true,
+      "id": "ah-cabinet-cat-1",
+      "title": "电气柜",
+      "type": "svg",
+      "tag": "ah-cabinet",
+      "binfo": {
+        "angle": 0,
+        "width": 66,
+        "height": 96,
+        "left": 500,
+        "top": 450
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 100,
+              "unit": "%"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4"
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
       "id": "text-vue-cat-sec4",
       "title": "文字",
       "type": "vue",
@@ -4995,6 +5054,65 @@ exports[`全量快照（防漂移基线） 1`] = `
         ],
         "props": {
           "fill": "#1677ff"
+        },
+        "binds": []
+      },
+      {
+        "active": false,
+        "hide": false,
+        "lock": false,
+        "resize": true,
+        "rotate": true,
+        "id": "ah-cabinet-wdm3a-1",
+        "title": "电气柜",
+        "type": "svg",
+        "tag": "ah-cabinet",
+        "binfo": {
+          "angle": 0,
+          "width": 88,
+          "height": 128,
+          "left": 620,
+          "top": 70
+        },
+        "common_animations": {
+          "val": "",
+          "delay": "delay-0s",
+          "speed": "slow",
+          "repeat": "infinite"
+        },
+        "events": [],
+        "ports": [
+          {
+            "type": "in",
+            "position": "leftTop",
+            "offset": {
+              "x": {
+                "value": 0,
+                "unit": "px"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          },
+          {
+            "type": "out",
+            "position": "rightTop",
+            "offset": {
+              "x": {
+                "value": 100,
+                "unit": "%"
+              },
+              "y": {
+                "value": 50,
+                "unit": "%"
+              }
+            }
+          }
+        ],
+        "props": {
+          "fill": "#eef1f4"
         },
         "binds": []
       },

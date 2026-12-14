@@ -18,6 +18,7 @@ import { twinReport } from '../twin/report'
 // K4 的宿主形状（compressor）：跟 3D 的消费方走。不放 main.ts——那会把 three 拉进登录页 / 列表页的入口包。
 import { registerDemoTwinModels } from '../twin/custom-models'
 import { registerSavedGlbAssets } from '../twin/glb-assets'
+import { setGlbSelection } from '../twin/glb-models'
 import { modelsRev, registerSavedSpecs } from '../twin/spec-models'
 import { pickTwinKpis } from '../twin/kpis'
 import { screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
@@ -73,6 +74,11 @@ function setViewMode(m: ViewMode): void {
 }
 const pointStore = createPointStore()
 const twinSelected = ref<string | null>(null)
+/**
+ * 铰链件（电气柜的柜门）开合跟"当前选中"联动：运行页 3D 里点中柜子 → 柜门摆开。
+ * 与编辑器孪生窗格同一套信号源（src/twin/glb-models.ts 的 setGlbSelection）。
+ */
+watch(twinSelected, (id) => setGlbSelection(id), { immediate: true })
 /** 操作面板出现在**哪一侧**（R53）：点 2D 图元就开在 2D 面板上，点 3D 铭牌就开在 3D 面板上。
  *  之前只有一个绝对定位到整区最右的面板 → 并排时从 2D 点出的面板跑到 3D 那半边（用户反馈）。 */
 const panelSide = ref<'2d' | '3d'>('2d')
@@ -697,6 +703,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   disposed = true
+  setGlbSelection(null) // 离开运行页：别把"选中即开门"的状态留在模块里（否则下次进来柜门是开着的）
   setAgentPageScreenInfo(undefined) // 离开画面页：不把旧画面元数据带进下一次提问
   resizeObs?.disconnect()
   window.removeEventListener(BI_WINDOW_EVENT, onBiWindowChange)

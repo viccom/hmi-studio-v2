@@ -148,4 +148,26 @@ test.describe('运行页 2D/3D 三模式', () => {
     await expect(page).toHaveURL(/\/view\/twin-demo-pump\?.*mode=3d/)
     await expect(page.getByTestId('twin-view')).toBeVisible({ timeout: 40_000 })
   })
+
+  test('铰链柜门：电气柜进 3D，选中它 → 柜门摆开（宿主选中链路）', async ({ page }) => {
+    await loginSim(page)
+    // 演示画面 A（water-demo-m3）里放了一台电气柜：ah-cabinet-wdm3a-1
+    await page.goto('/view/water-demo-m3?mode=3d')
+    const host = page.getByTestId('twin-view')
+    await expect(host).toBeVisible({ timeout: 40_000 })
+
+    // 柜子确实投影进 3D（模型键 cabinet → cabinet.glb）
+    const plate = host.locator('[data-testid="twin-plate"]', { hasText: 'ah-cabinet' })
+    await expect(plate).toHaveCount(1, { timeout: 20_000 })
+
+    // 选中 = 宿主把选中 id 同步给铰链件（setGlbSelection）→ 门绕铰链摆开
+    await plate.click()
+    const panel = page.getByTestId('twin-panel')
+    await expect(panel).toBeVisible({ timeout: 10_000 })
+    await expect(panel).toContainText('ah-cabinet')
+
+    // 取消选中 → 门收回（面板一起消失）
+    await panel.getByTestId('twin-panel-close').click()
+    await expect(panel).toHaveCount(0)
+  })
 })

@@ -51,4 +51,6 @@ export function registerDemoTwinModels(): void {
   registerPvModels()
   // B2 桥（2026-12-08）：Sculta（原名 Forma）产出的 GLB 直接注册成孪生模型键（public/models/）
   registerGlbModel('forma-bracket', '/models/bracket.glb', { targetSize: 3 })
+  // 电气柜（2026-12-14）：柜门是**铰链件**——3D 里选中它就绕铰链摆开，露出柜内元件
+  registerGlbModel('cabinet', '/models/cabinet.glb', { targetSize: 2.2 })
 }

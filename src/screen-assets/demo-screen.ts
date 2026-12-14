@@ -104,6 +104,7 @@ const GAUGE = 'ah-level-gauge-wdm3a-1'
 const GATE = 'ah-gate-valve-wdm3a-1'
 const BFV = 'ah-butterfly-valve-wdm3a-1'
 const FLOW = 'ah-flow-meter-wdm3a-1'
+const CABINET = 'ah-cabinet-wdm3a-1'
 const MOTOR = 'ah-motor-wdm3a-1'
 const DISSW = 'ah-dis-switch-wdm3a-1'
 const NAV_A_ID = 'ah-nav-button-wdm3a-1'
@@ -141,6 +142,8 @@ export function buildDemoScreen(): { a: ScreenDoc; b: ScreenDoc } {
       svgItem('ah-gate-valve', GATE, { left: 460, top: 186, scale: 2 }), // 出口闸阀：常开绿（静态）
       svgItem('ah-butterfly-valve', BFV, { left: 460, top: 350, scale: 2, binds: binaryBinds(BFV, '#faad14', '#52c41a') }),
       svgItem('ah-flow-meter', FLOW, { left: 620, top: 220, scale: 1.75 }),
+      // 电气柜（2026-12-14）：3D 是 Sculta 产的 GLB，柜门是铰链件——选中它就绕铰链摆开
+      svgItem('ah-cabinet', CABINET, { left: 620, top: 70, scale: 2 }),
       // 底部：电机（整件旋转展示）+ 隔离开关（alarm 二值）+ 跳转按钮（闭环 → B）
       svgItem('ah-motor', MOTOR, { left: 80, top: 430, scale: 2.5, rotate360: true }),
       svgItem('ah-dis-switch', DISSW, { left: 470, top: 460, scale: 2, binds: binaryBinds(DISSW, '#8c8c8c', '#52c41a') }),
@@ -234,6 +237,8 @@ export function buildCatalogScreen(): ScreenDoc {
       svgItem('ah-nav-button', cid('nav-button'), { left: 150, top: 498, scale: 1.4, props: { target: DEMO_A } }),
       svgItem('ah-push-button', cid('push-button'), { left: 240, top: 464, scale: 1.2 }),
       svgItem('ah-selector-switch', cid('selector-switch'), { left: 360, top: 456, scale: 1.3 }),
+      // 电气柜（2026-12-14）：与演示画面同一台设备——3D 选中即开柜门
+      svgItem('ah-cabinet', cid('cabinet'), { left: 500, top: 450, scale: 1.5 }),
       // 分区四：三表与趋势（P2，自 y596 起——避让操作区隔离开关 y490-586）
       textItem(`text-vue-${C}-sec4`, { text: '── 三表与趋势（P2）──', left: 24, top: 600, width: 200, height: 22, fill: '#8fa3b8', fontSize: 14 }),
       // 趋势数据通道（机制展示位）：cpu_percent 绑 tick0 直写 → 环形缓冲 → 曲线（AhTrendChart 头注释）

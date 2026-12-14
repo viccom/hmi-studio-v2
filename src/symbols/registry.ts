@@ -68,6 +68,7 @@
 import type { HmiSymbol } from './types'
 import { windTurbine } from './wind-turbine'
 import { bracket } from './bracket'
+import { cabinet } from './cabinet'
 import { solarArray } from './solar-array'
 import { inverter } from './inverter'
 import { transformer } from './transformer'
@@ -200,6 +201,7 @@ const SYMBOLS: HmiSymbol[] = [
   legend,
   windTurbine,
   bracket,
+  cabinet,
   solarArray,
   inverter,
   transformer,

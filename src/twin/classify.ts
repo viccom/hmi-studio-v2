@@ -98,6 +98,8 @@ const AH_OVERRIDES: Record<string, TwinSymbolRule> = {
   'ah-wind-turbine': { model: 'wt-turbine', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
   // Sculta 支架（B2 桥）：GLB 由 glb-models.ts 注册，模型键指向文件资产（键名 forma-bracket 为历史名）
   'ah-bracket': { model: 'forma-bracket', binding: 'none', extents: elevation },
+  // 电气柜（2026-12-14）：Sculta 产的 GLB，柜门是**铰链件**（选中即绕铰链摆开）
+  'ah-cabinet': { model: 'cabinet', binding: 'none', extents: elevation },
   // 立式容器：0 尺寸兜底
   'ah-tank': { model: 'tank', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extents: vessel },
   // 液位计：细罐当仪表读，模型键按"仪表=instrument"归类，液位角色照常

@@ -24,6 +24,7 @@ import {
 } from '../lib/twin-props'
 import { modelKeyGroups, modelKeyLabel } from '../lib/model-key-options'
 import { assetKey, importGlbAsset, registerSavedGlbAssets, type GlbAsset } from '../twin/glb-assets'
+import { setGlbSelection } from '../twin/glb-models'
 import { modelsRev, registerSavedSpecs } from '../twin/spec-models'
 import type { PaneTab } from '../lib/twin-pane-tabs'
 import TwinModelDesigner from './TwinModelDesigner.vue'
@@ -141,6 +142,12 @@ const last3dSelected = ref<string | null>(null)
 // 3D 点选优先于编辑器旧选中（两者不互相同步）；编辑器选中一变就以编辑器为准
 watch(() => props.selection, () => { last3dSelected.value = null })
 const selId = computed(() => last3dSelected.value ?? (props.selection.length === 1 ? props.selection[0] : null))
+/**
+ * 铰链件（电气柜的柜门）靠"当前选中的设备 id"开合：2D 选中与 3D 点选都算，
+ * 选中即开门、换选即收回（门的角度在模型自己的 update 里缓动）。
+ */
+watch(selId, (id) => setGlbSelection(id), { immediate: true })
+onBeforeUnmount(() => setGlbSelection(null))
 /** 3D 里点中一台设备 = 要改它：停在预览页就切到属性页（方案 §3.2-7） */
 function onViewerSelect(id: string | null): void {
   last3dSelected.value = id

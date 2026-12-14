@@ -1,0 +1,38 @@
+# cabinet.sculta —— 带铰链柜门的电气柜（孪生线 3D 模型键 `cabinet` 的形状源）
+# 再生成（cwd = hmi-studio-v2/public/models，sculta ≥0.4.6 或本仓 target/release）：
+#   sculta eval --strict --scene --out cabinet.glb cabinet.sculta
+# 改形状 = 改这个文件重跑，别手改 .glb。
+#
+# 单位：米。柜体 0.60(宽 x) × 0.40(深 y) × 1.80(高 z)，底座 z -0.12..0，柜门正面朝 -y。
+# 铰链：柜门左侧竖直铰链。枢轴写成**世界点** (-0.29, -0.19, 0.94)——sculta 把它写进
+# node.extras.sculta.pivot 并把节点原点挪到该点，宿主据此绕竖直轴摆门（见
+# src/twin/glb-models.ts 的铰链约定）。
+#
+# 顶点色（COLOR_0）：壳体与门板用 `vcolor(ao=1)` 烘一遍底/侧 AO，让素模也有体积感
+# （three.js 的 GLTFLoader 会把 COLOR_0 与 baseColorFactor 相乘）。
+
+# —— 柜体壳（背板 / 两侧板 / 顶板 / 底板）——
+cab_back = box(0.60, 0.02, 1.80, at=(0, 0.19, 0.90)) | mat("shell", color=(0.72, 0.74, 0.76), metallic=0.25, roughness=0.55) | vcolor(ao=1, ambient=0.42)
+cab_sl = box(0.02, 0.40, 1.80, at=(-0.29, 0, 0.90)) | mat("shell", color=(0.72, 0.74, 0.76), metallic=0.25, roughness=0.55) | vcolor(ao=1, ambient=0.42)
+cab_sr = box(0.02, 0.40, 1.80, at=(0.29, 0, 0.90)) | mat("shell", color=(0.72, 0.74, 0.76), metallic=0.25, roughness=0.55) | vcolor(ao=1, ambient=0.42)
+cab_top = box(0.60, 0.40, 0.02, at=(0, 0, 1.79)) | mat("shell", color=(0.72, 0.74, 0.76), metallic=0.25, roughness=0.55) | vcolor(ao=1, ambient=0.42)
+cab_bot = box(0.60, 0.40, 0.02, at=(0, 0, 0.01)) | mat("shell", color=(0.72, 0.74, 0.76), metallic=0.25, roughness=0.55) | vcolor(ao=1, ambient=0.42)
+
+# —— 底座（深灰，和壳体分开，好看也更像真柜）——
+cab_base = box(0.60, 0.40, 0.12, z0=-0.12) | mat("plinth", color=(0.22, 0.24, 0.27), metallic=0.1, roughness=0.9) | vcolor(ao=1, ambient=0.35)
+
+# —— 柜内元件（开门才看得见，所以放深色 + 一点铜色）——
+cab_breaker = box(0.11, 0.18, 0.26, at=(-0.12, 0, 1.10)) | mat("breaker", color=(0.18, 0.19, 0.21), roughness=0.7)
+cab_breaker2 = box(0.11, 0.18, 0.26, at=(0.12, 0, 1.10)) | mat("breaker", color=(0.18, 0.19, 0.21), roughness=0.7)
+cab_busbar = box(0.44, 0.04, 0.03, at=(0, 0.10, 1.42)) | mat("copper", color=(0.72, 0.45, 0.20), metallic=0.9, roughness=0.35)
+cab_rail = box(0.50, 0.03, 0.03, at=(0, 0.12, 0.86)) | mat("rail", color=(0.55, 0.57, 0.60), metallic=0.85, roughness=0.45)
+
+# —— 柜门（铰链件）：门板 / 把手 / 警示牌共用同一个铰链枢轴 ——
+door_panel = box(0.58, 0.02, 1.72, at=(0, -0.19, 0.94)) | mat("door", color=(0.66, 0.68, 0.71), metallic=0.25, roughness=0.5) | vcolor(ao=1, ambient=0.42) | pivot((-0.29, -0.19, 0.94))
+door_handle = box(0.03, 0.05, 0.22, at=(0.24, -0.215, 0.94)) | mat("handle", color=(0.15, 0.16, 0.18), metallic=0.7, roughness=0.4) | pivot((-0.29, -0.19, 0.94))
+door_label = box(0.16, 0.006, 0.10, at=(-0.10, -0.202, 1.52)) | mat("label", color=(0.93, 0.76, 0.12), roughness=0.6) | pivot((-0.29, -0.19, 0.94))
+door_plate = box(0.20, 0.006, 0.07, at=(-0.06, -0.202, 1.34)) | mat("plate", color=(0.88, 0.89, 0.90), roughness=0.5) | pivot((-0.29, -0.19, 0.94))
+
+# —— 层级：柜体一组，柜门一组（"hinge" 前缀 = 宿主认得的铰链件约定）——
+cabinet = group("cabinet", ["cab_back", "cab_sl", "cab_sr", "cab_top", "cab_bot", "cab_breaker", "cab_breaker2", "cab_busbar", "cab_rail"])
+door = group("hinge", ["door_panel", "door_handle", "door_label", "door_plate"])

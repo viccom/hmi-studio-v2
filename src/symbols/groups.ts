@@ -16,7 +16,9 @@ export interface SymbolGroupDef {
 export const SYMBOL_GROUP_DEFS: SymbolGroupDef[] = [
   {
     title: '过程设备',
-    ids: ['ah-pump', 'ah-fan', 'ah-agitator', 'ah-motor', 'ah-tank', 'ah-level-gauge', 'ah-wind-turbine', 'ah-bracket'],
+    ids: ['ah-pump', 'ah-fan', 'ah-agitator', 'ah-motor', 'ah-tank', 'ah-level-gauge', 'ah-wind-turbine', 'ah-bracket',
+      // 电气柜（2026-12-14）：3D 是 Sculta 产的 GLB，选中即开柜门
+      'ah-cabinet'],
   },
   {
     title: '阀门管件',

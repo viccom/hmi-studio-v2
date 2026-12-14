@@ -102,6 +102,11 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
       },
       {
         "fields": {},
+        "id": "ah-cabinet-cat-1",
+        "model": "cabinet",
+      },
+      {
+        "fields": {},
         "id": "ah-power-gauge-cat-1",
         "model": "instrument",
       },
@@ -196,6 +201,11 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
         "fields": {},
         "id": "ah-flow-meter-wdm3a-1",
         "model": "flow-meter",
+      },
+      {
+        "fields": {},
+        "id": "ah-cabinet-wdm3a-1",
+        "model": "cabinet",
       },
       {
         "fields": {},
