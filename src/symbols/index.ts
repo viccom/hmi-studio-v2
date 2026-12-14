@@ -62,6 +62,7 @@ import AhLegend from './AhLegend.vue'
 import AhDevFaceplate from './AhDevFaceplate.vue'
 import AhHistTrend from './AhHistTrend.vue'
 import AhPluginMissing from './AhPluginMissing.vue'
+import { withXmlSafeRoot } from './xml-safe-root'
 
 /**
  * 图元目录分组（定义在 groups.ts——纯 ts 无 .vue 依赖，e2e 可直接 import；
@@ -76,8 +77,15 @@ export function vueTagFor(id: string): string {
   return camel.charAt(0).toUpperCase() + camel.slice(1)
 }
 
+/** custom-svg 型图元的组件名（从注册表推导——新增图元无需再手工同步） */
+const CUSTOM_SVG_COMPONENT_NAMES = new Set(
+  allSymbols()
+    .filter((s) => s.type === 'custom-svg')
+    .map((s) => vueTagFor(s.id))
+)
+
 /** vue/custom-svg 型图元组件表（键 = PascalCase 注册名 = vueTagFor(注册项 id)） */
-export const VUE_SYMBOL_COMPONENTS: Record<string, Component> = {
+const RAW_VUE_SYMBOL_COMPONENTS: Record<string, Component> = {
   [vueTagFor('ah-digital-display')]: AhDigitalDisplay,
   [vueTagFor('ah-gauge-pressure')]: AhGaugePressure,
   [vueTagFor('ah-thermometer')]: AhThermometer,
@@ -127,6 +135,18 @@ export const VUE_SYMBOL_COMPONENTS: Record<string, Component> = {
   // 画面里出现 ah-plugin-missing 项，此组件是它们唯一的渲染出口
   [vueTagFor('ah-plugin-missing')]: AhPluginMissing,
 }
+
+/**
+ * custom-svg 图元必须过 XML 安全根：SSR 成 image/svg+xml 时，hmi-core render-item
+ * 的 scoped 样式会给单元素根注入无值 `data-v-*` 属性，XML 解析必失败。
+ * 详见 xml-safe-root.ts。
+ */
+export const VUE_SYMBOL_COMPONENTS: Record<string, Component> = Object.fromEntries(
+  Object.entries(RAW_VUE_SYMBOL_COMPONENTS).map(([name, comp]) => [
+    name,
+    CUSTOM_SVG_COMPONENT_NAMES.has(name) ? withXmlSafeRoot(comp) : comp,
+  ])
+)
 
 /** 全局组件注册（main.ts createApp 后调用一次；app.component 幂等覆盖） */
 export function registerSymbolComponents(app: App): void {
