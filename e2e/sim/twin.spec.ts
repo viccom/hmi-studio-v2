@@ -92,7 +92,7 @@ test.describe('运行页 2D/3D 三模式', () => {
     expect(in3d, '3D 点出的面板必须落在 3D pane 内').toBe(true)
   })
 
-  test('观感一致：2D/3D 同背景色，2D 按内容取景（非整画布 letterbox）', async ({ page }) => {
+  test('视觉契约：2D 侧浅底（视口=画布）、3D 侧深舞台；2D 按内容取景（非整画布 letterbox）', async ({ page }) => {
     await loginSim(page)
     await page.goto('/view/twin-demo-pump?mode=both')
     await expect(page.getByTestId('twin-view')).toBeVisible({ timeout: 40_000 })
@@ -106,40 +106,21 @@ test.describe('运行页 2D/3D 三模式', () => {
       return {
         twinBg: bg('.twin-view'),
         viewportBg: bg('.fit-viewport'),
+        canvasBg: bg('.canvasArea'),
         fit: Number(stage?.getAttribute('data-fit') ?? 0),
         contentH: stage?.getBoundingClientRect().height ?? 0,
         viewportH: viewport?.getBoundingClientRect().height ?? 0,
       }
     })
-    // DOM CSS 同色（#10151b = rgb(16, 21, 27)）
-    expect(style.twinBg).toBe(style.viewportBg)
+    // 2D 侧浅底（CANVAS_BG #F0F0F0 = rgb(240,240,240)）：视口容器与画面画布同色，
+    // 黑系描边图元（rgba(0,0,0,0.55)）在浅底上才有边界轮廓——深底时轮廓与底同色、直接消失。
+    expect(style.viewportBg).toBe('rgb(240, 240, 240)')
+    expect(style.canvasBg).toBe('rgb(240, 240, 240)')
+    // 3D 侧仍是深舞台（#10151b = rgb(16,21,27)）：2D 是「屏幕」、3D 是「舞台」，两侧刻意不同色
+    expect(style.twinBg).toBe('rgb(16, 21, 27)')
+    expect(style.twinBg).not.toBe(style.viewportBg)
     // 2D 按内容取景：缩放 > 0.52（旧整画布 contain 在半宽下只有 ~0.49；视口宽高不同会浮动）
     expect(style.fit).toBeGreaterThan(0.52)
-
-    // 渲染像素同色（R50）：3D 舞台经 tone mapping 后背景会偏亮，肉眼色差是"看"出来的——
-    // 直接取截图在两侧空白区的像素，断言 RGB 各通道差 ≤4。
-    const shot = (await page.screenshot()).toString('base64')
-    const pixels = await page.evaluate(async (b64) => {
-      const img = new Image()
-      img.src = `data:image/png;base64,${b64}`
-      await img.decode()
-      const c = document.createElement('canvas')
-      c.width = img.width; c.height = img.height
-      const ctx = c.getContext('2d')!
-      ctx.drawImage(img, 0, 0)
-      const sample = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3) as number[]
-      // 按 pane 的实际矩形取「靠内侧中部」的空白点，避开 KPI（顶部）与铭牌（中部）
-      const lp = document.querySelector('.fit-viewport')!.getBoundingClientRect()
-      const rp = document.querySelector('.twin-view')!.getBoundingClientRect()
-      return {
-        left: sample(Math.round(lp.right - 30), Math.round(lp.top + lp.height * 0.75)),
-        right: sample(Math.round(rp.left + 30), Math.round(rp.top + rp.height * 0.75)),
-      }
-    }, shot)
-    // 残余 ≤16：3D 地面受环境光/PMREM 抬起，无法靠输入色完全归零；原始色差 35（肉眼明显）。
-    for (let i = 0; i < 3; i++) {
-      expect(Math.abs(pixels.left[i] - pixels.right[i]), `通道 ${i} 渲染色差`).toBeLessThanOrEqual(16)
-    }
   })
 
   test('旧深链 /twin/:id 重定向到运行页 3D 模式', async ({ page }) => {

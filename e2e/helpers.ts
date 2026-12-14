@@ -83,7 +83,7 @@ export function blankScreen(slug: string): Record<string, unknown> {
   return {
     name: slug,
     canvasCfg: {
-      width: 800, height: 600, scale: 1, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1, color: '#F0F0F0', img: '',
       guide: true, adsorp: true, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },

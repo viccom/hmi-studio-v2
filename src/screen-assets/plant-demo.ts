@@ -46,6 +46,7 @@
  */
 import type { IDoneJsonBindList, IExportDoneJson } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
+import { HP } from '../symbols/hp-hmi'
 import { bind, canvas, link, sym, svgItem, textItem, trig } from './twin-demo'
 
 type Side = 'lc' | 'rc' | 'tc' | 'bc'
@@ -155,7 +156,7 @@ const machineBinds = (pelId: string, field: string, withFill = true): IDoneJsonB
   ]
   if (withFill) {
     out.push(bind(pelId, field, 'props.fill.val', [
-      trig(`${pelId}-fill-on`, '>', 0.5, pelId, '#52c41a'),
+      trig(`${pelId}-fill-on`, '>', 0.5, pelId, HP.ok),
       trig(`${pelId}-fill-off`, '<=', 0.5, pelId, '#8c8c8c'),
     ], '-fill'))
   }
@@ -347,19 +348,19 @@ export function buildPlantDemoScreen(): ScreenDoc {
       // ── 说明（文字一律旁置文本图元：F16） ─────────────────────────────
       textItem('pd-note-1', {
         text: '工艺链：TK-101 → P-101 → FIL-101 滤池 → TK-102 清水池 → P-102 供水；DOS-101 计量泵向清水池加药',
-        left: 16, top: 620, width: 1000, height: 24, fill: '#e8edf2', fontSize: 13,
+        left: 16, top: 620, width: 1000, height: 24, fill: HP.ink, fontSize: 13,
       }),
       textItem('pd-note-2', {
         text: '可写：pump_run（P-101 泵位）/ tank.setpoint（回 auto）/ filter.backwash / dose_speed / supply.setpoint（回 auto）',
-        left: 16, top: 648, width: 1000, height: 24, fill: '#e8edf2', fontSize: 13,
+        left: 16, top: 648, width: 1000, height: 24, fill: HP.ink, fontSize: 13,
       }),
       textItem('pd-note-3', {
         text: '注意手动粘滞：写泵位或供水速度即进手动（泵/泵速度不再由 PI 接管），再写设定值才回自动',
-        left: 16, top: 676, width: 1000, height: 24, fill: '#faad14', fontSize: 13,
+        left: 16, top: 676, width: 1000, height: 24, fill: HP.stale, fontSize: 13,
       }),
       textItem('pd-note-4', {
         text: '读数口径：滤池压差 ≥70 kPa 请反洗；余氯目标 = 加药量/滤池出水（mg/L）；需求流量为昼夜曲线',
-        left: 16, top: 704, width: 1000, height: 24, fill: '#e8edf2', fontSize: 12,
+        left: 16, top: 704, width: 1000, height: 24, fill: HP.ink, fontSize: 12,
       }),
     ],
     eventList: [],

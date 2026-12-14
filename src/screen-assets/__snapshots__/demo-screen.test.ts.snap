@@ -8,7 +8,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
     "width": 800,
     "height": 5400,
     "scale": 1,
-    "color": "#141414",
+    "color": "#F0F0F0",
     "img": "",
     "guide": true,
     "adsorp": true,
@@ -54,7 +54,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#e6f7ff",
+        "fill": "#1F2328",
         "fontFamily": "黑体",
         "fontSize": 24,
         "text": "图元陈列室 · HMI 图元全目录",
@@ -88,7 +88,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "运行时长(s)",
@@ -122,7 +122,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -166,7 +166,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "CPU(%)",
@@ -200,7 +200,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -244,7 +244,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 工艺设备 ──",
@@ -331,7 +331,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
                   "id": "ca-ah-pump-cat-1-hot",
                   "target_id": "ah-pump-cat-1",
                   "target_attr": "props.fill.val",
-                  "target_value": "#f5222d"
+                  "target_value": "#D32F2F"
                 }
               ],
               "custom_code": ""
@@ -348,7 +348,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
                   "id": "ca-ah-pump-cat-1-ok",
                   "target_id": "ah-pump-cat-1",
                   "target_attr": "props.fill.val",
-                  "target_value": "#52c41a"
+                  "target_value": "#2E7D32"
                 }
               ],
               "custom_code": ""
@@ -1241,7 +1241,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 仪表 ──",
@@ -1477,7 +1477,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 操作 ──",
@@ -1580,7 +1580,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
                   "id": "ca-ah-dis-switch-cat-1-off",
                   "target_id": "ah-dis-switch-cat-1",
                   "target_attr": "props.fill.val",
-                  "target_value": "#52c41a"
+                  "target_value": "#2E7D32"
                 }
               ],
               "custom_code": ""
@@ -1791,7 +1791,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 三表与趋势（P2）──",
@@ -2361,7 +2361,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── BI 图表（P2 通道 B）──",
@@ -3133,7 +3133,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 工业功能件（HP-HMI）──",
@@ -3608,7 +3608,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 区域框（孪生 area）──",
@@ -3673,7 +3673,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 面板浮层（标题 / KPI / 图例）──",
@@ -3820,7 +3820,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "── 新能源（光伏 / 储能）──",
@@ -4304,7 +4304,7 @@ exports[`全量快照（防漂移基线） 1`] = `
       "width": 800,
       "height": 600,
       "scale": 1,
-      "color": "#141414",
+      "color": "#F0F0F0",
       "img": "",
       "guide": true,
       "adsorp": true,
@@ -4350,7 +4350,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#e6f7ff",
+          "fill": "#1F2328",
           "fontFamily": "黑体",
           "fontSize": 24,
           "text": "取水泵房 · 水处理演示（M3）",
@@ -4384,7 +4384,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "运行时长(s)",
@@ -4418,7 +4418,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -4462,7 +4462,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "CPU(%)",
@@ -4496,7 +4496,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -4704,7 +4704,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-pump-wdm3a-1-hot",
                     "target_id": "ah-pump-wdm3a-1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#f5222d"
+                    "target_value": "#D32F2F"
                   }
                 ],
                 "custom_code": ""
@@ -4721,7 +4721,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-pump-wdm3a-1-ok",
                     "target_id": "ah-pump-wdm3a-1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -4809,7 +4809,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-pump-wdm3a-2-hot",
                     "target_id": "ah-pump-wdm3a-2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#f5222d"
+                    "target_value": "#D32F2F"
                   }
                 ],
                 "custom_code": ""
@@ -4826,7 +4826,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-pump-wdm3a-2-ok",
                     "target_id": "ah-pump-wdm3a-2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -4972,7 +4972,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-butterfly-valve-wdm3a-1-on",
                     "target_id": "ah-butterfly-valve-wdm3a-1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#faad14"
+                    "target_value": "#B8860B"
                   }
                 ],
                 "custom_code": ""
@@ -4989,7 +4989,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-butterfly-valve-wdm3a-1-off",
                     "target_id": "ah-butterfly-valve-wdm3a-1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -5270,7 +5270,7 @@ exports[`全量快照（防漂移基线） 1`] = `
                     "id": "ca-ah-dis-switch-wdm3a-1-off",
                     "target_id": "ah-dis-switch-wdm3a-1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -5346,7 +5346,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1#泵 运行",
@@ -5380,7 +5380,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2#泵 备用",
@@ -5414,7 +5414,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "工艺画面 B →",
@@ -5433,7 +5433,7 @@ exports[`全量快照（防漂移基线） 1`] = `
       "width": 800,
       "height": 600,
       "scale": 1,
-      "color": "#141414",
+      "color": "#F0F0F0",
       "img": "",
       "guide": true,
       "adsorp": true,
@@ -5479,7 +5479,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#e6f7ff",
+          "fill": "#1F2328",
           "fontFamily": "黑体",
           "fontSize": 24,
           "text": "清水池画面 B（M3 互跳演示）",
@@ -5513,7 +5513,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 22,
           "text": "—",
@@ -5557,7 +5557,7 @@ exports[`全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "← 返回取水泵房",

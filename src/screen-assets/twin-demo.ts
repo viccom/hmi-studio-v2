@@ -20,6 +20,7 @@
  */
 import type { CompareOperator, IExportDoneJson, IExportJson, IDoneJsonBindList, IDoneJsonEventList } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
+import { HP } from '../symbols/hp-hmi'
 import type { HmiSymbol } from '../symbols/types'
 import { allSymbols } from '../symbols/registry'
 import { packSymbols } from '../symbols/pack-symbols'
@@ -35,11 +36,12 @@ export const sym = (id: string): HmiSymbol => {
   return p as HmiSymbol
 }
 
-/** 画布骨架：缺省 1280×800（背景色与 3D 舞台写死的 #10151b 同款——并排两侧底色一致，R50）。
+/** 画布骨架：缺省 1280×800（背景色 = HP.bgL1 浅色——图元库按浅底画，黑系描边才有边界；
+ *  2026-12-14 从 #10151b 换回，此前与 3D 舞台同色的 R50 约定改为「2D 浅屏 / 3D 深舞台」）。
  *  大画面（如 1920×1080 的光伏电站）传参即可。 */
 export const canvas = (w = 1280, h = 800): Pick<IExportJson, 'canvasCfg' | 'gridCfg'> => ({
   canvasCfg: {
-    width: w, height: h, scale: 1, color: '#10151b', img: '',
+    width: w, height: h, scale: 1, color: HP.bgL1, img: '',
     guide: true, adsorp: true, adsorp_diff: 3, transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
   },
   gridCfg: { enabled: true, align: true, size: 10 },
@@ -105,7 +107,7 @@ export function textItem(id: string, o: {
     binfo: { angle: 0, height: o.height ?? 24, left: o.left, top: o.top, width: o.width },
     common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
     events: o.events ?? [], ports: [],
-    props: { fill: o.fill ?? '#8fa3b8', fontFamily: '黑体', fontSize: o.fontSize ?? 13, text: o.text, vertical: false },
+    props: { fill: o.fill ?? HP.inkDim, fontFamily: '黑体', fontSize: o.fontSize ?? 13, text: o.text, vertical: false },
     binds: o.bindId ? [bind(id, o.bindId, 'props.text.val')] : [],
   } as IExportDoneJson
 }
@@ -114,7 +116,7 @@ export function textItem(id: string, o: {
 function button(id: string, o: { text: string; left: number; top: number; code: string; hot: boolean }): IExportDoneJson {
   return textItem(id, {
     text: o.text, left: o.left, top: o.top, width: 110, height: 34,
-    fill: o.hot ? '#1677ff' : '#8c8c8c', fontSize: 16,
+    fill: o.hot ? HP.live : '#8c8c8c', fontSize: 16,
     events: [{
       id: `ev-${id}`, type: 'click', action: 'customCode', change_attr: [],
       custom_code: o.code, event_flow_ids: [], trigger_rule: {},
@@ -186,7 +188,7 @@ const pumpBinds = (pelId: string): IDoneJsonBindList[] => [
     trig(`${pelId}-stop`, '<=', 0.5, pelId, false, 'props.animation.val'),
   ], '-anim'),
   bind(pelId, `${pelId}.load_status`, 'props.fill.val', [
-    trig(`${pelId}-fill-on`, '>', 0.5, pelId, '#52c41a'),
+    trig(`${pelId}-fill-on`, '>', 0.5, pelId, HP.ok),
     trig(`${pelId}-fill-off`, '<=', 0.5, pelId, '#8c8c8c'),
   ], '-fill'),
 ]
@@ -194,7 +196,7 @@ const pumpBinds = (pelId: string): IDoneJsonBindList[] => [
 /** 阀门状态位两条 bind：fill 开绿/关灰 + animation 布尔两档（2D 阀无该属性，只喂 3D 运行位） */
 const valveBinds = (pelId: string, field: string): IDoneJsonBindList[] => [
   bind(pelId, field, 'props.fill.val', [
-    trig(`${pelId}-open`, '>', 0.5, pelId, '#52c41a'),
+    trig(`${pelId}-open`, '>', 0.5, pelId, HP.ok),
     trig(`${pelId}-close`, '<=', 0.5, pelId, '#8c8c8c'),
   ], '-fill'),
   bind(pelId, field, 'props.animation.val', [
@@ -497,7 +499,7 @@ export function buildValveShowcaseScreen(): ScreenDoc {
     textItem('text-vue-vs-note-3', { text: '球阀：球形阀体 + 顶置长扳手（valve:ball）', left: 30, top: 584, width: 520, fontSize: 13 }),
     textItem('text-vue-vs-note-4', { text: '安全阀：角式阀体 + 弹簧罩（valve:safety；绑故障位，平时关闭）', left: 30, top: 606, width: 520, fontSize: 13 }),
     textItem('text-vue-vs-note-5', { text: '电磁阀：领结阀体 + 线圈方块 + 动铁芯（valve:solenoid）', left: 30, top: 628, width: 520, fontSize: 13 }),
-    textItem('text-vue-vs-note-6', { text: '五类阀 = 五个模型键，形状各按 2D 符号的辨识特征搭建', left: 30, top: 658, width: 520, fontSize: 13, fill: '#34c47a' }),
+    textItem('text-vue-vs-note-6', { text: '五类阀 = 五个模型键，形状各按 2D 符号的辨识特征搭建', left: 30, top: 658, width: 520, fontSize: 13, fill: HP.ok }),
   ]
 
   const overlays: IExportDoneJson[] = [

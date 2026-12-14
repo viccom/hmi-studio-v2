@@ -27,7 +27,7 @@ function doc(): Record<string, unknown> {
     name: 'E2E 2D 取景（画布缩放 1.8）',
     canvasCfg: {
       // 用户实测的取值：设计画布 800×600，编辑器里把缩放调到了 1.8
-      width: 800, height: 600, scale: 1.8, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1.8, color: '#F0F0F0', img: '',
       guide: false, adsorp: false, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },

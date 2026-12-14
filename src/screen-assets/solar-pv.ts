@@ -21,6 +21,7 @@
  */
 import type { IDoneJsonBindList, IExportDoneJson } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
+import { HP } from '../symbols/hp-hmi'
 import { PV_DEVICES } from './iot-catalog'
 import { bind, canvas, link, route, sideMid, svgItem, textItem, trig } from './twin-demo'
 
@@ -55,7 +56,7 @@ function port(id: string, side: 'lc' | 'rc' | 'tc' | 'bc'): [number, number] {
 function powerLine(id: string, a: string, aSide: 'lc' | 'rc' | 'tc' | 'bc', b: string, bSide: 'lc' | 'rc' | 'tc' | 'bc'): IExportDoneJson {
   const p0 = port(a, aSide)
   const p1 = port(b, bSide)
-  return link(id, [a, aSide], [b, bSide], route(p0, p1), { medium: 'electricity', color: '#e0a33c' })
+  return link(id, [a, aSide], [b, bSide], route(p0, p1), { medium: 'electricity', color: HP.stale })
 }
 
 /** 运行位（布尔两档）+ 状态色（投入绿 / 退出灰）——与 twin-demo 的 pumpBinds 同法 */
@@ -66,7 +67,7 @@ function runBinds(pelId: string, field: string): IDoneJsonBindList[] {
       trig(`${pelId}-stop`, '<=', 0.5, pelId, false, 'props.animation.val'),
     ], '-anim'),
     bind(pelId, field, 'props.fill.val', [
-      trig(`${pelId}-on`, '>', 0.5, pelId, '#52c41a'),
+      trig(`${pelId}-on`, '>', 0.5, pelId, HP.ok),
       trig(`${pelId}-off`, '<=', 0.5, pelId, '#8c8c8c'),
     ], '-fill'),
   ]
@@ -76,8 +77,8 @@ function runBinds(pelId: string, field: string): IDoneJsonBindList[] {
 function row(pelId: string, field: string, label: string, left: number, top: number, width: number): IExportDoneJson[] {
   const lw = Math.round(width * 0.58)
   return [
-    textItem(`${pelId}-k-${field}`, { text: label, left, top, width: lw, height: 20, fill: '#8fa3b8', fontSize: 11 }),
-    textItem(`${pelId}-v-${field}`, { text: '—', left: left + lw, top, width: width - lw, height: 20, fill: '#e8edf2', fontSize: 12, bindId: field }),
+    textItem(`${pelId}-k-${field}`, { text: label, left, top, width: lw, height: 20, fill: HP.inkDim, fontSize: 11 }),
+    textItem(`${pelId}-v-${field}`, { text: '—', left: left + lw, top, width: width - lw, height: 20, fill: HP.ink, fontSize: 12, bindId: field }),
   ]
 }
 
@@ -99,8 +100,8 @@ export function buildSolarPvScreen(): ScreenDoc {
   zone('zone-alarms', { left: 1404, top: 716, width: 500, height: 348 }, '告警')
 
   // ── 标题 + KPI ──────────────────────────────────────────────────
-  items.push(textItem('pv-title', { text: '屋顶光伏电站 · 925 kWp + 61 kWh 储能', left: 24, top: 12, width: 940, height: 40, fill: '#e8edf2', fontSize: 26 }))
-  items.push(textItem('pv-sub', { text: '8 台组串逆变器 · 并网计量 · 储能 · 实时数据（仿真点位 pv_*）', left: 24, top: 56, width: 940, height: 26, fill: '#8fa3b8', fontSize: 14 }))
+  items.push(textItem('pv-title', { text: '屋顶光伏电站 · 925 kWp + 61 kWh 储能', left: 24, top: 12, width: 940, height: 40, fill: HP.ink, fontSize: 26 }))
+  items.push(textItem('pv-sub', { text: '8 台组串逆变器 · 并网计量 · 储能 · 实时数据（仿真点位 pv_*）', left: 24, top: 56, width: 940, height: 26, fill: HP.inkDim, fontSize: 14 }))
   const kpis: Array<[string, string, string, number]> = [
     ['站点功率', 'pv_plant.station_kw', 'kW', 0],
     ['今日发电量', 'pv_plant.energy_today', 'kWh', 0],
@@ -120,7 +121,7 @@ export function buildSolarPvScreen(): ScreenDoc {
     const cx = 16 + 86 + i * 170
     const p = d.devid
     items.push(textItem(`pv-grp-lbl-${i}`, {
-      text: `PV-0${i + 1} · ${d.title.split(' ')[0]}`, left: cx - 80, top: 130, width: 160, height: 18, fill: '#8fa3b8', fontSize: 11,
+      text: `PV-0${i + 1} · ${d.title.split(' ')[0]}`, left: cx - 80, top: 130, width: 160, height: 18, fill: HP.inkDim, fontSize: 11,
     }))
     items.push(dev('ah-solar-array', `${p}_arr`, { left: cx - 50, top: 150, width: 100, height: 86 }, {
       binds: runBinds(`${p}_arr`, `${p}.load_status`), label: `PV-0${i + 1}`,
@@ -130,7 +131,7 @@ export function buildSolarPvScreen(): ScreenDoc {
     }))
     items.push(powerLine(`ln-pv-${i}`, `${p}_arr`, 'bc', p, 'tc'))
     items.push(textItem(`pv-model-${i}`, {
-      text: '组串逆变器', left: cx - 84, top: 402, width: 168, height: 18, fill: '#8fa3b8', fontSize: 10,
+      text: '组串逆变器', left: cx - 84, top: 402, width: 168, height: 18, fill: HP.inkDim, fontSize: 10,
     }))
     const rows: Array<[string, string]> = [
       ['今日 (kWh)', 'energy_today'], ['DC V', 'vdc'], ['DC A', 'idc'], ['AC V', 'vac'], ['温度', 'temp'],
@@ -141,34 +142,34 @@ export function buildSolarPvScreen(): ScreenDoc {
   })
   items.push(textItem('pv-om-note', {
     text: '运维提示：INV-04 屋顶 B 区积灰，已安排清洗 · INV-07 电网过压跳机，故障清除后 30 s 自动重连',
-    left: 32, top: 668, width: 1340, height: 24, fill: '#8fa3b8', fontSize: 11,
+    left: 32, top: 668, width: 1340, height: 24, fill: HP.inkDim, fontSize: 11,
   }))
 
   // ── 区域 B：并网链 + 气象站 ──────────────────────────────────────
-  items.push(textItem('pv-acp-lbl', { text: 'ACP-PV 400 V 汇流', left: 1430, top: 140, width: 256, height: 20, fill: '#8fa3b8', fontSize: 11 }))
+  items.push(textItem('pv-acp-lbl', { text: 'ACP-PV 400 V 汇流', left: 1430, top: 140, width: 256, height: 20, fill: HP.inkDim, fontSize: 11 }))
   items.push(dev('ah-busbar', 'pv_bus', { left: 1430, top: 164, width: 240, height: 24 }, {
     binds: runBinds('pv_bus', 'pv_plant.station_kw'), label: 'ACP-PV 母线',
   }))
   items.push(dev('ah-breaker', 'pv_q', { left: 1520, top: 196, width: 60, height: 96 }, {
     binds: runBinds('pv_q', 'pv_plant.station_kw'), label: 'Q-PV',
   }))
-  items.push(textItem('pv-q-lbl', { text: 'Q-PV', left: 1584, top: 232, width: 60, height: 22, fill: '#8fa3b8', fontSize: 11 }))
+  items.push(textItem('pv-q-lbl', { text: 'Q-PV', left: 1584, top: 232, width: 60, height: 22, fill: HP.inkDim, fontSize: 11 }))
   // ah-power-gauge 只有 fill/value/pulse 三个属性（功率刻度盘固定 0–1000 kW）
   items.push(dev('ah-power-gauge', 'pv_pm', { left: 1502, top: 316, width: 96, height: 96 }, {
     binds: [bind('pv_pm', 'pv_plant.station_kw', 'props.value.val')], label: 'PM-EXP 电网表',
   }))
-  items.push(textItem('pv-pm-lbl', { text: 'PM-EXP', left: 1602, top: 352, width: 90, height: 22, fill: '#8fa3b8', fontSize: 11 }))
+  items.push(textItem('pv-pm-lbl', { text: 'PM-EXP', left: 1602, top: 352, width: 90, height: 22, fill: HP.inkDim, fontSize: 11 }))
   items.push(dev('ah-transformer', 'pv_tx', { left: 1514, top: 448, width: 72, height: 108 }, {
     binds: runBinds('pv_tx', 'pv_plant.station_kw'), label: 'TX-PV 1 MVA',
   }))
-  items.push(textItem('pv-tx-lbl', { text: 'TX-PV 1 MVA', left: 1590, top: 486, width: 120, height: 24, fill: '#8fa3b8', fontSize: 11 }))
-  items.push(textItem('pv-pln', { text: '▼ PLN 20 kV', left: 1430, top: 566, width: 240, height: 24, fill: '#e8edf2', fontSize: 13 }))
+  items.push(textItem('pv-tx-lbl', { text: 'TX-PV 1 MVA', left: 1590, top: 486, width: 120, height: 24, fill: HP.inkDim, fontSize: 11 }))
+  items.push(textItem('pv-pln', { text: '▼ PLN 20 kV', left: 1430, top: 566, width: 240, height: 24, fill: HP.ink, fontSize: 13 }))
   items.push(powerLine('ln-acp-q', 'pv_bus', 'bc', 'pv_q', 'tc'))
   items.push(powerLine('ln-q-pm', 'pv_q', 'bc', 'pv_pm', 'tc'))
   items.push(powerLine('ln-pm-tx', 'pv_pm', 'bc', 'pv_tx', 'tc'))
 
   // 气象站（B 区右侧）
-  items.push(textItem('pv-wx-lbl', { text: '气象站', left: 1700, top: 140, width: 190, height: 20, fill: '#8fa3b8', fontSize: 11 }))
+  items.push(textItem('pv-wx-lbl', { text: '气象站', left: 1700, top: 140, width: 190, height: 20, fill: HP.inkDim, fontSize: 11 }))
   items.push(dev('ah-gauge-pressure', 'pv_wx_irr', { left: 1706, top: 166, width: 84, height: 128 }, {
     props: { label: '总辐射表', unit: 'W/m²', min: 0, max: 1200 },
     binds: [bind('pv_wx_irr', 'pv_plant.irr', 'props.value.val')], label: '总辐射表',
@@ -205,7 +206,7 @@ export function buildSolarPvScreen(): ScreenDoc {
         trig('pv_ess-idle', '<=', 0.5, 'pv_ess', false, 'props.animation.val'),
       ], '-anim'),
       bind('pv_ess', 'pv_ess.bat_state', 'props.fill.val', [
-        trig('pv_ess-on', '>', 0.5, 'pv_ess', '#52c41a'),
+        trig('pv_ess-on', '>', 0.5, 'pv_ess', HP.ok),
         trig('pv_ess-off', '<=', 0.5, 'pv_ess', '#8c8c8c'),
       ], '-fill'),
     ],
@@ -229,15 +230,15 @@ export function buildSolarPvScreen(): ScreenDoc {
   })
   items.push(textItem('pv-ess-note-1', {
     text: 'VE.Bus: 3 bulk · 4 absorption · 5 float · 9 inverting ｜ 电池: 0 空闲 · 1 充电 · 2 放电',
-    left: 784, top: 952, width: 600, height: 20, fill: '#8fa3b8', fontSize: 10,
+    left: 784, top: 952, width: 600, height: 20, fill: HP.inkDim, fontSize: 10,
   }))
   items.push(textItem('pv-ess-note-2', {
     text: '当前输入: 0 = 市电（PLN），240 = 断开（重要负荷由电池带）',
-    left: 784, top: 974, width: 600, height: 20, fill: '#8fa3b8', fontSize: 10,
+    left: 784, top: 974, width: 600, height: 20, fill: HP.inkDim, fontSize: 10,
   }))
   items.push(textItem('pv-ess-note-3', {
     text: 'ESS 先吃光伏余电，削下午峰，再浮充；重要负荷挂 AC-out。',
-    left: 784, top: 1002, width: 600, height: 20, fill: '#8fa3b8', fontSize: 10,
+    left: 784, top: 1002, width: 600, height: 20, fill: HP.inkDim, fontSize: 10,
   }))
 
   // ── 区域 E：告警 ────────────────────────────────────────────────

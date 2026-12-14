@@ -18,6 +18,7 @@
  */
 import type { IExportDoneJson, IDoneJsonEventList } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
+import { HP } from '../symbols/hp-hmi'
 import {
   canvas, textItem, svgItem, trendItem, bind, switchChain, fillTriggers, balanceTriggers,
   panelBinds, HOME_GROUP,
@@ -86,11 +87,11 @@ function valueRow(p: string, key: string, label: string, y: number, o: {
   dev?: string; tag?: string; triggers?: 'alarm' | 'normal'
 }): IExportDoneJson[] {
   const valId = `text-vue-${p}-v-${key}`
-  const trig = o.triggers === 'alarm' ? fillTriggers(valId, '#f5222d', '#52c41a')
-    : o.triggers === 'normal' ? fillTriggers(valId, '#52c41a', '#f5222d')
+  const trig = o.triggers === 'alarm' ? fillTriggers(valId, HP.alarmP1, HP.ok)
+    : o.triggers === 'normal' ? fillTriggers(valId, HP.ok, HP.alarmP1)
     : undefined
   return [
-    textItem(`text-vue-${p}-l-${key}`, { text: label, left: 380, top: y, width: 150, height: 28, fill: '#8fa3b8', fontSize: 14 }),
+    textItem(`text-vue-${p}-l-${key}`, { text: label, left: 380, top: y, width: 150, height: 28, fill: HP.inkDim, fontSize: 14 }),
     textItem(valId, {
       text: '—', left: 540, top: y, width: 140, height: 32, fontSize: 18,
       ...(o.dev && o.tag
@@ -114,10 +115,10 @@ function powerPanel(dev: string, n: 1 | 2): IExportDoneJson[] {
     ...valueRow(p, 'status', '状态码', y[5], { dev, tag: 'status' }),
   ]
   return [
-    textItem(`text-vue-${p}-devlbl`, { text: `${n}# 电表 ${dev}`, left: 20, top: PANEL.y, width: 360, height: 24, fill: '#8fa3b8', fontSize: 13 }),
+    textItem(`text-vue-${p}-devlbl`, { text: `${n}# 电表 ${dev}`, left: 20, top: PANEL.y, width: 360, height: 24, fill: HP.inkDim, fontSize: 13 }),
     svgItem('ah-meter-panel', `ah-meter-panel-${p}`, { left: 20, top: 140, scale: 1.6, binds: panelBinds(`ah-meter-panel-${p}`, dev) }),
     svgItem('ah-stack-light', `ah-stack-light-${p}`, { left: 700, top: 140, scale: 1.0, binds: switchChain(`ah-stack-light-${p}`, 'red', `${dev}.pulse`) }),
-    textItem(`text-vue-${p}-pulse-lbl`, { text: '脉冲指示', left: 680, top: 280, width: 100, height: 24, fill: '#8fa3b8', fontSize: 13 }),
+    textItem(`text-vue-${p}-pulse-lbl`, { text: '脉冲指示', left: 680, top: 280, width: 100, height: 24, fill: HP.inkDim, fontSize: 13 }),
     trendItem(`ah-trend-chart-${p}`, {
       left: 20, top: 400, scale: 1.2, yUnit: 'kW/A',
       curves: [
@@ -141,7 +142,7 @@ function waterPanel(dev: string, n: 1 | 2): IExportDoneJson[] {
     ...valueRow(p, 'reverse', '逆流标志', y[4], { dev, tag: 'reverse_flag', triggers: 'alarm' }),
   ]
   return [
-    textItem(`text-vue-${p}-devlbl`, { text: `${n}# 水表 ${dev}`, left: 20, top: PANEL.y, width: 360, height: 24, fill: '#8fa3b8', fontSize: 13 }),
+    textItem(`text-vue-${p}-devlbl`, { text: `${n}# 水表 ${dev}`, left: 20, top: PANEL.y, width: 360, height: 24, fill: HP.inkDim, fontSize: 13 }),
     svgItem('ah-water-meter', `ah-water-meter-${p}`, {
       left: 20, top: 140, scale: 1.6,
       binds: [
@@ -166,14 +167,14 @@ function gasPanel(dev: string, n: 1 | 2): IExportDoneJson[] {
   const rows = [
     ...valueRow(p, 'flow', '瞬时气量(m³/h)', y[0], { dev, tag: 'gas_instant' }),
     ...valueRow(p, 'total', '累计(m³)', y[1], { dev, tag: 'gas_total' }),
-    [textItem(`text-vue-${p}-l-balance`, { text: '余额(元)', left: 380, top: y[2], width: 150, height: 28, fill: '#8fa3b8', fontSize: 14 }),
+    [textItem(`text-vue-${p}-l-balance`, { text: '余额(元)', left: 380, top: y[2], width: 150, height: 28, fill: HP.inkDim, fontSize: 14 }),
      textItem(balId, { text: '—', left: 540, top: y[2], width: 140, height: 32, fontSize: 18, bindId: `${dev}.balance`, bindTriggers: balanceTriggers(balId) })],
     ...valueRow(p, 'battery', '电池(V)', y[3], { dev, tag: 'battery' }),
     ...valueRow(p, 'valve', '阀门', y[4], { dev, tag: 'valve', triggers: 'normal' }),
     ...valueRow(p, 'leak', '泄漏', y[5], { dev, tag: 'leak_alarm', triggers: 'alarm' }),
   ].flat()
   return [
-    textItem(`text-vue-${p}-devlbl`, { text: `${n}# 燃气表 ${dev}`, left: 20, top: PANEL.y, width: 360, height: 24, fill: '#8fa3b8', fontSize: 13 }),
+    textItem(`text-vue-${p}-devlbl`, { text: `${n}# 燃气表 ${dev}`, left: 20, top: PANEL.y, width: 360, height: 24, fill: HP.inkDim, fontSize: 13 }),
     svgItem('ah-gas-meter', `ah-gas-meter-${p}`, {
       left: 20, top: 140, scale: 1.6,
       binds: [
@@ -184,7 +185,7 @@ function gasPanel(dev: string, n: 1 | 2): IExportDoneJson[] {
       ],
     }),
     svgItem('ah-stack-light', `ah-stack-light-${p}`, { left: 700, top: 140, scale: 1.0, binds: switchChain(`ah-stack-light-${p}`, 'red', `${dev}.leak_alarm`) }),
-    textItem(`text-vue-${p}-leak-lbl`, { text: '泄漏报警', left: 680, top: 280, width: 100, height: 24, fill: '#8fa3b8', fontSize: 13 }),
+    textItem(`text-vue-${p}-leak-lbl`, { text: '泄漏报警', left: 680, top: 280, width: 100, height: 24, fill: HP.inkDim, fontSize: 13 }),
     trendItem(`ah-trend-chart-${p}`, {
       left: 20, top: 400, scale: 1.2, yUnit: 'm³/h',
       curves: [{ field: `${dev}.gas_instant`, label: `${n}#瞬时气量`, unit: 'm³/h', color: '#e6b32a' }],
@@ -209,7 +210,7 @@ function tabScreen(o: {
   const ev1 = tabClickEvent(`ev-tab-btn-1`, { showIds, hideIds, selfBtn: btn1, otherBtn: btn2 })
   const ev2 = tabClickEvent(`ev-tab-btn-2`, { showIds: hideIds, hideIds: showIds, selfBtn: btn2, otherBtn: btn1 })
   const json = [
-    textItem('text-vue-tabs-title', { text: o.title, left: 20, top: 20, width: 260, height: 36, fill: '#e6f7ff', fontSize: 24 }),
+    textItem('text-vue-tabs-title', { text: o.title, left: 20, top: 20, width: 260, height: 36, fill: HP.ink, fontSize: 24 }),
     buttonItem(btn1, { text: '1# 表', left: 300, top: 20, width: 110, height: 40, type: 'primary', events: [ev1] }),
     buttonItem(btn2, { text: '2# 表', left: 420, top: 20, width: 110, height: 40, type: 'info', events: [ev2] }),
     navButton('tab-nav-1', { text: o.navs[0].text, target: o.navs[0].target, left: 600 }),

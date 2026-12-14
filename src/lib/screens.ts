@@ -35,12 +35,25 @@ export function unwrapDoc(doc: ScreenDoc): { done: IExportJson; meta: ScreenMeta
   return { done, meta: { name, group, devs } }
 }
 
-/** 空白画面（800x600 深色画布，空 json/eventList/eventFlow），name 先取 slug 供 T3 新建对话框覆盖 */
+/**
+ * 画面画布底色（浅色，2026-12-14 从 `#141414` 深底换回）。
+ *
+ * 为什么换回浅底：**图元库是按浅底画的**——设备类图元一律用 `rgba(0,0,0,0.55)` 黑系描边
+ * （`src/symbols/tank.ts` 等 26 个文件），深底上轮廓与底色同色、边界直接消失。
+ * 行业包（`iot-*`）一族本来就是浅底（`HP.bgL1/L2/L3`），深色只是 demo/home/bi 一族的偏差。
+ *
+ * 取值与 `src/symbols/hp-hmi.ts` 的 `HP.bgL1` 同值（HP-HMI 灰阶 L1）。
+ * lib 层不 import symbols（分层纪律：symbols 只依赖 symbols），故此处并列定义；
+ * `src/lib/screens.test.ts` 有一条断言把两者锁在一起，防漂移。
+ */
+export const CANVAS_BG = '#F0F0F0'
+
+/** 空白画面（800x600 浅色画布，空 json/eventList/eventFlow），name 先取 slug 供 T3 新建对话框覆盖 */
 export function blankScreen(slug: string): ScreenDoc {
   return {
     name: slug,
     canvasCfg: {
-      width: 800, height: 600, scale: 1, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1, color: CANVAS_BG, img: '',
       guide: true, adsorp: true, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },

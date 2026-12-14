@@ -18,7 +18,7 @@ function cmdScreen(id: string): Record<string, unknown> {
   return {
     name: 'E2E-SIM 命令验证',
     canvasCfg: {
-      width: 800, height: 600, scale: 1, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1, color: '#F0F0F0', img: '',
       guide: false, adsorp: false, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
@@ -29,7 +29,7 @@ function cmdScreen(id: string): Record<string, unknown> {
         binfo: { angle: 0, left: 60, top: 60, width: 240, height: 44 },
         common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
         events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-        props: { fill: '#FFFFFF', fontFamily: 'monospace', fontSize: 22, text: '--', vertical: false },
+        props: { fill: '#1F2328', fontFamily: 'monospace', fontSize: 22, text: '--', vertical: false },
         binds: [{
           id: 'b1', pel_id: 'txt-val', bind_id: 'dev_pt1.pressure_1', bind_name: 'pressure_1',
           bind_attr: 'props.text.val', bind_mapping: [], triggers: [],
@@ -45,7 +45,7 @@ function cmdScreen(id: string): Record<string, unknown> {
           event_flow_ids: [], trigger_rule: {},
         }],
         ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-        props: { fill: '#ff7875', fontFamily: 'system-ui', fontSize: 18, text: '关阀', vertical: false },
+        props: { fill: '#D32F2F', fontFamily: 'system-ui', fontSize: 18, text: '关阀', vertical: false },
         binds: [],
       },
     ],
@@ -66,7 +66,7 @@ function bindScreen(id: string): Record<string, unknown> {
   doc.json = [{
     id: 'txt-hp', title: '文字', type: 'vue', tag: 'text-vue',
     binfo: { angle: 0, left: 100, top: 100, width: 260, height: 60 },
-    props: { text: '--', fill: '#52c41a' },
+    props: { text: '--', fill: '#2E7D32' },
     resize: true, rotate: true, lock: false, active: false, hide: false,
     common_animations: { val: '', delay: '', speed: 'slow', repeat: 'infinite' },
     events: [], ports: [],
@@ -75,7 +75,7 @@ function bindScreen(id: string): Record<string, unknown> {
       bind_attr: 'props.text.val', bind_mapping: [],
       triggers: [{
         id: 'tg1', rule: { operator: '>', value: 1 }, action: 'changeAttr',
-        change_attr: [{ id: 'ca1', target_id: 'txt-hp', target_attr: 'props.fill.val', target_value: '#f5222d' }],
+        change_attr: [{ id: 'ca1', target_id: 'txt-hp', target_attr: 'props.fill.val', target_value: '#D32F2F' }],
         custom_code: '',
       }],
     }],
@@ -122,11 +122,11 @@ test.describe('仿真后端全流程（无 rs-iot）', () => {
     // 绑定值来自仿真曲线（数字文本，非占位 --）
     await expect(page.locator('#txt-hp')).not.toContainText('--', { timeout: 30_000 })
     await expect(page.locator('#txt-hp')).toContainText(/\d/, { timeout: 30_000 })
-    // 阈值变色：flow_rate 恒 >1（16–24 区间）→ 快照一到就该红
+    // 阈值变色：flow_rate 恒 >1（16–24 区间）→ 快照一到就该红（HP.alarmP1 #D32F2F）
     await expect.poll(async () => {
       const color = await page.locator('#txt-hp p').evaluate((el) => getComputedStyle(el).color).catch(() => '')
       return color
-    }, { timeout: 30_000 }).toBe('rgb(245, 34, 45)')
+    }, { timeout: 30_000 }).toBe('rgb(211, 47, 47)')
     // 无 deadFields（全部点都有数据）
     await expect(page.getByTestId('dead-trigger')).toHaveCount(0)
   })

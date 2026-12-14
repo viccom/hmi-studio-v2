@@ -194,7 +194,7 @@ describe('twin-demo 角色绑定约定', () => {
       const ops = fill.triggers.map((t) => `${t.rule.operator}${String(t.rule.value)}`).sort()
       expect(ops).toEqual(['<=0.5', '>0.5'])
       expect(fill.triggers.find((t) => t.rule.operator === '>')!.change_attr[0])
-        .toMatchObject({ target_attr: 'props.fill.val', target_value: '#52c41a' })
+        .toMatchObject({ target_attr: 'props.fill.val', target_value: '#2E7D32' })
       expect(fill.triggers.find((t) => t.rule.operator === '<=')!.change_attr[0])
         .toMatchObject({ target_attr: 'props.fill.val', target_value: '#8c8c8c' })
     }
@@ -215,7 +215,7 @@ describe('twin-demo 角色绑定约定', () => {
       expect(off.change_attr[0]).toMatchObject({ target_attr: 'props.animation.val', target_value: false })
       const fill = binds.find((b) => b.bind_attr === 'props.fill.val')!
       expect(fill.triggers.find((t) => t.rule.operator === '>')!.change_attr[0])
-        .toMatchObject({ target_value: '#52c41a' })
+        .toMatchObject({ target_value: '#2E7D32' })
       expect(fill.triggers.find((t) => t.rule.operator === '<=')!.change_attr[0])
         .toMatchObject({ target_value: '#8c8c8c' })
       expect(byId.get(id)!.props).toMatchObject({ fill: '#8c8c8c' })

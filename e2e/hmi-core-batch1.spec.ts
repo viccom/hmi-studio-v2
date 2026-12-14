@@ -11,7 +11,7 @@ const BIND = 'rsiot.cpu_percent'
 
 function canvas(): Record<string, unknown> {
   return {
-    width: 800, height: 600, scale: 1, color: '#141414', img: '',
+    width: 800, height: 600, scale: 1, color: '#F0F0F0', img: '',
     guide: false, adsorp: false, adsorp_diff: 3,
     transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
   }

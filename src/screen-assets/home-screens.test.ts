@@ -98,7 +98,7 @@ describe('home-screens 三屏结构', () => {
     }
   })
 
-  it('余额预警链：balance 绑 text 直写 + <20 橙 / >=20 白（Number 通道）', () => {
+  it('余额预警链：balance 绑 text 直写 + <20 琥珀 / >=20 深蓝（Number 通道）', () => {
     for (const [id, bindId] of [
       ['text-vue-hmg-val-bal1', 'home-meter-g1.balance'],
       ['text-vue-hmg-val-bal2', 'home-meter-g2.balance'],
@@ -110,9 +110,9 @@ describe('home-screens 三屏结构', () => {
       const low = b.triggers.find((t) => t.rule.operator === '<')!
       const ok = b.triggers.find((t) => t.rule.operator === '>=')!
       expect(low.rule.value).toBe(20)
-      expect(low.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#faad14' })
+      expect(low.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#B8860B' })
       expect(ok.rule.value).toBe(20)
-      expect(ok.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#FFF700' })
+      expect(ok.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#1F4E79' })
     }
   })
 

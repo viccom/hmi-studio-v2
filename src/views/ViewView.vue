@@ -21,7 +21,7 @@ import { registerSavedGlbAssets } from '../twin/glb-assets'
 import { setGlbSelection } from '../twin/glb-models'
 import { modelsRev, registerSavedSpecs } from '../twin/spec-models'
 import { pickTwinKpis } from '../twin/kpis'
-import { screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
+import { CANVAS_BG, screensApi, unwrapDoc, type ScreenMeta } from '../lib/screens'
 import { setAgentPageScreenInfo } from '../lib/agent-context'
 import { collectBinds } from '../lib/binds'
 import { createRtdataStream, type RtPoint, type StreamState } from '../lib/sse'
@@ -84,6 +84,10 @@ watch(twinSelected, (id) => setGlbSelection(id), { immediate: true })
 const panelSide = ref<'2d' | '3d'>('2d')
 /** 3D 舞台背景：CSS 与 2D 画布统一；scene 输入色更暗以补偿 WebGL 输出变换（实测 (16,21,27)→(51,57,65)） */
 const twinBackground = '#10151b'
+/** 2D 侧视口底色：跟画面画布同色（浅色）——画布缩放后的残留 letterbox 与画面无缝。
+ *  取值来自 lib/screens 的 CANVAS_BG（= HP.bgL1），这里取一份本地常量供 style 的 v-bind 用
+ *  （style 的 v-bind 只能引用 <script setup> 内的绑定，import 进来的常量不行）。 */
+const canvasBackground = CANVAS_BG
 // R50：scene.background/fog 与地面材质经 WebGL 光照 + tone mapping 后会偏亮，
 // 输入压暗后渲染结果才与 2D 一致（像素级断言在 e2e）
 const twinSceneBackground = '#020304'
@@ -891,8 +895,9 @@ onUnmounted(() => {
 .view-main { flex: 1; min-height: 0; display: flex; position: relative; }
 .view-main.mode-both > .fit-viewport,
 .view-main.mode-both > .twin-pane { flex: 1 1 50%; min-width: 0; }
-/* R50 观感一致：视口容器底色与 3D 舞台/画面画布统一（#10151b），残留 letterbox 不再突兀 */
-.fit-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #10151b; }
+/* 2D 侧视口底色跟画布（浅色，CANVAS_BG）——画布缩放后的残留 letterbox 与画面同色，不再突兀。
+ * 3D 侧仍是深色舞台（twinBackground #10151b）：2D 是「屏幕」、3D 是「舞台」，两边各按自己的语义配色。 */
+.fit-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; background: v-bind('canvasBackground'); }
 .twin-pane { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #10151b; border-left: 1px solid var(--el-border-color-light); }
 .twin-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8b95a1; font-size: 13px; }
 /* R51：2D 外围浮层——与 3D 面板同一套样式（背景/圆角/边框/字号逐条对齐 mt-twin-viewer 的 .twin-*） */

@@ -69,9 +69,9 @@ describe('demo-screen 取水泵房（A）', () => {
       const hot = binds[0].triggers.find((t) => t.rule.operator === '>')
       const ok = binds[0].triggers.find((t) => t.rule.operator === '<=')
       expect(hot?.rule.value).toBe(80)
-      expect(hot?.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#f5222d' })
+      expect(hot?.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#D32F2F' })
       expect(ok?.rule.value).toBe(80)
-      expect(ok?.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#52c41a' })
+      expect(ok?.change_attr[0]).toMatchObject({ target_attr: 'props.fill.val', target_value: '#2E7D32' })
     }
     // 一台泵动画常开（animation=true）
     expect((pumps.map((p) => (p.props as Record<string, unknown>).animation))).toContain(true)

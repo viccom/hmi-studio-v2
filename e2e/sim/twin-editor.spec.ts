@@ -71,7 +71,7 @@ function templateDoc(): Record<string, unknown> {
   return {
     name: 'E2E 编辑预览',
     canvasCfg: {
-      width: 800, height: 600, scale: 1, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1, color: '#F0F0F0', img: '',
       guide: false, adsorp: false, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
@@ -345,7 +345,7 @@ test.describe('编辑器孪生窗格（E2/E3/E4）', () => {
       id: 'txt-1', title: 'txt-1', type: 'vue', tag: 'text-vue',
       binfo: { angle: 0, left: 560, top: 520, width: 160, height: 30 },
       common_animations: anim(), events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-      props: { text: '只是文字', fill: '#ffffff' },
+      props: { text: '只是文字', fill: '#1F2328' },
     }
     json.push(zone, text)
     await seed(page, SLUG, doc)

@@ -100,7 +100,7 @@ export function simBlankScreen(slug: string): Record<string, unknown> {
   return {
     name: slug,
     canvasCfg: {
-      width: 800, height: 600, scale: 1, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1, color: '#F0F0F0', img: '',
       guide: true, adsorp: true, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
@@ -114,7 +114,7 @@ export function simBindScreen(slug: string): Record<string, unknown> {
   return {
     name: slug,
     canvasCfg: {
-      width: 800, height: 600, scale: 1, color: '#141414', img: '',
+      width: 800, height: 600, scale: 1, color: '#F0F0F0', img: '',
       guide: false, adsorp: false, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
@@ -125,7 +125,7 @@ export function simBindScreen(slug: string): Record<string, unknown> {
         binfo: { angle: 0, left: 40, top: 40, width: 240, height: 40 },
         common_animations: { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' },
         events: [], ports: [], resize: true, rotate: true, lock: false, active: false, hide: false,
-        props: { fill: '#FFFFFF', fontFamily: 'monospace', fontSize: 22, text: '--', vertical: false },
+        props: { fill: '#1F2328', fontFamily: 'monospace', fontSize: 22, text: '--', vertical: false },
         binds: [{
           id: 'b1', pel_id: 'txt-val', bind_id: 'dev_wm1.flow_rate', bind_name: 'flow_rate',
           bind_attr: 'props.text.val', bind_mapping: [], triggers: [],

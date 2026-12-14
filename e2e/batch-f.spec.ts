@@ -46,7 +46,7 @@ function recolorDoc(): Record<string, unknown> {
   return {
     name: 'E2E-V2 批次F 改色',
     canvasCfg: {
-      width: 800, height: 400, scale: 1, color: '#141414', img: '',
+      width: 800, height: 400, scale: 1, color: '#F0F0F0', img: '',
       guide: false, adsorp: false, adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },

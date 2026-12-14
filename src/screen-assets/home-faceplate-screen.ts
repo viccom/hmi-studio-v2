@@ -13,6 +13,7 @@
  */
 import type { IExportDoneJson, IDoneJsonBindList } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
+import { HP } from '../symbols/hp-hmi'
 import { canvas, textItem, trendItem, svgItem, HOME_GROUP } from './home-screens'
 import { HOME_E_TABS } from './home-tab-screens'
 import { buttonItem } from './home-tab-screens'
@@ -52,7 +53,7 @@ function devButton(id: string, o: { text: string; devid: string; left: number; t
 function valueRow(p: string, key: string, label: string, y: number, tag: string): IExportDoneJson[] {
   const valId = `text-vue-${p}-v-${key}`
   return [
-    textItem(`text-vue-${p}-l-${key}`, { text: label, left: 380, top: y, width: 150, height: 28, fill: '#8fa3b8', fontSize: 14 }),
+    textItem(`text-vue-${p}-l-${key}`, { text: label, left: 380, top: y, width: 150, height: 28, fill: HP.inkDim, fontSize: 14 }),
     textItem(valId, { text: '—', left: 540, top: y, width: 140, height: 32, fontSize: 18, bindId: `@dev.${tag}` }),
   ]
 }
@@ -71,8 +72,8 @@ export function buildHomeFaceplateScreen(devs: Array<{ id: string; label: string
   const trendId = `ah-trend-chart-${p}`
   const json: IExportDoneJson[] = [
     // 顶栏：标题 + 当前设备回显（@meta.dev 宿主直推）+ 选择器 + 双设备按钮
-    textItem('text-vue-hfp-title', { text: '家庭用电·参数化', left: 20, top: 20, width: 220, height: 36, fill: '#e6f7ff', fontSize: 24 }),
-    textItem('text-vue-hfp-dev', { text: '未选设备', left: 260, top: 20, width: 140, height: 28, fill: '#58a6ff', fontSize: 15, bindId: '@meta.dev' }),
+    textItem('text-vue-hfp-title', { text: '家庭用电·参数化', left: 20, top: 20, width: 220, height: 36, fill: HP.ink, fontSize: 24 }),
+    textItem('text-vue-hfp-dev', { text: '未选设备', left: 260, top: 20, width: 140, height: 28, fill: HP.live, fontSize: 15, bindId: '@meta.dev' }),
     {
       active: false, hide: false, lock: false, resize: true, rotate: true,
       id: `ah-dev-selector-${p}`, title: '设备选择器', type: 'vue', tag: 'ah-dev-selector',
@@ -86,7 +87,7 @@ export function buildHomeFaceplateScreen(devs: Array<{ id: string; label: string
       text: d.label, devid: d.id, left: 600 + n * 100, type: n === 0 ? 'primary' : 'info',
     })),
     // 面板：电表五参数 + 脉冲灯（全部 @dev.*，runtime 重写）
-    textItem(`text-vue-${p}-devlbl`, { text: '设备面板', left: 20, top: 100, width: 360, height: 24, fill: '#8fa3b8', fontSize: 13 }),
+    textItem(`text-vue-${p}-devlbl`, { text: '设备面板', left: 20, top: 100, width: 360, height: 24, fill: HP.inkDim, fontSize: 13 }),
     svgItem('ah-meter-panel', panelId, {
       left: 20, top: 140, scale: 1.6,
       binds: [

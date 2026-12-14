@@ -9,7 +9,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
       "width": 800,
       "height": 600,
       "scale": 1,
-      "color": "#141414",
+      "color": "#F0F0F0",
       "img": "",
       "guide": true,
       "adsorp": true,
@@ -55,7 +55,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#e6f7ff",
+          "fill": "#1F2328",
           "fontFamily": "黑体",
           "fontSize": 24,
           "text": "家庭用电监控",
@@ -89,7 +89,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "总电能(kWh)",
@@ -123,7 +123,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 20,
           "text": "—",
@@ -167,7 +167,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "今日(kWh)",
@@ -201,7 +201,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 20,
           "text": "—",
@@ -245,7 +245,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 电表 home-meter-e1",
@@ -415,7 +415,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 电表 home-meter-e2",
@@ -585,7 +585,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 功率盘",
@@ -838,7 +838,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "脉冲指示",
@@ -872,7 +872,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "状态码",
@@ -906,7 +906,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 20,
           "text": "—",
@@ -991,7 +991,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "← 用水画面",
@@ -1066,7 +1066,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "→ 燃气画面",
@@ -1085,7 +1085,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
       "width": 800,
       "height": 600,
       "scale": 1,
-      "color": "#141414",
+      "color": "#F0F0F0",
       "img": "",
       "guide": true,
       "adsorp": true,
@@ -1131,7 +1131,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#e6f7ff",
+          "fill": "#1F2328",
           "fontFamily": "黑体",
           "fontSize": 24,
           "text": "家庭用水监控",
@@ -1165,7 +1165,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "1#累计(m³)",
@@ -1199,7 +1199,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -1243,7 +1243,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "2#累计(m³)",
@@ -1277,7 +1277,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -1321,7 +1321,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 水表 home-meter-w1",
@@ -1451,7 +1451,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 水表 home-meter-w2",
@@ -1581,7 +1581,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 电池(V)",
@@ -1615,7 +1615,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -1659,7 +1659,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 电池(V)",
@@ -1693,7 +1693,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -1792,7 +1792,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 逆流标志",
@@ -1826,7 +1826,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -1853,7 +1853,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-rev1-fill-on",
                     "target_id": "text-vue-hmw-val-rev1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#f5222d"
+                    "target_value": "#D32F2F"
                   }
                 ],
                 "custom_code": ""
@@ -1870,7 +1870,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-rev1-fill-off",
                     "target_id": "text-vue-hmw-val-rev1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -1905,7 +1905,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 逆流标志",
@@ -1939,7 +1939,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -1966,7 +1966,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-rev2-fill-on",
                     "target_id": "text-vue-hmw-val-rev2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#f5222d"
+                    "target_value": "#D32F2F"
                   }
                 ],
                 "custom_code": ""
@@ -1983,7 +1983,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-rev2-fill-off",
                     "target_id": "text-vue-hmw-val-rev2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -2018,7 +2018,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 阀门",
@@ -2052,7 +2052,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -2079,7 +2079,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-vlv1-fill-on",
                     "target_id": "text-vue-hmw-val-vlv1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -2096,7 +2096,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-vlv1-fill-off",
                     "target_id": "text-vue-hmw-val-vlv1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#f5222d"
+                    "target_value": "#D32F2F"
                   }
                 ],
                 "custom_code": ""
@@ -2131,7 +2131,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 阀门",
@@ -2165,7 +2165,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -2192,7 +2192,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-vlv2-fill-on",
                     "target_id": "text-vue-hmw-val-vlv2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#52c41a"
+                    "target_value": "#2E7D32"
                   }
                 ],
                 "custom_code": ""
@@ -2209,7 +2209,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmw-val-vlv2-fill-off",
                     "target_id": "text-vue-hmw-val-vlv2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#f5222d"
+                    "target_value": "#D32F2F"
                   }
                 ],
                 "custom_code": ""
@@ -2285,7 +2285,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "← 用电画面",
@@ -2360,7 +2360,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "→ 燃气画面",
@@ -2379,7 +2379,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
       "width": 800,
       "height": 600,
       "scale": 1,
-      "color": "#141414",
+      "color": "#F0F0F0",
       "img": "",
       "guide": true,
       "adsorp": true,
@@ -2425,7 +2425,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#e6f7ff",
+          "fill": "#1F2328",
           "fontFamily": "黑体",
           "fontSize": 24,
           "text": "家庭燃气监控",
@@ -2459,7 +2459,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "1#累计(m³)",
@@ -2493,7 +2493,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -2537,7 +2537,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "余额(元)",
@@ -2571,7 +2571,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -2598,7 +2598,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmg-val-bal1-bal-low",
                     "target_id": "text-vue-hmg-val-bal1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#faad14"
+                    "target_value": "#B8860B"
                   }
                 ],
                 "custom_code": ""
@@ -2615,7 +2615,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmg-val-bal1-bal-ok",
                     "target_id": "text-vue-hmg-val-bal1",
                     "target_attr": "props.fill.val",
-                    "target_value": "#FFF700"
+                    "target_value": "#1F4E79"
                   }
                 ],
                 "custom_code": ""
@@ -2650,7 +2650,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 燃气表 home-meter-g1",
@@ -2825,7 +2825,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 燃气表 home-meter-g2",
@@ -3078,7 +3078,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "泄漏报警",
@@ -3167,7 +3167,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 余额(元)",
@@ -3201,7 +3201,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -3228,7 +3228,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmg-val-bal2-bal-low",
                     "target_id": "text-vue-hmg-val-bal2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#faad14"
+                    "target_value": "#B8860B"
                   }
                 ],
                 "custom_code": ""
@@ -3245,7 +3245,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
                     "id": "ca-text-vue-hmg-val-bal2-bal-ok",
                     "target_id": "text-vue-hmg-val-bal2",
                     "target_attr": "props.fill.val",
-                    "target_value": "#FFF700"
+                    "target_value": "#1F4E79"
                   }
                 ],
                 "custom_code": ""
@@ -3280,7 +3280,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 累计(m³)",
@@ -3314,7 +3314,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -3358,7 +3358,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#faad14",
+          "fill": "#B8860B",
           "fontFamily": "黑体",
           "fontSize": 14,
           "text": "安全提示：泄漏报警联动关阀——leak_alarm=1 即自动关阀",
@@ -3392,7 +3392,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "1# 电池(V)",
@@ -3426,7 +3426,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -3470,7 +3470,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "2# 电池(V)",
@@ -3504,7 +3504,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#FFF700",
+          "fill": "#1F4E79",
           "fontFamily": "黑体",
           "fontSize": 18,
           "text": "—",
@@ -3589,7 +3589,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "← 用电画面",
@@ -3664,7 +3664,7 @@ exports[`home-screens 三屏结构 > 全量快照（防漂移基线） 1`] = `
         "events": [],
         "ports": [],
         "props": {
-          "fill": "#8fa3b8",
+          "fill": "#5B6570",
           "fontFamily": "黑体",
           "fontSize": 13,
           "text": "→ 用水画面",

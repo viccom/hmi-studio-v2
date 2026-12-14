@@ -18,7 +18,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
     "width": 800,
     "height": 600,
     "scale": 1,
-    "color": "#141414",
+    "color": "#F0F0F0",
     "img": "",
     "guide": true,
     "adsorp": true,
@@ -64,7 +64,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#e6f7ff",
+        "fill": "#1F2328",
         "fontFamily": "黑体",
         "fontSize": 24,
         "text": "家庭用电·参数化",
@@ -98,7 +98,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#58a6ff",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 15,
         "text": "未选设备",
@@ -267,7 +267,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 13,
         "text": "设备面板",
@@ -457,7 +457,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "有功(kW)",
@@ -491,7 +491,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -535,7 +535,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "功率因数",
@@ -569,7 +569,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -613,7 +613,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "频率(Hz)",
@@ -647,7 +647,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -691,7 +691,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "总电能(kWh)",
@@ -725,7 +725,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -769,7 +769,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "今日(kWh)",
@@ -803,7 +803,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
@@ -847,7 +847,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#8fa3b8",
+        "fill": "#5B6570",
         "fontFamily": "黑体",
         "fontSize": 14,
         "text": "状态码",
@@ -881,7 +881,7 @@ exports[`home-faceplate-screen 参数化屏 > 全量快照（防漂移基线） 
       "events": [],
       "ports": [],
       "props": {
-        "fill": "#FFF700",
+        "fill": "#1F4E79",
         "fontFamily": "黑体",
         "fontSize": 18,
         "text": "—",
