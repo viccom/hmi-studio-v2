@@ -59,7 +59,7 @@ const blinking = computed(() => active.value && Boolean(props.blink))
   border-radius: 4px;
   overflow: hidden;
   font-family: system-ui, 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .ah-ab.blink {

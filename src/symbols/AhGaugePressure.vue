@@ -55,7 +55,7 @@ const shown = computed(() => {
 
 <template>
   <svg viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-    <text :x="CX" y="12" text-anchor="middle" font-size="10" fill="#8b949e">{{ props.label }}</text>
+    <text :x="CX" y="12" text-anchor="middle" font-size="12" fill="#8b949e">{{ props.label }}</text>
     <path class="ah-gp-baseline" :d="baselineD" fill="none" stroke="#30363d" stroke-width="7" stroke-linecap="round" />
     <path class="ah-gp-arc" :d="arcD" fill="none" :stroke="needleColor" stroke-width="7" stroke-linecap="round" />
     <g v-for="(t, i) in minorTicks" :key="'m' + i" stroke="#6e7681" stroke-width="1">
@@ -64,14 +64,14 @@ const shown = computed(() => {
     <g v-for="(t, i) in majors" :key="'M' + i" stroke="#c9d1d9" stroke-width="2">
       <line :x1="t.out.x" :y1="t.out.y" :x2="t.inn.x" :y2="t.inn.y" />
     </g>
-    <g font-size="9" fill="#c9d1d9" text-anchor="middle">
+    <g font-size="10" fill="#c9d1d9" text-anchor="middle">
       <text v-for="(t, i) in majors" :key="'L' + i" :x="t.lbl.x" :y="t.lbl.y + 3">{{ t.v }}</text>
     </g>
     <line class="ah-gp-needle" :x1="CX" :y1="CY" :x2="needleTip.x" :y2="needleTip.y" :stroke="needleColor" stroke-width="2.5" />
     <circle :cx="CX" :cy="CY" r="4" :fill="needleColor" />
-    <text :x="CX" y="86" text-anchor="middle" font-size="13" fill="#e6f7ff" font-family="Consolas, Menlo, monospace">
+    <text :x="CX" y="86" text-anchor="middle" font-size="15" fill="#e6f7ff" font-family="Consolas, Menlo, monospace">
       {{ shown }} {{ props.unit }}
     </text>
-    <text :x="CX" y="95" text-anchor="middle" font-size="7" fill="#8b949e">{{ pct }}%</text>
+    <text :x="CX" y="95" text-anchor="middle" font-size="9" fill="#8b949e">{{ pct }}%</text>
   </svg>
 </template>

@@ -58,9 +58,9 @@ const valueColor = computed(() => (prio.value > 0 ? prioColor(prio.value) : (pro
   overflow: hidden;
 }
 .ah-kpi-label {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   color: #8b95a1;
   white-space: nowrap;
   overflow: hidden;
@@ -68,10 +68,10 @@ const valueColor = computed(() => (prio.value > 0 ? prioColor(prio.value) : (pro
 }
 .ah-kpi-value {
   font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
   white-space: nowrap;
 }
 .ah-kpi-value.stale { opacity: 0.5; }
-.ah-kpi-value small { font-size: 11px; font-weight: 500; color: #8b95a1; }
+.ah-kpi-value small { font-size: 13px; font-weight: 500; color: #8b95a1; }
 </style>

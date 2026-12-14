@@ -82,15 +82,15 @@ function draw(): void {
     grid: { left: 48, right: 14, top: 24, bottom: 22 },
     xAxis: {
       type: 'time',
-      axisLabel: { color: '#8b949e', fontSize: 9, formatter: '{HH}:{mm}:{ss}', hideOverlap: true },
+      axisLabel: { color: '#8b949e', fontSize: 11, formatter: '{HH}:{mm}:{ss}', hideOverlap: true },
       axisLine: { lineStyle: { color: '#30363d' } },
       splitLine: { show: false },
     },
     yAxis: {
       type: 'value',
       name: props.yUnit ?? '',
-      nameTextStyle: { color: '#8b949e', fontSize: 9 },
-      axisLabel: { color: '#8b949e', fontSize: 9 },
+      nameTextStyle: { color: '#8b949e', fontSize: 11 },
+      axisLabel: { color: '#8b949e', fontSize: 11 },
       splitLine: { lineStyle: { color: '#1c2128' } },
     },
     series,
@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   padding: 4px 8px 0;
-  font-size: 10px;
+  font-size: 12px;
   color: #8b949e;
 }
 .ah-trc-plot {
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 2px 10px;
   padding: 0 8px 4px;
-  font-size: 10px;
+  font-size: 12px;
   color: #8b949e;
 }
 .ah-trc-dot {

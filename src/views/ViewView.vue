@@ -72,6 +72,19 @@ function setViewMode(m: ViewMode): void {
   viewMode.value = m
   void router.replace({ path: `/view/${currentSlug.value}`, query: { ...route.query, mode: m === '2d' ? undefined : m } })
 }
+type ZoomPreset = 'fit' | 1 | 1.25 | 1.5
+const ZOOM_LEVELS: ReadonlyArray<{ value: ZoomPreset; label: string }> = [
+  { value: 'fit', label: '适应' },
+  { value: 1, label: '100%' },
+  { value: 1.25, label: '125%' },
+  { value: 1.5, label: '150%' },
+]
+/** 2D 查看缩放：fit = 内容包围盒自适应；其余为设计像素倍率（放大后视口可滚动）。 */
+const zoomPreset = ref<ZoomPreset>('fit')
+const manualZoom = computed(() => zoomPreset.value !== 'fit')
+function setZoomPreset(z: ZoomPreset): void {
+  zoomPreset.value = z
+}
 const pointStore = createPointStore()
 const twinSelected = ref<string | null>(null)
 /**
@@ -204,13 +217,22 @@ const navStack = createNavStack()
 const viewportRef = ref<HTMLElement>()
 const design = ref({ w: 800, h: 600 })
 const fit = ref({ scale: 1, tx: 0, ty: 0 })
-const stageStyle = computed(() => ({
-  width: `${design.value.w}px`,
-  height: `${design.value.h}px`,
-  transform: `translate(${fit.value.tx}px, ${fit.value.ty}px) scale(${fit.value.scale})`,
-  transformOrigin: 'top left',
-}))
+const stageStyle = computed(() => {
+  const common = {
+    width: `${design.value.w}px`,
+    height: `${design.value.h}px`,
+    transformOrigin: 'top left',
+  }
+  if (zoomPreset.value === 'fit') {
+    return {
+      ...common,
+      transform: `translate(${fit.value.tx}px, ${fit.value.ty}px) scale(${fit.value.scale})`,
+    }
+  }
+  return { ...common, transform: `scale(${zoomPreset.value})` }
+})
 function applyFit(): void {
+  if (zoomPreset.value !== 'fit') return
   const el = viewportRef.value
   const vw = el?.clientWidth ?? 0
   const vh = el?.clientHeight ?? 0
@@ -221,6 +243,12 @@ function applyFit(): void {
 // 模式切换改容器宽度（并排=半宽）：v-show 元素尺寸变化不一定触发 ResizeObserver（display:none 期间
 // contentRect=0），切回 2D/并排后显式重算一次
 watch(viewMode, () => { void nextTick(applyFit) })
+watch(zoomPreset, () => {
+  void nextTick(() => {
+    viewportRef.value?.scrollTo({ top: 0, left: 0 })
+    if (zoomPreset.value === 'fit') applyFit()
+  })
+})
 let resizeObs: ResizeObserver | undefined
 
 /** 每次画面装载后调用：记录设计分辨率并重算取景（装载改 layout，等一帧再量） */
@@ -731,11 +759,23 @@ onUnmounted(() => {
       <button class="vm-btn" :class="{ on: viewMode === 'both' }" data-testid="mode-both" @click="setViewMode('both')">并排</button>
       <button class="vm-btn" :class="{ on: viewMode === '2d' }" data-testid="mode-2d" @click="setViewMode('2d')">2D</button>
       <button class="vm-btn" :class="{ on: viewMode === '3d' }" data-testid="mode-3d" @click="setViewMode('3d')">3D</button>
+      <span v-if="viewMode !== '3d'" class="vm-zoom" data-testid="view-zoom">
+        <span class="vm-zoom-label">2D 缩放</span>
+        <button
+          v-for="z in ZOOM_LEVELS"
+          :key="String(z.value)"
+          class="vm-btn vm-zoom-btn"
+          :class="{ on: zoomPreset === z.value }"
+          :data-testid="`zoom-${z.value === 'fit' ? 'fit' : String(z.value * 100)}`"
+          :aria-pressed="zoomPreset === z.value"
+          @click="setZoomPreset(z.value)"
+        >{{ z.label }}</button>
+      </span>
     </nav>
     <!-- 运行主体：2D / 3D / 并排（同一容器内分栏，顶部导航切换） -->
     <div class="view-main" :class="`mode-${viewMode}`">
-      <div v-show="viewMode !== '3d'" ref="viewportRef" class="fit-viewport">
-        <div class="fit-stage" :style="stageStyle" :data-fit="fit.scale.toFixed(4)">
+      <div v-show="viewMode !== '3d'" ref="viewportRef" class="fit-viewport" :class="{ 'manual-zoom': manualZoom }">
+        <div class="fit-stage" :style="stageStyle" :data-fit="fit.scale.toFixed(4)" :data-zoom="manualZoom ? String(zoomPreset) : 'fit'">
           <MtPreview ref="previewRef" :points="pointStore" :show-popover="false" class="view-body" @onEventCallBack="onMtEvent" @onAction="onMtAction" @onItemClick="onMtItemClick" />
         </div>
         <!-- 2D 里的操作面板（R53）：点 2D 图元就开在这一侧 -->
@@ -891,6 +931,9 @@ onUnmounted(() => {
 }
 .vm-btn:hover { background: var(--el-fill-color-light); }
 .vm-btn.on { background: var(--el-color-primary); border-color: var(--el-color-primary); color: #fff; }
+.vm-zoom { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding-left: 10px; border-left: 1px solid var(--el-border-color); }
+.vm-zoom-label { color: var(--el-text-color-secondary); margin-right: 2px; }
+.vm-zoom-btn { padding: 2px 7px; }
 /* 运行主体：并排时左右各半；单视图时独占 */
 .view-main { flex: 1; min-height: 0; display: flex; position: relative; }
 .view-main.mode-both > .fit-viewport,
@@ -898,6 +941,7 @@ onUnmounted(() => {
 /* 2D 侧视口底色跟画布（浅色，CANVAS_BG）——画布缩放后的残留 letterbox 与画面同色，不再突兀。
  * 3D 侧仍是深色舞台（twinBackground #10151b）：2D 是「屏幕」、3D 是「舞台」，两边各按自己的语义配色。 */
 .fit-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; background: v-bind('canvasBackground'); }
+.fit-viewport.manual-zoom { overflow: auto; }
 .twin-pane { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #10151b; border-left: 1px solid var(--el-border-color-light); }
 .twin-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8b95a1; font-size: 13px; }
 /* R51：2D 外围浮层——与 3D 面板同一套样式（背景/圆角/边框/字号逐条对齐 mt-twin-viewer 的 .twin-*） */

@@ -32,7 +32,7 @@ const majors = computed(() => Array.from({ length: 5 }, (_, k) => {
 
 <template>
   <svg viewBox="0 0 64 150" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-    <text x="26" y="10" text-anchor="middle" font-size="9" fill="#8b949e">{{ props.label }}</text>
+    <text x="26" y="10" text-anchor="middle" font-size="11" fill="#8b949e">{{ props.label }}</text>
     <!-- 液柱：管内矩形自液面 y 到底（越界值经 clampNum 限幅在量程内） -->
     <rect :x="24" :y="yTop" width="12" :height="TUBE_BOTTOM - yTop" :fill="liquidColor" />
     <!-- 球泡（常满液色）+ 管壳定色描边 -->
@@ -44,11 +44,11 @@ const majors = computed(() => Array.from({ length: 5 }, (_, k) => {
     <g stroke="#c9d1d9" stroke-width="1.5">
       <line v-for="(t, i) in majors" :key="'M' + i" x1="42" :y1="t.y" x2="49" :y2="t.y" />
     </g>
-    <g font-size="8" fill="#c9d1d9">
+    <g font-size="10" fill="#c9d1d9">
       <text v-for="(t, i) in majors" :key="'L' + i" x="52" :y="t.y + 3">{{ t.v }}</text>
     </g>
     <!-- 读数文本 -->
-    <text x="30" y="148" text-anchor="middle" font-size="10" fill="#e6f7ff" font-family="Consolas, Menlo, monospace">
+    <text x="30" y="148" text-anchor="middle" font-size="13" fill="#e6f7ff" font-family="Consolas, Menlo, monospace">
       {{ shown }}{{ props.unit }}
     </text>
   </svg>

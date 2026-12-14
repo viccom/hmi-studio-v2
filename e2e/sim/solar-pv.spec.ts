@@ -24,6 +24,17 @@ test.describe('光伏电站演示（纯 2D → 自动 3D）', () => {
     // KPI 有实时数字（pv_model.* 由 PlantPhysics 推进，不需要任何 3D）
     await expect(page.locator('.fit-viewport [data-testid="ah-kpi-card"]').first()).toContainText(/\d/, { timeout: 30_000 })
 
+    // 1080P 字体兜底：2D 可切 125% 放大查看（放大后视口出现滚动条）
+    await page.getByTestId('zoom-125').click()
+    await expect(page.locator('.fit-stage')).toHaveAttribute('data-zoom', '1.25')
+    await expect(page.locator('.fit-viewport')).toHaveClass(/manual-zoom/)
+    const zoomed = await page.locator('.fit-viewport').evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }))
+    expect(zoomed.scrollWidth).toBeGreaterThan(zoomed.clientWidth)
+    await page.getByTestId('zoom-fit').click()
+
     // ── 3D：同一份文档投影出 24 台设备 / 11 条电力线 ──
     await page.getByTestId('mode-3d').click()
     const host = page.getByTestId('twin-view')

@@ -36,6 +36,16 @@ describe('solar-pv 画面：组态结构', () => {
     expect(items.find((i) => i.id === 'pv-title')).toBeTruthy()
   })
 
+  it('1080P 可读性：正文文字 ≥12px，标题 30px（适配缩放后仍有足够字号）', () => {
+    const text = items.filter((i) => tagOf(i) === 'text-vue')
+    expect(text.length).toBeGreaterThan(100)
+    const tooSmall = text
+      .map((i) => ({ id: i.id, size: Number(propsOf(i).fontSize) }))
+      .filter((t) => !Number.isFinite(t.size) || t.size < 12)
+    expect(tooSmall).toEqual([])
+    expect(Number(propsOf(byId.get('pv-title')!).fontSize)).toBeGreaterThanOrEqual(30)
+  })
+
   it('8 组串逆变器：每台一张光伏阵列 + 一条阵列→逆变器电力线', () => {
     for (let k = 1; k <= 8; k++) {
       expect(byId.get(`pv_inv${k}`), `缺 pv_inv${k}`).toBeTruthy()
