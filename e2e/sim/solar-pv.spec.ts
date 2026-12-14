@@ -6,7 +6,8 @@ import { loginSim } from './helpers'
  * seed 画面 `solar-pv`（src/screen-assets/solar-pv.ts）**只有 2D 组态**，
  * 3D 全部由投影自动生成（不写 3D 场景、无 twin3d 实例覆写）。
  *
- * 断言链：2D 8 台逆变器 + 4 KPI 有数 → 3D 投影 24 设备 / 11 条电力线 / 24 铭牌
+ * 断言链：2D 8 台逆变器 + 4 KPI 有数（pv_model 因果模型）→ 3D 投影 24 设备 /
+ * 11 条电力线 / 24 铭牌
  * → 质量角标无数字（无 fallback / model-missing）→ 报告零缺漏 → 点铭牌出操作面板 → 并排共存。
  */
 test.describe('光伏电站演示（纯 2D → 自动 3D）', () => {
@@ -19,7 +20,8 @@ test.describe('光伏电站演示（纯 2D → 自动 3D）', () => {
     await expect(page.locator('.fit-viewport [data-testid="ah-kpi-card"]')).toHaveCount(4)
     await expect(page.locator('.fit-viewport [id^="pv_inv"]')).toHaveCount(16)
     await expect(page.locator('#pv_inv1')).toHaveCount(1)
-    // KPI 有实时数字（pv_plant.station_kw 走仿真曲线，不需要任何 3D）
+    await expect(page.locator('#pv-sub')).toContainText('pv_model')
+    // KPI 有实时数字（pv_model.* 由 PlantPhysics 推进，不需要任何 3D）
     await expect(page.locator('.fit-viewport [data-testid="ah-kpi-card"]').first()).toContainText(/\d/, { timeout: 30_000 })
 
     // ── 3D：同一份文档投影出 24 台设备 / 11 条电力线 ──

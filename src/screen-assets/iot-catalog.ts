@@ -270,5 +270,71 @@ export const PV_ESS_DEVICE: DeviceMeta = {
   ],
 }
 
+/**
+ * 光伏因果模型点位（`pv_model.*`）——物理链：
+ * 辐照/组件温度 → 8 台逆变器 DC/AC → 交流汇总 → 厂用电/电池 → 并网点。
+ *
+ * 与 `PV_DEVICES` 的解析曲线点位并存：
+ * - `pv_plant / pv_inv1…8 / pv_ess` 保留给旧画面和旧回归；
+ * - `solar-pv` 新画面只绑这里的 `pv_model.*`，由 `PlantPhysics` 推进。
+ *
+ * 逆变器字段按 `inv1_*`…`inv8_*` 展开，避免一个 devid 下出现无法区分设备的同名 tag；
+ * 电池字段是直流侧（SOC/电压/电流/BMS 温度/SoH）与交流侧（Quattro 三相输出/VE.Bus）两组的并集。
+ */
+const PV_MODEL_INVERTER_TAGS: TagMeta[] = Array.from({ length: 8 }, (_, i) => {
+  const n = i + 1
+  return [
+    { tag: `inv${n}_kw`, label: `${n}# 逆变器 AC 功率`, unit: 'kW', dec: 1, min: 0, max: 115 },
+    { tag: `inv${n}_dc_kw`, label: `${n}# 逆变器 DC 功率`, unit: 'kW', dec: 1, min: 0, max: 125 },
+    { tag: `inv${n}_energy_today`, label: `${n}# 逆变器今日电量`, unit: 'kWh', dec: 2, min: 0, max: 1000 },
+    { tag: `inv${n}_vdc`, label: `${n}# 逆变器直流电压`, unit: 'V', dec: 0, min: 0, max: 900 },
+    { tag: `inv${n}_idc`, label: `${n}# 逆变器直流电流`, unit: 'A', dec: 1, min: 0, max: 250 },
+    { tag: `inv${n}_vac`, label: `${n}# 逆变器交流电压`, unit: 'V', dec: 0, min: 0, max: 440 },
+    { tag: `inv${n}_temp`, label: `${n}# 逆变器温度`, unit: '°C', dec: 1, min: -20, max: 100 },
+    { tag: `inv${n}_load_status`, label: `${n}# 逆变器运行`, unit: '', dec: 0, min: 0, max: 1, bool: true },
+    { tag: `inv${n}_fault`, label: `${n}# 逆变器故障`, unit: '', dec: 0, min: 0, max: 1, bool: true },
+  ]
+}).flat()
+
+export const PV_MODEL_DEVICE: DeviceMeta = {
+  devid: 'pv_model', type: 'power', pos: 'PV-MODEL', title: '光伏因果模型（925 kWp 光储系统）', area: 'power', primary: 'station_kw',
+  tags: [
+    // 气象与阵列
+    { tag: 'irradiance', label: '板面辐照度', unit: 'W/m²', dec: 0, min: 0, max: 1200 },
+    { tag: 'ambient', label: '环境温度', unit: '°C', dec: 1, min: -20, max: 60 },
+    { tag: 'cell_temp', label: '组件温度', unit: '°C', dec: 1, min: -20, max: 100 },
+    { tag: 'dc_total_kw', label: '阵列直流总功率', unit: 'kW', dec: 1, min: 0, max: 1000 },
+    // 逆变/汇流/并网
+    { tag: 'ac_total_kw', label: '逆变器交流总功率', unit: 'kW', dec: 1, min: 0, max: 1000 },
+    { tag: 'station_kw', label: '站点交流功率（扣厂用电）', unit: 'kW', dec: 1, min: 0, max: 1000 },
+    { tag: 'pv_total_kw', label: '站点功率（兼容别名）', unit: 'kW', dec: 1, min: 0, max: 1000 },
+    { tag: 'grid_kw', label: '上网功率', unit: 'kW', dec: 1, min: 0, max: 1000 },
+    { tag: 'grid_import_kw', label: '购电功率', unit: 'kW', dec: 1, min: 0, max: 1000 },
+    { tag: 'aux_kw', label: '厂用电', unit: 'kW', dec: 1, min: 0, max: 20 },
+    { tag: 'energy_today', label: '今日发电量', unit: 'kWh', dec: 2, min: 0, max: 8000 },
+    { tag: 'energy_export', label: '今日上网电量', unit: 'MWh', dec: 2, min: 0, max: 500 },
+    { tag: 'pr', label: '日累计 PR', unit: '%', dec: 1, min: 0, max: 100 },
+    { tag: 'grid_v', label: '并网点电压', unit: 'V', dec: 0, min: 0, max: 440 },
+    { tag: 'grid_hz', label: '电网频率', unit: 'Hz', dec: 2, min: 45, max: 55 },
+    // 8 台组串逆变器
+    ...PV_MODEL_INVERTER_TAGS,
+    // 储能直流侧
+    { tag: 'soc', label: '储能 SOC', unit: '%', dec: 2, min: 0, max: 100 },
+    { tag: 'battery_power_w', label: '电池功率（+充电/−放电）', unit: 'W', dec: 0, min: -20000, max: 20000 },
+    { tag: 'battery_v', label: '电池电压', unit: 'V', dec: 2, min: 40, max: 60 },
+    { tag: 'battery_i', label: '电池电流（+充电）', unit: 'A', dec: 1, min: -300, max: 300 },
+    { tag: 'bms_temp', label: 'BMS 温度', unit: '°C', dec: 1, min: -20, max: 80 },
+    { tag: 'soh', label: '电池 SoH', unit: '%', dec: 0, min: 0, max: 100 },
+    { tag: 'bat_state', label: '电池状态（0 空闲/1 充电/2 放电）', unit: '', dec: 0, min: 0, max: 2 },
+    // 储能交流侧（Quattro / VE.Bus）
+    { tag: 'out_p1', label: 'AC 输出 L1', unit: 'W', dec: 0, min: 0, max: 5000 },
+    { tag: 'out_p2', label: 'AC 输出 L2', unit: 'W', dec: 0, min: 0, max: 5000 },
+    { tag: 'out_p3', label: 'AC 输出 L3', unit: 'W', dec: 0, min: 0, max: 5000 },
+    { tag: 'vebus_state', label: 'VE.Bus 状态', unit: '', dec: 0, min: 0, max: 9 },
+    { tag: 'active_in', label: '当前输入（0 市电/240 断开）', unit: '', dec: 0, min: 0, max: 240 },
+    { tag: 'ess_online', label: '储能系统在线', unit: '', dec: 0, min: 0, max: 1, bool: true },
+  ],
+}
+
 /** 光伏全部设备（画面生成器与仿真点位表共用） */
 export const PV_DEVICES: DeviceMeta[] = [PV_PLANT_DEVICE, ...PV_INVERTER_DEVICES, PV_ESS_DEVICE]

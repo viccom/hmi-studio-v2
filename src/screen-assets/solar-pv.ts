@@ -6,7 +6,7 @@
  *
  * 结构（1920×1080，坐标对齐 Voltrus 原页）：
  * ┌ 标题 + 4 张 KPI ────────────────────────────────────────────┐
- * │ 区域 A：8 组串逆变器（阵列 → 逆变器，电力线；每组 5 行读数）        │
+ * │ 区域 A：8 组串逆变器（阵列 → 逆变器，电力线；每组 7 行读数）        │
  * │ 区域 B：并网（母线 → 开关柜 → 电网表 → 变压器 → PLN 20kV）+ 气象站 │
  * │ 区域 C：趋势 2 张   │ 区域 D：ESS 储能 │ 区域 E：8 台逆变器告警    │
  * └────────────────────────────────────────────────────────────┘
@@ -18,6 +18,10 @@
  *
  * 电力线用 `medium: 'electricity'`（2D 的 ani_type）——宿主 classify 判成 `link:'power'`，
  * 3D 里是升空电缆而不是流体管。
+ *
+ * 数据绑定：整张画面只绑 `pv_model.*` 因果模型（PlantPhysics 推进），不再绑旧的
+ * `pv_plant / pv_inv1…8 / pv_ess` 解析曲线。设备图元 id 仍保留 `pv_inv1…8` 等旧 id，
+ * 保证 24 台设备投影、铭牌与既有 e2e 不漂移。
  */
 import type { IDoneJsonBindList, IExportDoneJson } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
@@ -28,6 +32,9 @@ import { bind, canvas, link, route, sideMid, svgItem, textItem, trig } from './t
 const W = 1920
 const H = 1080
 const LINE = '#8A939D'
+const PM = 'pv_model'
+const pmField = (tag: string): string => `${PM}.${tag}`
+const invField = (n: number, tag: string): string => `${PM}.inv${n}_${tag}`
 
 type Box = { left: number; top: number; width: number; height: number }
 const boxOf = new Map<string, Box>()
@@ -101,12 +108,12 @@ export function buildSolarPvScreen(): ScreenDoc {
 
   // ── 标题 + KPI ──────────────────────────────────────────────────
   items.push(textItem('pv-title', { text: '屋顶光伏电站 · 925 kWp + 61 kWh 储能', left: 24, top: 12, width: 940, height: 40, fill: HP.ink, fontSize: 26 }))
-  items.push(textItem('pv-sub', { text: '8 台组串逆变器 · 并网计量 · 储能 · 实时数据（仿真点位 pv_*）', left: 24, top: 56, width: 940, height: 26, fill: HP.inkDim, fontSize: 14 }))
+  items.push(textItem('pv-sub', { text: '8 台组串逆变器 · 并网计量 · 储能 · 实时数据（因果模型 pv_model.*）', left: 24, top: 56, width: 940, height: 26, fill: HP.inkDim, fontSize: 14 }))
   const kpis: Array<[string, string, string, number]> = [
-    ['站点功率', 'pv_plant.station_kw', 'kW', 0],
-    ['今日发电量', 'pv_plant.energy_today', 'kWh', 0],
-    ['辐照度', 'pv_plant.irr', 'W/m²', 0],
-    ['PR', 'pv_plant.pr', '%', 1],
+    ['站点功率', pmField('station_kw'), 'kW', 0],
+    ['今日发电量', pmField('energy_today'), 'kWh', 0],
+    ['辐照度', pmField('irradiance'), 'W/m²', 0],
+    ['PR（今日）', pmField('pr'), '%', 1],
   ]
   kpis.forEach(([label, field, unit, precision], i) => {
     items.push(svgItem('ah-kpi-card', `pv-kpi-${i}`, {
@@ -120,47 +127,50 @@ export function buildSolarPvScreen(): ScreenDoc {
   INV.forEach((d, i) => {
     const cx = 16 + 86 + i * 170
     const p = d.devid
+    const n = i + 1
+    const runField = invField(n, 'load_status')
     items.push(textItem(`pv-grp-lbl-${i}`, {
       text: `PV-0${i + 1} · ${d.title.split(' ')[0]}`, left: cx - 80, top: 130, width: 160, height: 18, fill: HP.inkDim, fontSize: 11,
     }))
     items.push(dev('ah-solar-array', `${p}_arr`, { left: cx - 50, top: 150, width: 100, height: 86 }, {
-      binds: runBinds(`${p}_arr`, `${p}.load_status`), label: `PV-0${i + 1}`,
+      binds: runBinds(`${p}_arr`, runField), label: `PV-0${i + 1}`,
     }))
     items.push(dev('ah-inverter', p, { left: cx - 45, top: 262, width: 90, height: 136 }, {
-      binds: runBinds(p, `${p}.load_status`), label: `INV-0${i + 1}`,
+      binds: runBinds(p, runField), label: `INV-0${i + 1}`,
     }))
     items.push(powerLine(`ln-pv-${i}`, `${p}_arr`, 'bc', p, 'tc'))
     items.push(textItem(`pv-model-${i}`, {
       text: '组串逆变器', left: cx - 84, top: 402, width: 168, height: 18, fill: HP.inkDim, fontSize: 10,
     }))
     const rows: Array<[string, string]> = [
-      ['今日 (kWh)', 'energy_today'], ['DC V', 'vdc'], ['DC A', 'idc'], ['AC V', 'vac'], ['温度', 'temp'],
+      ['AC kW', 'kw'], ['DC kW', 'dc_kw'], ['今日 (kWh)', 'energy_today'],
+      ['DC V', 'vdc'], ['DC A', 'idc'], ['AC V', 'vac'], ['温度', 'temp'],
     ]
     rows.forEach(([label, tag], j) => {
-      items.push(...row(`pv-row-${i}-${j}`, `${p}.${tag}`, label, cx - 78, 430 + j * 36, 156))
+      items.push(...row(`pv-row-${i}-${j}`, invField(n, tag), label, cx - 78, 426 + j * 30, 156))
     })
   })
   items.push(textItem('pv-om-note', {
-    text: '运维提示：INV-04 屋顶 B 区积灰，已安排清洗 · INV-07 电网过压跳机，故障清除后 30 s 自动重连',
+    text: '模型提示：组件温度按 −0.35%/°C 修正出力 · 逆变器 115 kW AC 削顶 · 故障位默认正常',
     left: 32, top: 668, width: 1340, height: 24, fill: HP.inkDim, fontSize: 11,
   }))
 
   // ── 区域 B：并网链 + 气象站 ──────────────────────────────────────
   items.push(textItem('pv-acp-lbl', { text: 'ACP-PV 400 V 汇流', left: 1430, top: 140, width: 256, height: 20, fill: HP.inkDim, fontSize: 11 }))
   items.push(dev('ah-busbar', 'pv_bus', { left: 1430, top: 164, width: 240, height: 24 }, {
-    binds: runBinds('pv_bus', 'pv_plant.station_kw'), label: 'ACP-PV 母线',
+    binds: runBinds('pv_bus', pmField('ac_total_kw')), label: 'ACP-PV 母线',
   }))
   items.push(dev('ah-breaker', 'pv_q', { left: 1520, top: 196, width: 60, height: 96 }, {
-    binds: runBinds('pv_q', 'pv_plant.station_kw'), label: 'Q-PV',
+    binds: runBinds('pv_q', pmField('ac_total_kw')), label: 'Q-PV',
   }))
   items.push(textItem('pv-q-lbl', { text: 'Q-PV', left: 1584, top: 232, width: 60, height: 22, fill: HP.inkDim, fontSize: 11 }))
   // ah-power-gauge 只有 fill/value/pulse 三个属性（功率刻度盘固定 0–1000 kW）
   items.push(dev('ah-power-gauge', 'pv_pm', { left: 1502, top: 316, width: 96, height: 96 }, {
-    binds: [bind('pv_pm', 'pv_plant.station_kw', 'props.value.val')], label: 'PM-EXP 电网表',
+    binds: [bind('pv_pm', pmField('grid_kw'), 'props.value.val')], label: 'PM-EXP 电网表',
   }))
   items.push(textItem('pv-pm-lbl', { text: 'PM-EXP', left: 1602, top: 352, width: 90, height: 22, fill: HP.inkDim, fontSize: 11 }))
   items.push(dev('ah-transformer', 'pv_tx', { left: 1514, top: 448, width: 72, height: 108 }, {
-    binds: runBinds('pv_tx', 'pv_plant.station_kw'), label: 'TX-PV 1 MVA',
+    binds: runBinds('pv_tx', pmField('ac_total_kw')), label: 'TX-PV 1 MVA',
   }))
   items.push(textItem('pv-tx-lbl', { text: 'TX-PV 1 MVA', left: 1590, top: 486, width: 120, height: 24, fill: HP.inkDim, fontSize: 11 }))
   items.push(textItem('pv-pln', { text: '▼ PLN 20 kV', left: 1430, top: 566, width: 240, height: 24, fill: HP.ink, fontSize: 13 }))
@@ -172,14 +182,14 @@ export function buildSolarPvScreen(): ScreenDoc {
   items.push(textItem('pv-wx-lbl', { text: '气象站', left: 1700, top: 140, width: 190, height: 20, fill: HP.inkDim, fontSize: 11 }))
   items.push(dev('ah-gauge-pressure', 'pv_wx_irr', { left: 1706, top: 166, width: 84, height: 128 }, {
     props: { label: '总辐射表', unit: 'W/m²', min: 0, max: 1200 },
-    binds: [bind('pv_wx_irr', 'pv_plant.irr', 'props.value.val')], label: '总辐射表',
+    binds: [bind('pv_wx_irr', pmField('irradiance'), 'props.value.val')], label: '总辐射表',
   }))
   items.push(dev('ah-thermometer', 'pv_wx_tmod', { left: 1800, top: 166, width: 84, height: 128 }, {
     props: { label: '组件温度', unit: '°C', min: -10, max: 90 },
-    binds: [bind('pv_wx_tmod', 'pv_plant.tmod', 'props.value.val')], label: '组件温度',
+    binds: [bind('pv_wx_tmod', pmField('cell_temp'), 'props.value.val')], label: '组件温度',
   }))
   const wxRows: Array<[string, string]> = [
-    ['环境', 'pv_plant.ambient'], ['电网 V', 'pv_plant.grid_v'], ['电网 Hz', 'pv_plant.grid_hz'], ['上网电量', 'pv_plant.energy_export'],
+    ['环境', pmField('ambient')], ['电网 V', pmField('grid_v')], ['电网 Hz', pmField('grid_hz')], ['上网电量', pmField('energy_export')],
   ]
   wxRows.forEach(([label, field], j) => {
     items.push(...row(`pv-wx-row-${j}`, field, label, 1706, 330 + j * 36, 186))
@@ -188,24 +198,24 @@ export function buildSolarPvScreen(): ScreenDoc {
   // ── 区域 C：趋势 ────────────────────────────────────────────────
   items.push(svgItem('ah-trend-chart', 'pv-trend-irr', {
     left: 32, top: 756, width: 528, height: 145,
-    props: { points: JSON.stringify([{ field: 'pv_plant.irr', label: '辐照度', unit: 'W/m²', color: '#f5a623' }]) },
-    binds: [bind('pv-trend-irr', 'pv_plant.irr', 'props.tick0.val')],
+    props: { points: JSON.stringify([{ field: pmField('irradiance'), label: '辐照度', unit: 'W/m²', color: '#f5a623' }]) },
+    binds: [bind('pv-trend-irr', pmField('irradiance'), 'props.tick0.val')],
   }))
   items.push(svgItem('ah-trend-chart', 'pv-trend-kw', {
     left: 32, top: 911, width: 528, height: 145,
-    props: { points: JSON.stringify([{ field: 'pv_plant.station_kw', label: '站点功率', unit: 'kW', color: '#36a3f7' }]) },
-    binds: [bind('pv-trend-kw', 'pv_plant.station_kw', 'props.tick0.val')],
+    props: { points: JSON.stringify([{ field: pmField('station_kw'), label: '站点功率', unit: 'kW', color: '#36a3f7' }]) },
+    binds: [bind('pv-trend-kw', pmField('station_kw'), 'props.tick0.val')],
   }))
 
   // ── 区域 D：ESS 储能 ────────────────────────────────────────────
   items.push(dev('ah-battery', 'pv_ess', { left: 604, top: 768, width: 160, height: 96 }, {
     binds: [
-      bind('pv_ess', 'pv_ess.soc', 'props.h.val'),
-      bind('pv_ess', 'pv_ess.bat_state', 'props.animation.val', [
+      bind('pv_ess', pmField('soc'), 'props.h.val'),
+      bind('pv_ess', pmField('bat_state'), 'props.animation.val', [
         trig('pv_ess-run', '>', 0.5, 'pv_ess', true, 'props.animation.val'),
         trig('pv_ess-idle', '<=', 0.5, 'pv_ess', false, 'props.animation.val'),
       ], '-anim'),
-      bind('pv_ess', 'pv_ess.bat_state', 'props.fill.val', [
+      bind('pv_ess', pmField('bat_state'), 'props.fill.val', [
         trig('pv_ess-on', '>', 0.5, 'pv_ess', HP.ok),
         trig('pv_ess-off', '<=', 0.5, 'pv_ess', '#8c8c8c'),
       ], '-fill'),
@@ -213,20 +223,20 @@ export function buildSolarPvScreen(): ScreenDoc {
     label: '锂电 51.2 V · 61 kWh',
   }))
   items.push(dev('ah-inverter', 'pv_quattro', { left: 636, top: 896, width: 96, height: 128 }, {
-    binds: runBinds('pv_quattro', 'pv_ess.out_p1'), label: '3 × Quattro',
+    binds: runBinds('pv_quattro', pmField('vebus_state')), label: '3 × Quattro',
   }))
   const essRowsL: Array<[string, string]> = [
-    ['SOC', 'soc'], ['电池功率', 'bat_w'], ['电池电压', 'bat_v'], ['电池电流', 'bat_i'], ['BMS 温度', 'bms_temp'], ['SoH', 'soh'],
+    ['SOC', 'soc'], ['电池功率', 'battery_power_w'], ['电池电压', 'battery_v'], ['电池电流', 'battery_i'], ['BMS 温度', 'bms_temp'], ['SoH', 'soh'],
   ]
   essRowsL.forEach(([label, tag], j) => {
-    items.push(...row(`pv-ess-l-${j}`, `pv_ess.${tag}`, label, 784, 752 + j * 32, 286))
+    items.push(...row(`pv-ess-l-${j}`, pmField(tag), label, 784, 752 + j * 32, 286))
   })
   const essRowsR: Array<[string, string]> = [
     ['AC 输出 L1', 'out_p1'], ['AC 输出 L2', 'out_p2'], ['AC 输出 L3', 'out_p3'],
     ['VE.Bus', 'vebus_state'], ['电池状态', 'bat_state'], ['当前输入', 'active_in'],
   ]
   essRowsR.forEach(([label, tag], j) => {
-    items.push(...row(`pv-ess-r-${j}`, `pv_ess.${tag}`, label, 1090, 752 + j * 32, 290))
+    items.push(...row(`pv-ess-r-${j}`, pmField(tag), label, 1090, 752 + j * 32, 290))
   })
   items.push(textItem('pv-ess-note-1', {
     text: 'VE.Bus: 3 bulk · 4 absorption · 5 float · 9 inverting ｜ 电池: 0 空闲 · 1 充电 · 2 放电',
@@ -242,8 +252,8 @@ export function buildSolarPvScreen(): ScreenDoc {
   }))
 
   // ── 区域 E：告警 ────────────────────────────────────────────────
-  INV.forEach((d, i) => {
-    const field = `${d.devid}.fault`
+  INV.forEach((_, i) => {
+    const field = invField(i + 1, 'fault')
     items.push(svgItem('ah-alarm-badge', `pv-alm-${i}`, {
       left: 1420, top: 754 + i * 32, width: 468, height: 28,
       props: { label: `INV-0${i + 1} 逆变器故障` },

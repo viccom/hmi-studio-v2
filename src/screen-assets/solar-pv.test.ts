@@ -3,13 +3,14 @@
  *
  * 这张画面是「3D 孪生线」的验收样板：**只有 2D**，3D 全靠投影。所以测试重点不是像素，而是
  * 投影会不会断：连线两端必须绑到已投影设备、模型键必须已注册（否则 3D 落灰盒/缺模型）、
- * 点位必须真实存在（否则运行页没有数）、所有 props 必须是图元注册过的键（导入契约）。
+ * 点位必须真实存在且全部来自 `pv_model.*` 因果模型（否则运行页没有数）、
+ * 所有 props 必须是图元注册过的键（导入契约）。
  */
 import { describe, expect, it } from 'vitest'
 import { projectTwin } from '@iotgit/hmi-core/twin'
 import type { IDoneJson } from '@iotgit/hmi-core'
 import { buildSolarPvScreen, SOLAR_PV_SIZE } from './solar-pv'
-import { PV_DEVICES } from './iot-catalog'
+import { PV_MODEL_DEVICE } from './iot-catalog'
 import { allSymbols } from '../symbols/registry'
 import { classifyTwin } from '../twin/classify'
 import { registerDemoTwinModels } from '../twin/custom-models'
@@ -71,11 +72,12 @@ describe('solar-pv 画面：组态结构', () => {
     }
   })
 
-  it('点位全部真实存在（pv_* 目录），bind_attr 都以 .val 结尾', () => {
-    const known = new Set(PV_DEVICES.flatMap((d) => d.tags.map((t) => `${d.devid}.${t.tag}`)))
+  it('点位全部真实存在（pv_model 因果模型目录），且只绑 pv_model.*', () => {
+    const known = new Set(PV_MODEL_DEVICE.tags.map((t) => `${PV_MODEL_DEVICE.devid}.${t.tag}`))
     for (const i of items) {
       for (const b of (i as unknown as { binds?: Array<{ bind_id: string; bind_attr: string }> }).binds ?? []) {
         expect(known.has(b.bind_id), `${i.id} 绑了不存在的点位 ${b.bind_id}`).toBe(true)
+        expect(b.bind_id.startsWith('pv_model.'), `${i.id} 仍绑旧点位 ${b.bind_id}`).toBe(true)
         expect(b.bind_attr.endsWith('.val'), `${i.id} 的 ${b.bind_attr} 不以 .val 结尾`).toBe(true)
       }
     }
@@ -147,17 +149,17 @@ describe('solar-pv 画面：孪生投影（纯 2D → 3D）', () => {
     expect(models).not.toContain('generic')
   })
 
-  it('8 台逆变器各自带运行位字段（3D 灯能跟着 pv_inv*.load_status 亮）', () => {
+  it('8 台逆变器各自带运行位字段（3D 灯能跟着 pv_model.invN_load_status 亮）', () => {
     for (let k = 1; k <= 8; k++) {
       const it = layout.items.find((i) => i.id === `pv_inv${k}`)
       expect(it, `投影里缺 pv_inv${k}`).toBeTruthy()
-      expect(it!.fields.run).toBe(`pv_inv${k}.load_status`)
+      expect(it!.fields.run).toBe(`pv_model.inv${k}_load_status`)
     }
   })
 
   it('电池是 level 绑定（SoC 同时驱动 2D 液柱与 3D SoC 条）', () => {
     const bat = layout.items.find((i) => i.id === 'pv_ess')!
     expect(bat.binding).toBe('level')
-    expect(bat.fields.level).toBe('pv_ess.soc')
+    expect(bat.fields.level).toBe('pv_model.soc')
   })
 })

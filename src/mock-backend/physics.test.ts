@@ -8,6 +8,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createPlantPhysics, type PlantPhysics } from './physics'
 import { valueAt, applyCommand, bindPlantPhysics, boundPlantPhysics, processDueCommands, isWritableField } from './realtime'
+import { PV_MODEL_DEVICE } from '../screen-assets/iot-catalog'
 
 /** 固定步长推进（模型要求 tick 用真实 dt；测试里用等步长即可锁确定性） */
 function run(p: PlantPhysics, steps: number, dt = 0.5): void {
@@ -179,22 +180,30 @@ describe('物理模型：字段面', () => {
   })
 })
 
-// ── Phase 2：光伏因果模型（辐照钟形 → 逆变器功率 → SOC/今日电量积分） ──────────
+// ── Phase 2：光伏因果模型（气象 → 组件温度 → 8 台逆变器 → 电池 → 并网） ─────────
 // 冻结的不变量（与水箱模型并存于同一实例，互不反馈）：
-// 1. 辐照是外部驱动 f(当日秒)：正午 1000、夜间 0、早晚余弦过渡；确定性由注入 pvStartDaySec 保证；
-// 2. 功率因果链：每台 = 铭牌 × irr/1000 × 0.97（irr<50 → 0），站内 = 8×单机 − 厂用电（夹 ≥0）；
-// 3. 积分状态：白天充电/夜间放电、SOC 夹 10–95；energy_today 对站内功率积分、跨零点归零。
-const PV_KW_NOON = 8 * 115 * 0.97 - 4 // 正午站内净功率（8×铭牌×derating − 厂用电）
+// 1. 辐照是外部驱动 f(当日秒)：正午 1000、夜间 0、早晚余弦过渡；
+// 2. 组件温度 = 环境 + 25×irr/1000，晶硅温度系数 −0.35%/°C；
+// 3. 925 kWp 均分 8 台 → DC；97.5% 效率 + 115 kW AC 削波 → 逐机 AC → 交流汇总；
+// 4. 厂用电 4 kW；余电先充电池（12 kW 封顶），不足由电池放电（10 kW 封顶），再与电网交换；
+// 5. SOC 夹 10–95；今日交流电量、逐机电量、上网电量积分，跨零点归零；SOC 跨零点保持。
+const PV_CAP_KWP = 925
+const PV_INV_AC_KW = 115
+const PV_TEMP_COEFF = -0.0035
+const NOON_AMBIENT = 26
+const NOON_CELL = NOON_AMBIENT + 25
+const NOON_TEMP_FACTOR = 1 + PV_TEMP_COEFF * (NOON_CELL - 25)
+const NOON_DC_PER_INV = (PV_CAP_KWP / 8) * NOON_TEMP_FACTOR
+const NOON_AC_PER_INV = Math.min(PV_INV_AC_KW, NOON_DC_PER_INV * 0.975)
+const NOON_AC_TOTAL = NOON_AC_PER_INV * 8
+const NOON_STATION = NOON_AC_TOTAL - 4
 
-describe('光伏模型：辐照（外部驱动，f(当日秒)）', () => {
+describe('光伏模型：辐照与组件温度（外部驱动）', () => {
   const irrAt = (daySec: number): number => createPlantPhysics({ pvStartDaySec: daySec }).read('pv_model.irradiance')!
 
-  it('正午峰值 1000 W/m²、午夜 0', () => {
+  it('正午峰值 1000 W/m²、午夜 0；早晚余弦过渡、日落后归零', () => {
     expect(irrAt(43200)).toBe(1000)
     expect(irrAt(0)).toBe(0)
-  })
-
-  it('早晚余弦过渡：清晨爬升、日落后归零（不硬开关）', () => {
     const dawn1 = irrAt(22800) // 06:20 刚日出
     const dawn2 = irrAt(27000) // 07:30
     const dusk = irrAt(61200) // 17:00
@@ -205,52 +214,161 @@ describe('光伏模型：辐照（外部驱动，f(当日秒)）', () => {
     expect(dusk).toBeLessThan(dawn2)
     expect(irrAt(67200)).toBe(0) // 18:40 已日落
   })
+
+  it('组件温度 = 环境 + 25×irr/1000；正午组件明显高于环境', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    expect(p.read('pv_model.ambient')).toBeCloseTo(NOON_AMBIENT, 1)
+    expect(p.read('pv_model.cell_temp')).toBeCloseTo(NOON_CELL, 1)
+    expect(p.read('pv_model.cell_temp')!).toBeGreaterThan(p.read('pv_model.ambient')!)
+    // 16:00：ambient 22°C、cell 34.5°C（仍高于环境，但低于正午）
+    const dusk = createPlantPhysics({ pvStartDaySec: 57600 })
+    expect(dusk.read('pv_model.cell_temp')!).toBeGreaterThan(dusk.read('pv_model.ambient')!)
+    expect(dusk.read('pv_model.cell_temp')!).toBeLessThan(p.read('pv_model.cell_temp')!)
+  })
 })
 
-describe('光伏模型：功率因果链（Σ逆变器 − 厂用电）', () => {
-  it('正午：站内总功率 = 8×铭牌×0.97 − 厂用电', () => {
+describe('光伏模型：DC → AC 链（温度修正 / 8 台均分 / 115 kW 削波）', () => {
+  it('正午：DC 总功率按 925 kWp 与温度修正；AC 总功率 = DC × 97.5%', () => {
     const p = createPlantPhysics({ pvStartDaySec: 43200 })
-    expect(p.read('pv_model.pv_total_kw')!).toBeCloseTo(PV_KW_NOON, 0)
+    expect(p.read('pv_model.dc_total_kw')!).toBeCloseTo(PV_CAP_KWP * NOON_TEMP_FACTOR, 0)
+    expect(p.read('pv_model.ac_total_kw')!).toBeCloseTo(NOON_AC_TOTAL, 0)
+    expect(p.read('pv_model.station_kw')!).toBeCloseTo(NOON_STATION, 0)
+    expect(p.read('pv_model.inv1_dc_kw')!).toBeCloseTo(NOON_DC_PER_INV, 1)
+    expect(p.read('pv_model.inv1_kw')!).toBeCloseTo(NOON_AC_PER_INV, 1)
+    expect(p.read('pv_model.inv8_kw')!).toBeCloseTo(NOON_AC_PER_INV, 1)
   })
 
-  it('午后 16:00：功率随 irr 余弦折算（约半发）', () => {
-    // irr(16:00) = 1000·cos(π/3) = 500 → 8×115×0.5×0.97 − 4 ≈ 442
-    const p = createPlantPhysics({ pvStartDaySec: 57600 })
-    expect(p.read('pv_model.pv_total_kw')!).toBeCloseTo(8 * 115 * 0.5 * 0.97 - 4, 0)
+  it('逐机 AC 汇总守恒：Σ invN_kw ≈ ac_total_kw，且每台不超过 115 kW AC', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    let sum = 0
+    for (let n = 1; n <= 8; n++) {
+      const kw = p.read(`pv_model.inv${n}_kw`)!
+      expect(kw).toBeLessThanOrEqual(PV_INV_AC_KW)
+      sum += kw
+    }
+    expect(sum).toBeCloseTo(p.read('pv_model.ac_total_kw')!, 0)
   })
 
-  it('irr < 50 W/m² 逆变器不出力 → 总功率 0（清晨弱辐照与夜间同）', () => {
+  it('逆变器电气量：Vdc 随辐照升高、Idc = DC kW×1000/Vdc、Vac 跟并网点、温度高于环境', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    const vdc = p.read('pv_model.inv1_vdc')!
+    const idc = p.read('pv_model.inv1_idc')!
+    expect(vdc).toBeCloseTo(720, 0) // 620 + 100×sqrt(1)
+    expect(idc).toBeCloseTo((NOON_DC_PER_INV * 1000) / vdc, 0)
+    expect(p.read('pv_model.inv1_vac')!).toBeCloseTo(400, 0)
+    expect(p.read('pv_model.inv1_temp')!).toBeGreaterThan(p.read('pv_model.ambient')!)
+    expect(p.read('pv_model.inv1_load_status')).toBe(1)
+    expect(p.read('pv_model.inv1_fault')).toBe(0)
+  })
+
+  it('午后 16:00 约半发；单位辐照出力受组件温度影响，今日 PR 落在 85–92%', () => {
+    const noon = createPlantPhysics({ pvStartDaySec: 43200 })
+    const dusk = createPlantPhysics({ pvStartDaySec: 57600 })
+    expect(dusk.read('pv_model.irradiance')).toBe(500)
+    expect(dusk.read('pv_model.ac_total_kw')!).toBeLessThan(noon.read('pv_model.ac_total_kw')! * 0.6)
+    expect(dusk.read('pv_model.ac_total_kw')!).toBeGreaterThan(noon.read('pv_model.ac_total_kw')! * 0.4)
+    // 单位辐照的 AC 出力：下午组件更凉 → 高于正午（温度系数在起作用）
+    const noonYield = noon.read('pv_model.ac_total_kw')! / PV_CAP_KWP
+    const duskYield = dusk.read('pv_model.ac_total_kw')! / (PV_CAP_KWP * 0.5)
+    expect(duskYield).toBeGreaterThan(noonYield)
+    // PR 按 IEC 61724-1：今日上网电量 ÷（板面辐照积分 × 装机）
+    expect(noon.read('pv_model.pr')!).toBeGreaterThan(85)
+    expect(noon.read('pv_model.pr')!).toBeLessThan(92)
+    expect(dusk.read('pv_model.pr')!).toBeGreaterThan(85)
+    expect(dusk.read('pv_model.pr')!).toBeLessThan(92)
+    expect(createPlantPhysics({ pvStartDaySec: 0 }).read('pv_model.pr')).toBe(0)
+  })
+
+  it('irr < 50 W/m²：逆变器不出力（DC/AC/运行位全 0，Vdc/Idc 归零）', () => {
     const p = createPlantPhysics({ pvStartDaySec: 21700 }) // 06:01:40，irr ≈ 7
     expect(p.read('pv_model.irradiance')!).toBeGreaterThan(0)
     expect(p.read('pv_model.irradiance')!).toBeLessThan(50)
-    expect(p.read('pv_model.pv_total_kw')).toBe(0)
-    expect(createPlantPhysics({ pvStartDaySec: 0 }).read('pv_model.pv_total_kw')).toBe(0)
+    expect(p.read('pv_model.dc_total_kw')).toBe(0)
+    expect(p.read('pv_model.ac_total_kw')).toBe(0)
+    expect(p.read('pv_model.station_kw')).toBe(0)
+    expect(p.read('pv_model.inv1_kw')).toBe(0)
+    expect(p.read('pv_model.inv1_vdc')).toBe(0)
+    expect(p.read('pv_model.inv1_idc')).toBe(0)
+    expect(p.read('pv_model.inv1_load_status')).toBe(0)
   })
 })
 
-describe('光伏模型：积分状态（SOC / energy_today）', () => {
-  it('白天 energy_today 单调增（正午满发约 296 kWh / 20 min）', () => {
-    const p = createPlantPhysics({ pvStartDaySec: 36000 }) // 10:00
-    let prev = p.read('pv_model.energy_today')!
+describe('光伏模型：厂用电 / 电池 / 并网交换', () => {
+  it('正午余电充电 12 kW：电池状态=1、电流为正、三相输出 0、余电上网', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200, pvInitialSoc: 60 })
+    expect(p.read('pv_model.aux_kw')).toBe(4)
+    expect(p.read('pv_model.battery_power_w')).toBe(12000)
+    expect(p.read('pv_model.bat_state')).toBe(1)
+    expect(p.read('pv_model.battery_i')!).toBeGreaterThan(0)
+    expect(p.read('pv_model.out_p1')).toBe(0)
+    expect(p.read('pv_model.vebus_state')).toBe(3) // SOC 60：bulk
+    expect(p.read('pv_model.grid_kw')!).toBeCloseTo(NOON_STATION - 12, 0)
+    expect(p.read('pv_model.grid_import_kw')).toBe(0)
+    expect(p.read('pv_model.ess_online')).toBe(1)
+  })
+
+  it('夜间电池放电顶厂用电 4 kW：状态=2、电流为负、三相各 1/3、VE.Bus=9、不购电', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 0, pvInitialSoc: 60 })
+    expect(p.read('pv_model.battery_power_w')).toBe(-4000)
+    expect(p.read('pv_model.bat_state')).toBe(2)
+    expect(p.read('pv_model.battery_i')!).toBeLessThan(0)
+    expect(p.read('pv_model.out_p1')).toBe(1333)
+    expect(p.read('pv_model.out_p2')).toBe(1333)
+    expect(p.read('pv_model.out_p3')).toBe(1333)
+    expect(p.read('pv_model.vebus_state')).toBe(9)
+    expect(p.read('pv_model.grid_kw')).toBe(0)
+    expect(p.read('pv_model.grid_import_kw')).toBe(0)
+  })
+
+  it('SOC 到下限 10% 时夜间无力放电 → 从电网购 4 kW；到上限 95% 时正午不再充电', () => {
+    const empty = createPlantPhysics({ pvStartDaySec: 0, pvInitialSoc: 10 })
+    expect(empty.read('pv_model.battery_power_w')).toBe(0)
+    expect(empty.read('pv_model.grid_import_kw')).toBe(4)
+    expect(empty.read('pv_model.grid_kw')).toBe(0)
+    const full = createPlantPhysics({ pvStartDaySec: 43200, pvInitialSoc: 95 })
+    expect(full.read('pv_model.battery_power_w')).toBe(0)
+    expect(full.read('pv_model.grid_kw')!).toBeCloseTo(NOON_STATION, 0)
+    expect(full.read('pv_model.vebus_state')).toBe(5) // 满充浮充
+  })
+})
+
+describe('光伏模型：积分状态（SOC / 今日电量 / 上网电量）', () => {
+  it('今日累计在构造时按 06:00 起回填：正午 KPI 非 0，逐机电量总和 ≈ 总量', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    expect(p.read('pv_model.energy_today')!).toBeGreaterThan(2000)
+    expect(p.read('pv_model.energy_export')!).toBeGreaterThan(1)
+    let sum = 0
+    for (let n = 1; n <= 8; n++) sum += p.read(`pv_model.inv${n}_energy_today`)!
+    expect(sum).toBeCloseTo(p.read('pv_model.energy_today')!, 0)
+    // 午夜没有回填
+    expect(createPlantPhysics({ pvStartDaySec: 0 }).read('pv_model.energy_today')).toBe(0)
+  })
+
+  it('白天 energy_today 与逐机电量单调增（正午 20 min 约 270 kWh）', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    const before = p.read('pv_model.energy_today')!
+    const invBefore = p.read('pv_model.inv1_energy_today')!
+    let prev = before
     for (let i = 0; i < 120; i++) {
       p.tick(10)
       const v = p.read('pv_model.energy_today')!
       expect(v).toBeGreaterThanOrEqual(prev)
       prev = v
     }
-    expect(prev).toBeGreaterThan(200)
+    expect(prev - before).toBeGreaterThan(200)
+    expect(p.read('pv_model.inv1_energy_today')!).toBeGreaterThan(invBefore)
   })
 
-  it('夜间 energy_today 无增量（辐照 0 → 功率 0）', () => {
+  it('夜间 energy_today / energy_export 无增量', () => {
     const p = createPlantPhysics({ pvStartDaySec: 0 })
     for (let i = 0; i < 60; i++) p.tick(10)
     expect(p.read('pv_model.energy_today')).toBe(0)
+    expect(p.read('pv_model.energy_export')).toBe(0)
   })
 
-  it('夜间 SOC 放电（储能顶厂用电），白天余量充电（限充 12 kW）', () => {
+  it('SOC 积分：夜间 10 min 放电约 −1.09%，白天 10 min 充电约 +3.28%', () => {
     const night = createPlantPhysics({ pvStartDaySec: 0, pvInitialSoc: 60 })
-    for (let i = 0; i < 600; i++) night.tick(1) // 夜间 10 min
-    // ΔSOC = −4 kW × (1/6 h) / 61 kWh × 100 ≈ −1.09%
+    for (let i = 0; i < 600; i++) night.tick(1)
     expect(night.read('pv_model.soc')!).toBeCloseTo(60 - (4 / 6 / 61) * 100, 1)
     expect(night.read('pv_model.soc')!).toBeLessThan(60)
     const day = createPlantPhysics({ pvStartDaySec: 43200, pvInitialSoc: 60 })
@@ -267,20 +385,36 @@ describe('光伏模型：积分状态（SOC / energy_today）', () => {
     expect(night.read('pv_model.soc')).toBe(10)
   })
 
-  it('跨零点：energy_today 归零（夜间不再增长）', () => {
-    const p = createPlantPhysics({ pvStartDaySec: 40000 }) // 11:06
+  it('跨零点：今日电量/上网电量/逐机电量归零，SOC 不被重置', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 40000, pvInitialSoc: 70 }) // 11:06
     for (let i = 0; i < 500; i++) p.tick(30) // +15000 s → 15:16，午后仍在发电
-    expect(p.read('pv_model.energy_today')!).toBeGreaterThan(50)
+    expect(p.read('pv_model.energy_today')!).toBeGreaterThan(500)
     for (let i = 0; i < 1600; i++) p.tick(30) // 再 +48000 s → 跨过次日零点至 04:36
     expect(p.read('pv_model.energy_today')).toBe(0)
-    expect(p.read('pv_model.irradiance')).toBe(0) // 04:36 仍是夜间
+    expect(p.read('pv_model.energy_export')).toBe(0)
+    expect(p.read('pv_model.inv1_energy_today')).toBe(0)
+    expect(p.read('pv_model.irradiance')).toBe(0)
+    // SOC 是连续状态：跨零点只继续积分，不被"今日电量归零"重置回 70
+    expect(p.read('pv_model.soc')!).toBeGreaterThanOrEqual(10)
+    expect(p.read('pv_model.soc')!).toBeLessThanOrEqual(95)
+    expect(p.read('pv_model.soc')).not.toBe(70)
+  })
+
+  it('SOC 跨零点连续：只在夜间按 4 kW 放电积分，不受日电量归零影响', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 86000, pvInitialSoc: 60 }) // 23:53:20
+    const before = p.read('pv_model.soc')!
+    for (let i = 0; i < 40; i++) p.tick(10) // 400 s → 次日 00:00
+    const after = p.read('pv_model.soc')!
+    expect(after).toBeLessThan(before)
+    expect(after).toBeCloseTo(before - ((4 * 400) / 3600 / 61) * 100, 1)
   })
 })
 
 describe('光伏模型：字段面与确定性', () => {
-  it('modeledPvFields 恰为四个 pv_model 字段；与水箱字段互不重叠', () => {
+  it('modeledPvFields 与 iot-catalog 的 PV_MODEL_DEVICE 完全一致；与水箱字段互不重叠', () => {
     const p = createPlantPhysics()
-    expect(p.modeledPvFields()).toEqual(['pv_model.irradiance', 'pv_model.pv_total_kw', 'pv_model.soc', 'pv_model.energy_today'])
+    const expected = new Set(PV_MODEL_DEVICE.tags.map((t) => `${PV_MODEL_DEVICE.devid}.${t.tag}`))
+    expect(new Set(p.modeledPvFields())).toEqual(expected)
     expect(p.modeledFields().some((f) => p.modeledPvFields().includes(f))).toBe(false)
     expect(p.read('pv_model.oops')).toBeUndefined()
   })
@@ -295,9 +429,9 @@ describe('光伏模型：字段面与确定性', () => {
     a.tick(3600)
     a.reset()
     expect(a.read('pv_model.soc')).toBe(55)
-    expect(a.read('pv_model.energy_today')).toBe(0)
+    expect(a.read('pv_model.energy_today')).toBeCloseTo(mk().read('pv_model.energy_today')!, 2)
     expect(a.read('pv_model.irradiance')).toBe(1000)
-    expect(a.read('pv_model.pv_total_kw')!).toBeCloseTo(PV_KW_NOON, 0)
+    expect(a.read('pv_model.ac_total_kw')!).toBeCloseTo(NOON_AC_TOTAL, 0)
   })
 })
 
@@ -308,9 +442,11 @@ describe('realtime 绑定：pv_model 字段（Phase 2）', () => {
     try {
       expect(valueAt('pv_model.irradiance', 0)).toBe(1000)
       expect(valueAt('pv_model.soc', 0)).toBe(60)
-      expect(valueAt('pv_model.pv_total_kw', 0)).toBeCloseTo(PV_KW_NOON, 0)
+      expect(Number(valueAt('pv_model.ac_total_kw', 0))).toBeCloseTo(NOON_AC_TOTAL, 0)
+      expect(Number(valueAt('pv_model.inv1_kw', 0))).toBeCloseTo(NOON_AC_PER_INV, 1)
+      expect(Number(valueAt('pv_model.battery_power_w', 0))).toBe(12000)
       expect(isWritableField('pv_model.soc')).toBe(false)
-      expect(isWritableField('pv_model.energy_today')).toBe(false)
+      expect(isWritableField('pv_model.battery_power_w')).toBe(false)
     } finally {
       bindPlantPhysics(null)
     }

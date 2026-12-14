@@ -30,13 +30,18 @@
  * 演示时间加速只作用于"滤池堵塞/余氯衰减"这两类现场小时~天级的慢过程——**加速演示，不是假造**：
  * 1 仿真分钟 = 1 秒，公式与量纲仍是现场量（DEMO_TIME_SCALE）。泵/水位/压力这些秒级过程不加速。
  *
- * Phase 2（光伏因果链）：与水箱**并存于同一实例**、互不反馈。外部驱动 = 辐照 irr(当日秒)
- * ——确定性昼夜余弦钟形（日出 06:00 / 日落 18:00、正午 1000 W/m²、夜间 0）；因果链：
- * irr → 每逆变器功率（铭牌 × irr/1000 × 0.97，irr<50 → 0）→ 站内总有功 = 8×单机 − 厂用电（夹 ≥0）
- * → 储能 SOC 积分（白天余量充电、夜间放电解扣厂用电，夹 10–95%）→ energy_today 积分
- * （站内功率对时间积分，kWh，当日零点起、跨零点归零）。SOC/电量是状态积分（tick 推进），
- * 辐照/总功率是瞬时量。当日秒相位缺省取构造时的墙钟（与 server 的 Date.now 同基准），
- * 测试用 `pvStartDaySec` 注入固定时刻。
+ * Phase 2（光伏因果链）：与水箱**并存于同一实例**、互不反馈。外部驱动 = 板面辐照 irr(当日秒)
+ * ——确定性昼夜余弦钟形（日出 06:00 / 日落 18:00、正午 1000 W/m²、夜间 0）。物理链按
+ * 真实并网光伏系统展开：
+ *   irr → 组件温度（环境 + 25×irr/1000）→ 晶硅温度系数 −0.35%/°C
+ *   → 8 台组串逆变器 DC（925/8 kWp 均分）→ 逆变器效率 97.5% + 115 kW AC 削波
+ *   → 交流汇总 → 厂用电 4 kW → 电池充放（12/10 kW、61 kWh、SOC 10–95%）
+ *   → 并网交换（余电上网 / 不足购电）。
+ * 逐机 DC/AC/电压/电流/温度/今日电量，电池 SOC/电压/电流/BMS 温度/SoH/三相输出，
+ * 以及今日交流电量、上网电量、日累计 PR 都是同一组状态的派生量。今日累计在构造时按
+ * 06:00 到当前时刻回填（重启后 KPI 不会从 0 开始），跨零点归零；SOC 跨零点保持。
+ * 当日秒相位缺省取构造时的墙钟（与 server 的 Date.now 同基准），测试用
+ * `pvStartDaySec` 注入固定时刻。
  */
 
 /** 模型可调参数（缺省值即演示剧本；测试与 e2e 都按缺省断言方向/幅度，不钉绝对值） */
@@ -93,12 +98,51 @@ const F_SET = 'plant_tank.setpoint'
 const F_MODE = 'plant_pump.mode'
 const MODELED = [F_LEVEL, F_FLOW, F_PUMP, F_SET, F_MODE] as const
 
-/** 光伏模型字段名（devid = pv_model，realtime.ts SIM_DEVICES 有对应设备条目） */
-const F_IRR = 'pv_model.irradiance'
-const F_PKW = 'pv_model.pv_total_kw'
-const F_PSOC = 'pv_model.soc'
-const F_PEN = 'pv_model.energy_today'
-const PV_MODELED = [F_IRR, F_PKW, F_PSOC, F_PEN] as const
+/** 光伏模型字段名（devid = pv_model，realtime.ts SIM_DEVICES 单源于 iot-catalog） */
+const PV_INVERTERS = 8
+const PV_PREFIX = 'pv_model.'
+const pvTag = (tag: string): string => `${PV_PREFIX}${tag}`
+
+const F_IRR = pvTag('irradiance')
+const F_AMB = pvTag('ambient')
+const F_CELL = pvTag('cell_temp')
+const F_DCT = pvTag('dc_total_kw')
+const F_ACT = pvTag('ac_total_kw')
+const F_STATION = pvTag('station_kw')
+const F_GRID = pvTag('grid_kw')
+const F_IMPORT = pvTag('grid_import_kw')
+const F_AUX = pvTag('aux_kw')
+const F_PVTOTAL = pvTag('pv_total_kw')
+const F_PEN = pvTag('energy_today')
+const F_PEXPORT = pvTag('energy_export')
+const F_PR = pvTag('pr')
+const F_GV = pvTag('grid_v')
+const F_GHZ = pvTag('grid_hz')
+const F_PSOC = pvTag('soc')
+const F_BATW = pvTag('battery_power_w')
+const F_BATV = pvTag('battery_v')
+const F_BATI = pvTag('battery_i')
+const F_BMST = pvTag('bms_temp')
+const F_SOH = pvTag('soh')
+const F_BATSTATE = pvTag('bat_state')
+const F_OUT1 = pvTag('out_p1')
+const F_OUT2 = pvTag('out_p2')
+const F_OUT3 = pvTag('out_p3')
+const F_VEBUS = pvTag('vebus_state')
+const F_ACTIVEIN = pvTag('active_in')
+const F_ESSON = pvTag('ess_online')
+
+const PV_INVERTER_FIELDS = [
+  'kw', 'dc_kw', 'energy_today', 'vdc', 'idc', 'vac', 'temp', 'load_status', 'fault',
+] as const
+const PV_MODELED: string[] = [
+  F_IRR, F_AMB, F_CELL, F_DCT, F_ACT, F_STATION, F_GRID, F_IMPORT, F_AUX, F_PVTOTAL,
+  F_PEN, F_PEXPORT, F_PR, F_GV, F_GHZ,
+  ...Array.from({ length: PV_INVERTERS }, (_, i) =>
+    PV_INVERTER_FIELDS.map((tag) => pvTag(`inv${i + 1}_${tag}`))).flat(),
+  F_PSOC, F_BATW, F_BATV, F_BATI, F_BMST, F_SOH, F_BATSTATE,
+  F_OUT1, F_OUT2, F_OUT3, F_VEBUS, F_ACTIVEIN, F_ESSON,
+]
 
 // ── Phase 3 净水工艺线字段（一个 devid = 一个物理对象：滤池/清水池/加药泵/供水泵各一个）──
 const F_FILTER_DP = 'plant_filter.dp'
@@ -139,13 +183,15 @@ const INTEGRAL_LIMIT = 120 // ×KI = 1.2 > 1：积分不会顶满饱和输出
 const PWM_PERIOD = 10
 const DT_CAP = 30
 
-// ── 光伏缺省参数（量纲对齐 iot-catalog PV_DEVICES：8×115 kWp、Victron 61 kWh） ──
-const PV_INVERTERS = 8
-const PV_NAMEPLATE_KW = 115 // 每台铭牌（对齐 pv_inv*.kw 量程上限）
-const PV_DERATING = 0.97 // 综合效率
+// ── 光伏缺省参数（量纲对齐 iot-catalog PV_MODEL_DEVICE：925 kWp、8×115 kW AC、61 kWh） ──
+const PV_CAPACITY_KWP = 925 // 直流装机
+const PV_INVERTER_AC_KW = 115 // 单台 AC 额定（削波上限）
+const PV_DC_PER_INV_KWP = PV_CAPACITY_KWP / PV_INVERTERS
+const PV_INVERTER_EFF = 0.975 // DC→AC 效率（97.5%，落在行业 97–99% 区间）
+const PV_TEMP_COEFF = -0.0035 // 晶硅组件温度系数 −0.35%/°C
 const PV_IRR_CUTOFF = 50 // W/m²——弱辐照不出力
 const PV_NOON_IRR = 1000 // 正午峰值辐照（W/m²）
-const PV_HOUSE_KW = 4 // 厂用电（夜间由储能放电顶上）
+const PV_AUX_KW = 4 // 厂用电（夜间由储能放电顶上）
 const PV_CHARGE_KW = 12 // 储能最大充电功率（白天余量大于此值时封顶——缺省参数下会起作用）
 const PV_DISCHARGE_KW = 10 // 储能最大放电功率（是**上限**不是目标：缺省厂用电 4 kW < 10，永不封顶）
 const ESS_KWH = 61 // 储能容量
@@ -232,7 +278,7 @@ const PUMP_POWER_KW = 2.2
 
 /** read 的显示位数（对齐 realtime 目录 dev_plant 各 tag 的 dec） */
 const DEC = {
-  [F_LEVEL]: 1, [F_FLOW]: 1, [F_PUMP]: 0, [F_SET]: 1, [F_IRR]: 0, [F_PKW]: 1, [F_PSOC]: 2, [F_PEN]: 2,
+  [F_LEVEL]: 1, [F_FLOW]: 1, [F_PUMP]: 0, [F_SET]: 1,
   [F_FILTER_DP]: 1, [F_FILTER_FLOW]: 1, [F_FILTER_TP]: 3, [F_FILTER_BW]: 0,
   [F_CLEAR_LEVEL]: 1, [F_CHLORINE]: 2,
   [F_DOSE_SPEED]: 0, [F_DOSE_FLOW]: 2,
@@ -256,10 +302,70 @@ function bellIrr(daySec: number): number {
   return c > 0 ? PV_NOON_IRR * c : 0
 }
 
-/** 站内总有功（kW）：8 × 单机（铭牌 × irr/1000 × derating，irr<50 → 0）− 厂用电，夹 ≥0 */
-function stationKw(irr: number): number {
-  const perInv = irr < PV_IRR_CUTOFF ? 0 : PV_NAMEPLATE_KW * (irr / PV_NOON_IRR) * PV_DERATING
-  return Math.max(0, perInv * PV_INVERTERS - PV_HOUSE_KW)
+/** 环境温度：正午 26°C、午夜 10°C 的确定性昼夜余弦（与辐照同一当日秒时钟） */
+function ambientAt(daySec: number): number {
+  return 18 + 8 * Math.cos((2 * Math.PI * (daySec - NOON_SEC)) / DAY_SEC)
+}
+
+/** 并网点电压/频率：400 V / 50 Hz 上叠加小幅确定性纹波（不引入随机数） */
+function gridVoltageAt(daySec: number): number {
+  return 400 + 1.6 * Math.sin((2 * Math.PI * daySec) / 600) + 0.7 * Math.sin((2 * Math.PI * daySec) / 37)
+}
+
+function gridFrequencyAt(daySec: number): number {
+  return 50 + 0.02 * Math.sin((2 * Math.PI * daySec) / 90)
+}
+
+interface PvInstant {
+  irr: number
+  ambient: number
+  cellTemp: number
+  tempFactor: number
+  dcPerInv: number
+  acPerInv: number
+  dcTotal: number
+  acTotal: number
+}
+
+/** 光伏瞬时链：辐照 → 组件温度 → 温度修正 → 单机 DC → 单机 AC（115 kW 削波）。 */
+function pvInstantAt(daySec: number): PvInstant {
+  const irr = bellIrr(daySec)
+  const ambient = ambientAt(daySec)
+  const cellTemp = ambient + 25 * (irr / PV_NOON_IRR)
+  const tempFactor = Math.max(0, 1 + PV_TEMP_COEFF * (cellTemp - 25))
+  const active = irr >= PV_IRR_CUTOFF
+  const dcPerInv = active ? PV_DC_PER_INV_KWP * (irr / PV_NOON_IRR) * tempFactor : 0
+  const acPerInv = Math.min(PV_INVERTER_AC_KW, Math.max(0, dcPerInv * PV_INVERTER_EFF))
+  return {
+    irr, ambient, cellTemp, tempFactor,
+    dcPerInv, acPerInv,
+    dcTotal: dcPerInv * PV_INVERTERS,
+    acTotal: acPerInv * PV_INVERTERS,
+  }
+}
+
+/**
+ * 今日累计回填：从 06:00 积分到当前时刻（60 s 步长）。只用于构造/reset 的初值——
+ * 让正午打开画面时 KPI 不是 0；跨零点仍按实时积分归零。上网电量按"余电先充电池
+ * （12 kW 封顶），剩余才上网"估算，与实时策略同一口径。
+ */
+function seedPvToday(daySec: number): { energyKwh: number; exportMwh: number; poaKwhM2: number } {
+  const sunrise = NOON_SEC - 21600
+  const sunset = NOON_SEC + 21600
+  const end = Math.min(Math.max(daySec, sunrise), sunset)
+  let energyKwh = 0
+  let exportMwh = 0
+  let poaKwhM2 = 0
+  for (let t = sunrise; t < end; t += 60) {
+    const dt = Math.min(60, end - t)
+    const s = pvInstantAt(t + dt / 2)
+    energyKwh += (s.acTotal * dt) / 3600
+    poaKwhM2 += (s.irr * dt) / 3600 / 1000
+    const surplus = Math.max(0, s.acTotal - PV_AUX_KW)
+    const charge = Math.min(surplus, PV_CHARGE_KW)
+    exportMwh += ((surplus - charge) * dt) / 3600 / 1000
+  }
+  return { energyKwh, exportMwh, poaKwhM2 }
 }
 
 /** 当地当日秒（墙钟，无随机——与 server 的 Date.now 确定性基准同源） */
@@ -270,6 +376,42 @@ function localDaySec(d: Date): number {
 /** 管网昼夜需求（LPM）：45 × (1 ± 0.45)，正午峰、午夜谷（与光伏共用当日秒时钟） */
 function dayDemand(daySec: number): number {
   return DEMAND_BASE * (1 + DEMAND_SWING * Math.sin((2 * Math.PI * (daySec - DEMAND_PEAK_SEC)) / DAY_SEC))
+}
+
+interface PvInverterSample {
+  kw: number
+  dcKw: number
+  vdc: number
+  idc: number
+  vac: number
+  temp: number
+  run: number
+  fault: number
+}
+
+interface PvSample {
+  irr: number
+  ambient: number
+  cellTemp: number
+  dcTotal: number
+  acTotal: number
+  stationKw: number
+  gridKw: number
+  gridImportKw: number
+  auxKw: number
+  batteryKw: number
+  gridV: number
+  gridHz: number
+  inv: PvInverterSample[]
+  batV: number
+  batI: number
+  bmsTemp: number
+  soh: number
+  batState: number
+  outP: number
+  vebus: number
+  activeIn: number
+  essOnline: number
 }
 
 export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics {
@@ -283,31 +425,107 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
   // ── 光伏状态（reset 全量还原；day0 = 注入或墙钟当日秒） ──
   const pvDay0 = (((opts.pvStartDaySec ?? localDaySec(new Date())) % DAY_SEC) + DAY_SEC) % DAY_SEC
   const pvSoc0 = clamp(opts.pvInitialSoc ?? SOC_INIT, SOC_MIN, SOC_MAX)
+  const pvSeed0 = seedPvToday(pvDay0)
   let pvDaySec = pvDay0 // 当日秒（0..86400，tick 推进；跨零点归零当日电量）
   let pvSoc = pvSoc0 // 储能 SOC（%）
-  let pvEnergyKwh = 0 // 今日发电量（kWh，零点起算）
-  let pvIrr = bellIrr(pvDay0) // 瞬时辐照（构造即采样，read 不要求先 tick）
-  let pvKw = stationKw(pvIrr) // 瞬时站内总有功
+  let pvEnergyKwh = pvSeed0.energyKwh // 今日交流发电量（kWh，构造时从 06:00 回填）
+  let pvEnergyExportMwh = pvSeed0.exportMwh // 今日上网电量（MWh）
+  let pvPoaKwhM2 = pvSeed0.poaKwhM2 // 今日板面辐照积分（kWh/m²，PR 分母）
+  const pvInvEnergyKwh = Array.from({ length: PV_INVERTERS }, () => pvSeed0.energyKwh / PV_INVERTERS)
+  let pvSample: PvSample
 
-  /** 光伏子模型推进：跨零点电量归零 → 采样辐照/功率 → SOC 积分（充放限功率、夹 10–95）→ 电量积分 */
+  /**
+   * 光伏瞬时采样：气象 → 逐机 DC/AC → 厂用电/电池 → 并网交换。
+   * `dtForLimit` 只用于把 SOC 余量换算成功率上限（避免充到 95% 以上或放到 10% 以下）。
+   */
+  function pvCompute(dtForLimit: number): PvSample {
+    const instant = pvInstantAt(pvDaySec)
+    const surplus = instant.acTotal - PV_AUX_KW
+    const safeDt = Math.max(dtForLimit, 1)
+    let batteryKw = 0
+    if (surplus > 0.01 && pvSoc < SOC_MAX) {
+      const roomKwh = ((SOC_MAX - pvSoc) / 100) * ESS_KWH
+      batteryKw = Math.min(surplus, PV_CHARGE_KW, roomKwh / (safeDt / 3600))
+    } else if (surplus < -0.01 && pvSoc > SOC_MIN) {
+      const availableKwh = ((pvSoc - SOC_MIN) / 100) * ESS_KWH
+      batteryKw = -Math.min(-surplus, PV_DISCHARGE_KW, availableKwh / (safeDt / 3600))
+    }
+    const net = surplus - batteryKw
+    const gridKw = Math.max(0, net)
+    const gridImportKw = Math.max(0, -net)
+    const gridV = gridVoltageAt(pvDaySec)
+    const gridHz = gridFrequencyAt(pvDaySec)
+    const on = instant.acPerInv > 0.5
+    const vdc = on ? 620 + 100 * Math.sqrt(instant.irr / PV_NOON_IRR) : 0
+    const idc = vdc > 0 ? (instant.dcPerInv * 1000) / vdc : 0
+    const invTemp = instant.ambient + (on ? 3 + 20 * (instant.acPerInv / PV_INVERTER_AC_KW) : 0)
+    const batteryW = batteryKw * 1000
+    const batV = 48 + 0.12 * pvSoc
+    const batI = batV > 0 ? batteryW / batV : 0
+    const batState = batteryW > 10 ? 1 : batteryW < -10 ? 2 : 0
+    const inv = Array.from({ length: PV_INVERTERS }, (): PvInverterSample => ({
+      kw: instant.acPerInv,
+      dcKw: instant.dcPerInv,
+      vdc,
+      idc,
+      vac: gridV,
+      temp: invTemp,
+      run: on ? 1 : 0,
+      fault: 0,
+    }))
+    return {
+      irr: instant.irr,
+      ambient: instant.ambient,
+      cellTemp: instant.cellTemp,
+      dcTotal: instant.dcTotal,
+      acTotal: instant.acTotal,
+      stationKw: Math.max(0, surplus),
+      gridKw,
+      gridImportKw,
+      auxKw: PV_AUX_KW,
+      batteryKw,
+      gridV,
+      gridHz,
+      inv,
+      batV,
+      batI,
+      bmsTemp: instant.ambient + 3 + (Math.abs(batteryW) / 12000) * 6,
+      soh: 98,
+      batState,
+      outP: batteryKw < -0.01 ? (-batteryKw * 1000) / 3 : 0,
+      vebus: batState === 2 ? 9
+        : batState === 1 ? (pvSoc < 80 ? 3 : pvSoc < 92 ? 4 : 5)
+          : (surplus > 0.01 && pvSoc >= SOC_MAX ? 5 : 0),
+      activeIn: 0,
+      essOnline: 1,
+    }
+  }
+
+  /** 光伏子模型推进：跨零点电量归零 → 采样 → SOC/电量积分 → 刷新读数。 */
   function pvTick(dt: number): void {
     pvDaySec += dt
     if (pvDaySec >= DAY_SEC) {
       pvDaySec -= DAY_SEC
       pvEnergyKwh = 0
+      pvEnergyExportMwh = 0
+      pvPoaKwhM2 = 0
+      pvInvEnergyKwh.fill(0)
       // 当日电量统一口径：跨零点把工艺线两处日电量一起归零（与光伏同一天时钟）
       supplyEnergyKwh = 0
       pumpEnergyKwh = 0
     }
-    pvIrr = bellIrr(pvDaySec)
-    const perInv = pvIrr < PV_IRR_CUTOFF ? 0 : PV_NAMEPLATE_KW * (pvIrr / PV_NOON_IRR) * PV_DERATING
-    const gross = perInv * PV_INVERTERS
-    pvKw = Math.max(0, gross - PV_HOUSE_KW)
-    // 储能：白天余量充电（限充）、夜间放电解扣厂用电（限放）；ΔSOC = P/C × 100 × dt/3600
-    const pBat = clamp(gross - PV_HOUSE_KW, -PV_DISCHARGE_KW, PV_CHARGE_KW)
-    pvSoc = clamp(pvSoc + ((pBat / ESS_KWH) * 100 * dt) / 3600, SOC_MIN, SOC_MAX)
-    pvEnergyKwh += (pvKw * dt) / 3600
+    const sample = pvCompute(dt)
+    pvSoc = clamp(pvSoc + ((sample.batteryKw / ESS_KWH) * 100 * dt) / 3600, SOC_MIN, SOC_MAX)
+    pvEnergyKwh += (sample.acTotal * dt) / 3600
+    pvEnergyExportMwh += (sample.gridKw * dt) / 3600 / 1000
+    pvPoaKwhM2 += (sample.irr * dt) / 3600 / 1000
+    for (let i = 0; i < PV_INVERTERS; i++) {
+      pvInvEnergyKwh[i] = (pvInvEnergyKwh[i] ?? 0) + (sample.inv[i]!.kw * dt) / 3600
+    }
+    pvSample = pvCompute(dt) // 用更新后的 SOC 刷新读数（不重复积分）
   }
+
+  pvSample = pvCompute(1)
 
   // ── 状态（reset 全量还原，保证确定性） ──
   let level = initLevel
@@ -490,10 +708,38 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
         case F_PUMP: return pumpOn ? 1 : 0
         case F_SET: return round(setpoint, DEC[F_SET])
         case F_MODE: return manual ? 1 : 0
-        case F_IRR: return round(pvIrr, DEC[F_IRR])
-        case F_PKW: return round(pvKw, DEC[F_PKW])
-        case F_PSOC: return round(pvSoc, DEC[F_PSOC])
-        case F_PEN: return round(pvEnergyKwh, DEC[F_PEN])
+        // ── 光伏：气象 / 直流 / 交流 / 并网 ──
+        case F_IRR: return round(pvSample.irr, 0)
+        case F_AMB: return round(pvSample.ambient, 1)
+        case F_CELL: return round(pvSample.cellTemp, 1)
+        case F_DCT: return round(pvSample.dcTotal, 1)
+        case F_ACT: return round(pvSample.acTotal, 1)
+        case F_STATION: return round(pvSample.stationKw, 1)
+        case F_GRID: return round(pvSample.gridKw, 1)
+        case F_IMPORT: return round(pvSample.gridImportKw, 1)
+        case F_AUX: return round(pvSample.auxKw, 1)
+        case F_PVTOTAL: return round(pvSample.stationKw, 1)
+        case F_PEN: return round(pvEnergyKwh, 2)
+        case F_PEXPORT: return round(pvEnergyExportMwh, 2)
+        case F_PR: return pvPoaKwhM2 > 0
+          ? round((pvEnergyExportMwh * 1000) / (pvPoaKwhM2 * PV_CAPACITY_KWP) * 100, 1)
+          : 0
+        case F_GV: return round(pvSample.gridV, 0)
+        case F_GHZ: return round(pvSample.gridHz, 2)
+        // ── 光伏：储能直流侧 / 交流侧 ──
+        case F_PSOC: return round(pvSoc, 2)
+        case F_BATW: return round(pvSample.batteryKw * 1000, 0)
+        case F_BATV: return round(pvSample.batV, 2)
+        case F_BATI: return round(pvSample.batI, 1)
+        case F_BMST: return round(pvSample.bmsTemp, 1)
+        case F_SOH: return round(pvSample.soh, 0)
+        case F_BATSTATE: return pvSample.batState
+        case F_OUT1: return round(pvSample.outP, 0)
+        case F_OUT2: return round(pvSample.outP, 0)
+        case F_OUT3: return round(pvSample.outP, 0)
+        case F_VEBUS: return pvSample.vebus
+        case F_ACTIVEIN: return pvSample.activeIn
+        case F_ESSON: return pvSample.essOnline
         case F_FILTER_DP: return round(filterDp, DEC[F_FILTER_DP])
         case F_FILTER_FLOW: return round(filterFlow, DEC[F_FILTER_FLOW])
         case F_FILTER_TP: return round(filterThroughputKl, DEC[F_FILTER_TP])
@@ -512,8 +758,27 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
         case F_SUP_EKWH: return round(supplyEnergyKwh, DEC[F_SUP_EKWH])
         case F_PUMP_PKW: return round(pumpOn ? PUMP_POWER_KW : 0, DEC[F_PUMP_PKW])
         case F_PUMP_EKWH: return round(pumpEnergyKwh, DEC[F_PUMP_EKWH])
-        default: return undefined
+        default: break
       }
+      const m = /^pv_model\.inv([1-8])_(kw|dc_kw|energy_today|vdc|idc|vac|temp|load_status|fault)$/.exec(field)
+      if (m) {
+        const i = Number(m[1]) - 1
+        const inv = pvSample.inv[i]
+        if (!inv) return undefined
+        switch (m[2]) {
+          case 'kw': return round(inv.kw, 1)
+          case 'dc_kw': return round(inv.dcKw, 1)
+          case 'energy_today': return round(pvInvEnergyKwh[i] ?? 0, 2)
+          case 'vdc': return round(inv.vdc, 0)
+          case 'idc': return round(inv.idc, 1)
+          case 'vac': return round(inv.vac, 0)
+          case 'temp': return round(inv.temp, 1)
+          case 'load_status': return inv.run
+          case 'fault': return inv.fault
+          default: return undefined
+        }
+      }
+      return undefined
     },
 
     modeledFields(): string[] {
@@ -535,9 +800,11 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
       pumpOn = false
       pvDaySec = pvDay0
       pvSoc = pvSoc0
-      pvEnergyKwh = 0
-      pvIrr = bellIrr(pvDay0)
-      pvKw = stationKw(pvIrr)
+      pvEnergyKwh = pvSeed0.energyKwh
+      pvEnergyExportMwh = pvSeed0.exportMwh
+      pvPoaKwhM2 = pvSeed0.poaKwhM2
+      pvInvEnergyKwh.fill(pvSeed0.energyKwh / PV_INVERTERS)
+      pvSample = pvCompute(1)
       // Phase 3
       filterDp = DP_CLEAN
       filterFlow = drain

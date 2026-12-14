@@ -6,7 +6,7 @@
  * 例外（因果工艺模型，physics.ts）：`plant_tank.*` / `plant_pump.*` 与 Phase 3 净水线
  * （`plant_filter.*` / `plant_clear.*` / `plant_dose.*` / `plant_supply.*`）读绑定物理实例的状态积分
  * （命令 → 流量爬坡 → 过滤/液位/余氯/压力响应），bindPlantPhysics 绑定后由 valueAt 优先取用——
- * 不是 t 的函数。Phase 2 光伏子模型 `pv_model.*` 四个字段同规则第二优先；
+ * 不是 t 的函数。Phase 2 光伏子模型 `pv_model.*` 同规则第二优先（含 8 台逆变器与电池）；
  * 另加通用阈值规则（ThresholdRule/PLANT_ALARM_RULES + AlarmEngine.tickRules），
  * 由 server tick 在 alarms.tick 旁评估——既有 flow_rate/co2/fault 剧本窗口原样保留。
  * 数据形状对齐 lib/sse.ts 实测帧（snapshot.points / datachange.changes 的 cell =
@@ -19,7 +19,7 @@
  * 命令位（bool 控制类）：面板 $rsiot.send 写入后跟随（500 ms 生效延迟，演示"下发→反馈"先后）；
  * 其余点位 = 自动曲线，命令写入会被忽略（回执仍成功——仿真不模拟"拒绝"，剧本化失败留给后续）。
  */
-import { IOT_DEVICES, PV_DEVICES, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
+import { IOT_DEVICES, PV_DEVICES, PV_MODEL_DEVICE, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
 // 线上形状与消费侧共用契约定义（Phase 3 contract/）：mock 漂移在编译期报错，而不是等前端解析端炸
 import type { RtCell } from '../lib/contract/frames'
 import type { AlarmItem } from '../lib/contract/alarms'
@@ -136,21 +136,10 @@ export const SIM_DEVICES: SimDevice[] = [
       { tag: 'energy_kwh', label: '供水泵当日电量', unit: 'kWh', dec: 2, min: 0, max: 1000 },
     ],
   },
-  // 光伏因果模型（Phase 2，physics.ts 同一实例）：辐照钟形 → 逆变器功率 → SOC/今日电量积分。
-  // 落点与 plant 同款：独立 devid 只进 SIM_DEVICES，不动 iot-catalog 的 PV_DEVICES——
-  // pv_plant/pv_ess 被 solar-pv 画面与 e2e 投影断言引用（station_kw/irr/soc 等既有字段保留解析曲线），
-  // 新 tag 挂这里即"新增不迁移"，3D 投影设备数（24）也不受影响。
-  {
-    devid: 'pv_model',
-    ownerInst: 'sim-collector-pv',
-    desc: '光伏因果模型（辐照→功率→储能 SOC/今日电量）',
-    tags: [
-      { tag: 'irradiance', label: '辐照度（模型）', unit: 'W/m²', dec: 0, min: 0, max: 1200 },
-      { tag: 'pv_total_kw', label: '站点总功率（模型）', unit: 'kW', dec: 1, min: 0, max: 925 },
-      { tag: 'soc', label: '储能 SOC（模型）', unit: '%', dec: 2, min: 0, max: 100 },
-      { tag: 'energy_today', label: '今日发电量（模型）', unit: 'kWh', dec: 2, min: 0, max: 8000 },
-    ],
-  },
+  // 光伏因果模型（Phase 2，physics.ts 同一实例）：辐照/温度 → 8 台逆变器 → 交流汇总 →
+  // 电池 SOC/电压/电流 → 并网交换。点位目录单源于 iot-catalog 的 PV_MODEL_DEVICE，
+  // 与 PV_DEVICES 的旧解析曲线并存；solar-pv 新画面只绑定 PV_MODEL_DEVICE。
+  { devid: PV_MODEL_DEVICE.devid, ownerInst: 'sim-collector-pv', desc: PV_MODEL_DEVICE.title, tags: PV_MODEL_DEVICE.tags },
 ]
 
 const ALL = new Map<string, { dev: SimDevice; tag: TagMeta }>()
@@ -481,7 +470,8 @@ export class AlarmEngine {
     // 布尔故障位 → error 告警
     for (const [field, { tag }] of ALL) {
       if (!tag.bool) continue
-      const isFaultName = tag.tag === 'fault' || tag.tag === 'alarm' || tag.tag.endsWith('_alarm')
+      const isFaultName = tag.tag === 'fault' || tag.tag === 'alarm' ||
+        tag.tag.endsWith('_alarm') || tag.tag.endsWith('_fault')
       if (!isFaultName) continue
       const key = `${field}`
       const on = Number(valueAt(field, tSec)) > 0
