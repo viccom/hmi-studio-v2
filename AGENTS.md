@@ -53,8 +53,8 @@
 
 | 位置 | 改动 |
 |---|---|
-| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（`github:viccom/hmi-core#v0.15.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`）与 AI 依赖（`@incremark/vue`、`dompurify`） |
-| `.npmrc` | `allow-git=root`（npm 12 默认 `none`）。**升级 tag 的坑**：旧 lock 把 git 依赖钉成 `git+ssh://…#<commit>`，直接改 `package.json` 再 install 会报 `EALLOWGIT: non-root packages`——一次性 `npm_config_allow_git=all npm install` 刷 lock（仅本次、不改全局）；**升级后核对 lock 的 resolved commit 与内核仓 HEAD tag 一致**（v0.9.3 曾因 lock 滞后装到补正前产物，像素采样才发现） |
+| `package.json` | 依赖 `maotu@0.6.5` → `@iotgit/hmi-core`（公开 tag tarball `v0.19.0`），加 3D peer（`three`/`pinia`/`3d-tiles-renderer`/`three-mesh-bvh`/`@tweenjs/tween.js`）与 AI 依赖（`@incremark/vue`、`dompurify`） |
+| `.npmrc` | `allow-git=root` 仅作将来临时改用 git 依赖时的兜底。当前内核是公开 tag tarball，不使用 `git+ssh`，干净安装不需要 GitHub 凭据 |
 | `src/symbols/pack-symbols.ts` | 行业图元 import 自 `@iotgit/hmi-core/packs/industry` 子入口（v0.9.0 起；其余 2D 仍走默认出口） |
 | 全仓 import | 2D：`from 'maotu'` → `from '@iotgit/hmi-core'`；3D：消费 `@iotgit/hmi-core/3d` |
 | `src/main.ts` | `maotu/dist/style.css` → `@iotgit/hmi-core/dist/style.css` + `@iotgit/hmi-core/dist/hmi-core.css`（3D 样式，位于 `theme-bridge.css` 之前）；挂载 `createPinia()`（供 3D vendor `useEditorStore` 使用） |
@@ -79,15 +79,15 @@
 ## 3. 门禁
 
 ```bash
-npm install                         # 拉 github:viccom/hmi-core#v0.13.0（dist 随仓入库，无需先构建）
+npm ci                              # 拉 @iotgit/hmi-core v0.19.0 公开 tag tarball（dist 随仓入库，无需先构建）
 npm run typecheck                   # 0 错误
-npm test                            # 1207（81 文件，含生成器快照、3D 适配器、AI store、孪生 classify/演示画面/基线/3D 属性页、仿真曲线契约单测、五类阀模型形状与对照画面契约单测、全库图元→模型键四类清单单测、本机 GLB 资产库与模型键下拉单测、spec 编译/校验/导入/三模板单测、光伏六件套模型与 solar-pv 画面契约单测、画布浅底契约与 screen-assets 模块图门禁）
+npm test                            # 1223（82 文件，含生成器快照、3D 适配器、AI store、孪生 classify/演示画面/基线/3D 属性页、仿真曲线契约单测、五类阀模型形状与对照画面契约单测、全库图元→模型键四类清单单测、本机 GLB 资产库与模型键下拉单测、spec 编译/校验/导入/三模板单测、光伏六件套模型与 solar-pv 画面契约单测、画布浅底契约与 screen-assets 模块图门禁）
 npm run build
 npm run e2e                         # 72 项（2D + 3D + 视觉一致性 + R-P2 面板 + AI 面板 2D/3D + 3D 布局契约 + 资产 origin；需 rs-iot 存活；跑完核对 e2e-v2-* 已清理）
                                     #   ⚠ 不要与构建 / typecheck 等重负载任务并行：batch-f 的拖拽与保存等待用例对机器负载敏感
                                     #     （2026-12-03 v0.13.0 升级时并行跑出 58/60，空闲重跑 60/60）
 npm run dev:sim                     # 零 rs-iot：内置仿真后端（src/mock-backend，设计 docs/plans/2026-12-07-sim-backend.md）
-npm run e2e:sim                     # 仿真全流程 41 项（登录/列表/实时/编辑闭环/版本回滚/命令/告警/画面变更横幅/3D/运行页三模式/深链重定向/2D 浅底·3D 深舞台契约·浮层与点击 + 人机组态闭环/孪生模板/零代码旅程（从模板拖设备·拖端点吸附·绑点位）/编辑器孪生窗格（演示数据/即时铭牌/3D 属性写回/报告/人工路径①换模型键/人工路径②导入 GLB）/编辑器三态布局（并排分栏记忆/窄屏降级/3D 点铭牌）/模型设计器（空白三件套全链路/模板朝向冲突/导入 JSON/未选设备只存模型）/画线标题/行业包兜底与质量角标/3D 模型映射清单/光伏电站纯 2D→3D 投影），不需要 rs-iot
+npm run e2e:sim                     # 仿真全流程 51 项（登录/列表/实时/编辑闭环/版本回滚/命令/告警/画面变更横幅/3D/运行页三模式/深链重定向/2D 浅底·3D 深舞台契约·浮层与点击 + 人机组态闭环/孪生模板/零代码旅程（从模板拖设备·拖端点吸附·绑点位）/编辑器孪生窗格（演示数据/即时铭牌/3D 属性写回/报告/人工路径①换模型键/人工路径②导入 GLB）/编辑器三态布局（并排分栏记忆/窄屏降级/3D 点铭牌）/模型设计器（空白三件套全链路/模板朝向冲突/导入 JSON/未选设备只存模型）/画线标题/行业包兜底与质量角标/3D 模型映射清单/光伏电站纯 2D→3D 投影），不需要 rs-iot
 git -C ../hmi-studio status --porcelain   # 必须为空
 ```
 
