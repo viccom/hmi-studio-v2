@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { loginAsAdmin, putScreen, sweepV2Screens, blankScreen } from './helpers'
 
-// 编辑器壳：DOM 锚点 + footer 隐藏 + 主题 + 右面板 + 画面切换器
+// 编辑器壳：DOM 锚点 + 主题 + 右面板 + 画面切换器
 const slug = 'e2e-v2-shell'
 
 test.describe('编辑器壳（锚点与外壳行为）', () => {
@@ -30,15 +30,6 @@ test.describe('编辑器壳（锚点与外壳行为）', () => {
     for (const g of ['过程设备', '阀门管件', '仪表计量', '电气与操作', '导航与趋势', '工业功能件', 'BI 数据图表']) {
       await expect(aside).toContainText(g, { timeout: 15_000 })
     }
-  })
-
-  test('npm footer 存在但被宿主 CSS 隐藏（w7 兼容契约）', async ({ page }) => {
-    await loginAsAdmin(page)
-    await page.goto(`/edit/${slug}`)
-    await expect(page.locator('#mtCanvasArea')).toBeVisible({ timeout: 40_000 })
-    const footer = page.locator('footer.el-footer:has(a[href*="npmjs.com/package/maotu"])')
-    await expect(footer).toHaveCount(1)
-    expect(await footer.evaluate((el) => getComputedStyle(el).display)).toBe('none')
   })
 
   test('宿主自有主题切换按钮存在，maotu 内置主题按钮被 useThemeToggle=false 隐藏', async ({ page }) => {

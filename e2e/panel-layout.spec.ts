@@ -23,11 +23,12 @@ test.describe('属性面板：超长标题不压行、输入框不被截断', ()
     await page.waitForSelector('#mt-edit', { timeout: 40_000 })
     await page.waitForTimeout(2500)
 
-    // 选中 EM-301 的「功率因数」卡片（点位与画面布局绑定；画布 1280x800 居中）
-    const canvas = await page.locator('#mtCanvasArea').boundingBox()
-    expect(canvas).not.toBeNull()
-    await page.mouse.click(canvas!.x + 472, canvas!.y + 449)
-    await page.waitForSelector('#mt-right-aside .el-form-item', { timeout: 10_000 })
+    // 选中 EM-301 的「功率因数」卡片。按图元文本定位，不依赖画布像素坐标：
+    // 固定坐标会随字体、DPI、滚动条和编辑器布局变化而落空。
+    const card = page.locator('#mtCanvasArea').getByText('功率因数', { exact: true }).first()
+    await expect(card).toBeVisible({ timeout: 10_000 })
+    await card.click()
+    await expect(page.locator('#mt-right-aside')).toContainText('报警优先级', { timeout: 10_000 })
     await page.waitForTimeout(800)
 
     const r = await page.evaluate(() => {

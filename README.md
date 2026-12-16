@@ -28,7 +28,7 @@
 
 **真实 rs-iot e2e 覆盖**（节选，`e2e/`；仿真专项见 `npm run e2e:sim`）：
 `smoke` 登录守卫+列表 / `edit-roundtrip` 拖入→保存→刷新保真 / `bind-flow` 绑定落库+SSE 直写+阈值变色 /
-`editor-shell` DOM 锚点+7 图元组+footer+主题+工具栏 / `reg-combin` 我的符号拖入展开 /
+`editor-shell` DOM 锚点+7 图元组+主题+工具栏 / `reg-combin` 我的符号拖入展开 /
 `hmi-core-batch1` 值映射 + 页级事件 / `event-types` 事件类型 8 种 / `actions` 动作表端到端（navigate/setProps/emit） /
 `batch-f` 图元包（左面板/拖入渲染/重载不降级/属性面板改色/运行页像素断言）/
 `lifecycle` 生命周期（定时器不跨画面存活、列表页缩略图不执行画面脚本）/
