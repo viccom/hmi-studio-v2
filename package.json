@@ -8,7 +8,7 @@
     "dev": "vite",
     "dev:sim": "node scripts/sim-dev.mjs",
     "sim:server": "node scripts/sim-server.mjs",
-    "build": "VITE_API_BASE=/api/rsiot VITE_LOGIN_PATH=/api/gw/login vite build",
+    "build": "node scripts/build.mjs",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
