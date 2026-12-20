@@ -17,7 +17,7 @@
 | 门禁 | 结果 |
 |---|---|
 | `npm run typecheck` | ✅ 0 错误 |
-| `npm test`（82 文件） | ✅ **1223 passed** |
+| `npm test`（82 文件） | ✅ **1224 passed** |
 | `npm run build` | ✅ |
 | `npm run e2e:sim`（51 项） | ✅ **51 passed** |
 

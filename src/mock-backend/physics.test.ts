@@ -7,7 +7,7 @@
 // 5. 未建模字段 read 返回 undefined（不伪造）。
 import { describe, it, expect, vi } from 'vitest'
 import { createPlantPhysics, type PlantPhysics } from './physics'
-import { valueAt, applyCommand, bindPlantPhysics, boundPlantPhysics, processDueCommands, isWritableField } from './realtime'
+import { valueAt, applyCommand, bindPlantPhysics, boundPlantPhysics, clearCommands, processDueCommands, isWritableField } from './realtime'
 import { PV_MODEL_DEVICE } from '../screen-assets/iot-catalog'
 
 /** 固定步长推进（模型要求 tick 用真实 dt；测试里用等步长即可锁确定性） */
@@ -957,6 +957,31 @@ describe('净水线：确定性 / reset / 字段面', () => {
       expect(isWritableField('plant_supply.speed')).toBe(true)
       expect(isWritableField('plant_supply.setpoint')).toBe(true)
     } finally {
+      bindPlantPhysics(null)
+    }
+  })
+})
+
+describe('plant_demo 单设备投影（与 simulator-v2 的 plant-demo.yaml 同形）', () => {
+  it('读值与写命令都落到同一份 PlantPhysics 状态；泵/供水实际值随命令反馈', () => {
+    const p = createPlantPhysics({ pvStartDaySec: 43200 })
+    bindPlantPhysics(p)
+    try {
+      expect(valueAt('plant_demo.tank_level', 0)).toBe(50)
+      expect(isWritableField('plant_demo.pump_run')).toBe(true)
+
+      applyCommand('plant_demo.pump_run', 1, Date.now())
+      processDueCommands(Date.now() + 501)
+      run(p, 20, 0.5)
+      expect(valueAt('plant_demo.pump_run', 0)).toBe(1)
+      expect(Number(valueAt('plant_demo.pump_flow', 0))).toBeGreaterThan(40)
+
+      applyCommand('plant_demo.supply_speed', 55, Date.now())
+      processDueCommands(Date.now() + 501)
+      expect(valueAt('plant_demo.supply_speed', 0)).toBe(55)
+      expect(valueAt('plant_demo.supply_mode', 0)).toBe(1)
+    } finally {
+      clearCommands()
       bindPlantPhysics(null)
     }
   })

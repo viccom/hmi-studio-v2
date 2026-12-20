@@ -6,19 +6,19 @@ import { loginSim, simApi, resetSimPhysics, type SimApi } from './helpers'
  *
  * 画面 = 注册图元实例 + binds（组态源 src/screen-assets/plant-demo.ts），跑在仿真后端
  * 的因果工艺模型（mock-backend/physics.ts Phase 3：过滤 → 清水池 → 供水 + 加药）上——
- * 6 台设备（plant_tank / plant_pump / plant_filter / plant_clear / plant_dose / plant_supply）
- * 与 5 条 sys-line 都是真的物理状态，不是解析曲线。
+ * 画面上的六个位号保留作图元/3D 投影 id，读值/命令统一绑定单设备 `plant_demo`；
+ * 5 条 sys-line 也都是真的物理状态，不是解析曲线。
  *
  * **隔离纪律**：因果模型有状态且所有 e2e:sim 用例共享同一服务进程——
  * 每个用例前 `resetSimPhysics`（液位回 50 / dp 15 / 余氯 0.4 / auto），
  * `afterEach` 再 reset 一次（断言抛出也不把脏状态留给后续 spec）。
  *
  * 断言链：
- * 1. **读上屏**：TK-101 液位数值块 == 权威值 `/api/v1/sim/field?field=plant_tank.level`。
- * 2. **写上屏**：画面「启泵」按钮 → ElMessageBox 确认 → plant_pump.pump_run=1 → 泵状态徽标「运行」，
+ * 1. **读上屏**：TK-101 液位数值块 == 权威值 `/api/v1/sim/field?field=plant_demo.tank_level`。
+ * 2. **写上屏**：画面「启泵」按钮 → ElMessageBox 确认 → plant_demo.pump_run=1 → 泵状态徽标「运行」，
  *    流量按一阶惯性爬过 60 LPM。
  * 3. **因果（加药）**：画面「加药 70%」→ dose_speed=70 → 余氯在 60 s 内上升。
- * 4. **因果（反洗）**：画面「反洗」→ plant_filter.backwash=1 → 滤池出水归零且压差下降；
+ * 4. **因果（反洗）**：画面「反洗」→ plant_demo.filter_backwash=1 → 滤池出水归零且压差下降；
  *    「停止反洗」→ 出水恢复。
  * 5. **3D 孪生投影**：6 台设备 + 5 条管线、中文铭牌、报告零缺漏。
  */
@@ -45,7 +45,8 @@ async function clickButton(page: import('@playwright/test').Page, itemId: string
   const box = page.locator('.el-message-box')
   await expect(box).toBeVisible({ timeout: 10_000 })
   await box.getByRole('button', { name: '确定' }).click()
-  await expect(page.locator('.el-message--success')).toBeVisible({ timeout: 20_000 })
+  // 连续命令时上一条成功提示可能还在退场动画中；只等待最新一条即可，避免 strict mode 误报。
+  await expect(page.locator('.el-message--success').last()).toBeVisible({ timeout: 20_000 })
 }
 
 test.describe('净水工艺演示（plant 因果模型 Phase 3）', () => {
@@ -59,35 +60,35 @@ test.describe('净水工艺演示（plant 因果模型 Phase 3）', () => {
     await expect(page.getByTestId('status-bar').locator('.state[data-state="online"]')).toBeVisible({ timeout: 40_000 })
 
     // ── 0) reset 保证的起点 ───────────────────────────────────────────────
-    const l0 = await field(api, 'plant_tank.level')
+    const l0 = await field(api, 'plant_demo.tank_level')
     expect(l0).not.toBeNull()
     expect(l0!).toBeGreaterThan(48)
     expect(l0!).toBeLessThan(52)
-    const dp0 = await field(api, 'plant_filter.dp')
+    const dp0 = await field(api, 'plant_demo.filter_dp')
     expect(dp0).toBeGreaterThan(15)
     expect(dp0).toBeLessThan(40) // reset 后只跑了很短时间
 
     // ── 1) 液位数值块显示值 == 权威值（积分量，按容差断言） ───────────────
     await expect.poll(async () => {
       const shown = await readValue(page, 'pd-vb-tk101')
-      const auth = await field(api, 'plant_tank.level')
+      const auth = await field(api, 'plant_demo.tank_level')
       if (auth === null || !Number.isFinite(shown)) return Number.POSITIVE_INFINITY
       return Math.abs(shown - auth)
     }, { timeout: 30_000 }).toBeLessThan(1)
 
     // ── 2) 「启泵」按钮真能下发 → 权威位回 1 → 徽标同步「运行」 ────────────
     await clickButton(page, 'pd-btn-run')
-    await expect.poll(async () => await field(api, 'plant_pump.pump_run'), { timeout: 20_000 }).toBe(1)
+    await expect.poll(async () => await field(api, 'plant_demo.pump_run'), { timeout: 20_000 }).toBe(1)
     await expect(page.locator('#pd-badge-pump [data-testid="sb-text"]')).toHaveText('运行', { timeout: 20_000 })
-    await expect.poll(async () => await field(api, 'plant_pump.flow'), { timeout: 30_000 }).toBeGreaterThan(60)
+    await expect.poll(async () => await field(api, 'plant_demo.pump_flow'), { timeout: 30_000 }).toBeGreaterThan(60)
     await expect(page.locator('#pd-badge-pump-mode [data-testid="sb-text"]')).toHaveText('手动', { timeout: 20_000 })
 
     // ── 3) 因果（加药）：加药 70% → 余氯在 60 s 内上升 ─────────────────────
-    const c0 = await field(api, 'plant_clear.chlorine')
+    const c0 = await field(api, 'plant_demo.clear_chlorine')
     expect(c0).not.toBeNull()
     await clickButton(page, 'pd-btn-dose')
-    await expect.poll(async () => await field(api, 'plant_dose.dose_speed'), { timeout: 20_000 }).toBe(70)
-    await expect.poll(async () => await field(api, 'plant_clear.chlorine'), { timeout: 60_000 })
+    await expect.poll(async () => await field(api, 'plant_demo.dose_speed'), { timeout: 20_000 }).toBe(70)
+    await expect.poll(async () => await field(api, 'plant_demo.clear_chlorine'), { timeout: 60_000 })
       .toBeGreaterThan(c0! + 0.05)
 
     // ── 4) 因果（反洗）：出水归零、压差回落到清洁下限；停止反洗后出水恢复、压差重新累积 ──
@@ -95,13 +96,13 @@ test.describe('净水工艺演示（plant 因果模型 Phase 3）', () => {
     // 原写法"比反洗前低 2 kPa"在起点低时必红——反洗生效到读数之间已过 1~2 s（回落 2 kPa/s），
     // 读到的"反洗前"值离下限已不足 2。改为断言**回落到下限**，再用"停止反洗后重新爬升"证因果仍在。
     await clickButton(page, 'pd-btn-bw-on')
-    await expect.poll(async () => await field(api, 'plant_filter.backwash'), { timeout: 20_000 }).toBe(1)
-    await expect.poll(async () => await field(api, 'plant_filter.flow'), { timeout: 20_000 }).toBe(0)
-    await expect.poll(async () => await field(api, 'plant_filter.dp'), { timeout: 30_000 }).toBeLessThanOrEqual(15.5)
+    await expect.poll(async () => await field(api, 'plant_demo.filter_backwashing'), { timeout: 20_000 }).toBe(1)
+    await expect.poll(async () => await field(api, 'plant_demo.filter_flow'), { timeout: 20_000 }).toBe(0)
+    await expect.poll(async () => await field(api, 'plant_demo.filter_dp'), { timeout: 30_000 }).toBeLessThanOrEqual(15.5)
     await clickButton(page, 'pd-btn-bw-off')
-    await expect.poll(async () => await field(api, 'plant_filter.flow'), { timeout: 20_000 }).toBeGreaterThan(0)
+    await expect.poll(async () => await field(api, 'plant_demo.filter_flow'), { timeout: 20_000 }).toBeGreaterThan(0)
     // 停止反洗：过滤恢复 → 堵塞重新累积（0.25 kPa/s，几秒内即可见）
-    await expect.poll(async () => await field(api, 'plant_filter.dp'), { timeout: 30_000 }).toBeGreaterThan(15.5)
+    await expect.poll(async () => await field(api, 'plant_demo.filter_dp'), { timeout: 30_000 }).toBeGreaterThan(15.5)
     // 收尾交给 afterEach 的 resetSimPhysics
   })
 

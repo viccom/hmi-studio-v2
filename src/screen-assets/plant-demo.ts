@@ -2,7 +2,8 @@
  * 净水工艺演示画面（plant-demo）——仿真因果模型（physics.ts Phase 3）的 2D 组态 **+ 3D 孪生投影**。
  *
  * 画面内容 = **注册图元实例 + binds**，页面代码零硬编 DOM/SVG：
- * - 工艺主线（**6 台设备，id = devid**，一个 devid = 一个物理对象）：
+ * - 工艺主线（**6 个位号，图元 id 保留位号作 3D 投影锚点**；数据与命令全部绑定到单设备
+ *   因果模型 `plant_demo`，整条工艺链由同一份 Lua 推进）：
  *   TK-101 原水池（plant_tank，ah-tank）→ P-101 进水泵（plant_pump，ah-pump）→
  *   FIL-101 滤池（plant_filter，pi-filter）→ TK-102 清水池（plant_clear，ah-tank）→
  *   P-102 供水泵（plant_supply，ah-pump）；DOS-101 计量泵（plant_dose，pi-pump-metering）
@@ -11,8 +12,8 @@
  *   dose→clear。端点全部由 `flushPort()` 从设备 binfo 算出，不写字面量坐标；
  * - 读数区（右侧 6 个 ah-value-block）：TK-101 液位 / TK-102 液位 / 余氯 / 过滤压差 /
  *   供水压力 / 需求流量；
- * - 状态徽标（3 个 ah-status-badge）：P-101 泵状态（pump_run）、P-101 控制模式（mode）、
- *   P-102 控制模式（plant_supply.mode）；
+ * - 状态徽标（3 个 ah-status-badge）：P-101 泵状态（plant_demo.pump_run）、P-101 控制模式
+ *   （plant_demo.pump_mode）、P-102 控制模式（plant_demo.supply_mode）；
  * - 操作（7 个 ah-push-button，click 模板走 $rsiot.send）：启泵/停泵、投入自动、反洗/停止反洗、
  *   加药 70%、压力设定 3.5 bar；
  * - 面板：ah-panel-title + 四条说明文本。
@@ -20,9 +21,10 @@
  * 孪生投影纪律（三条，违反任一条该图元即在 3D 断裂——对齐 src/screen-assets/twin-demo.ts）：
  * 1. **连线用 sys-line**：ah-pipe 是 DISPLAY_ONLY（classify 判 skip），进不了 3D；
  *    管线必须 type/tag='sys-line'，binfo 原点 = 第一个点（width/height 置 0），
- *    point_position 相对第一点，bind_anchors 两端绑到**已投影设备的 id**（= devid）。
- * 2. **设备图元 id = devid**：孪生视图 faultOf 靠 `${item.id}.__prio` 查活动告警，
- *    3D 铭牌/命令寻址也按 id 走——id 不是 devid 则告警与命令都对不上。
+ *    point_position 相对第一点，bind_anchors 两端绑到**已投影图元的 id**。
+ * 2. **设备图元 id 保留工艺位号**（如 `plant_pump`）用于 3D 投影锚点 / 铭牌 / 连线；
+ *    数据绑定前缀与 3D 操作面板命令取 `fields.run` 的 devid，本画面统一指向单设备
+ *    `plant_demo`，因此图元 id 不必等于业务 devid。
  * 3. **3D 铭牌走图元顶层 `twin3d.label`**（中文位号），不依赖宿主 labelOf。
  *    角色约定：level → `props.h.val`；run → `props.animation.val`（布尔两档 trig 写
  *    true/false，直写 1 不转）+ `props.fill.val` 两档互斥色。
@@ -41,8 +43,8 @@
  *    计量泵（pi-pump-metering，模型 pump，轴线缺省沿 x）须 `yawDeg: 270` 把出口转到 −z，
  *    否则管线接在泵体侧面而不是法兰上；中心 x 必须与接入设备一致（差 12px 就是折线）。
  *
- * 仿真点位来源：src/mock-backend/realtime.ts 的 SIM_DEVICES（plant_tank / plant_pump /
- * plant_filter / plant_clear / plant_dose / plant_supply）。
+ * 仿真点位来源：单设备 `plant_demo`（simulator-v2 `examples/plant-demo.yaml` 与
+ * hmi-studio-v2 `src/mock-backend/realtime.ts` 同形；六个位号只保留作图元/孪生投影 id）。
  */
 import type { IDoneJsonBindList, IExportDoneJson } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
@@ -105,24 +107,27 @@ const BADGE_Y0 = 276
 const BADGE_PITCH = 36
 
 /** 仿真设备与点位（契约钉死的字段名） */
+// 图元 id 保留六个位号（连线 / 3D 投影锚点）；全部数据绑定与命令指向单设备因果模型 plant_demo.*：
+// 整条「取水 → 过滤 → 消毒 → 供水」工艺状态由同一份 Lua 推进。
 const DEV_TANK = 'plant_tank'
 const DEV_PUMP = 'plant_pump'
 const DEV_FILTER = 'plant_filter'
 const DEV_CLEAR = 'plant_clear'
 const DEV_DOSE = 'plant_dose'
 const DEV_SUPPLY = 'plant_supply'
+const CAUSAL = 'plant_demo'
 
-const F_LEVEL = 'plant_tank.level'
-const F_PUMP = 'plant_pump.pump_run'
-const F_PUMP_MODE = 'plant_pump.mode'
-const F_FILTER_DP = 'plant_filter.dp'
-const F_CLEAR_LEVEL = 'plant_clear.level'
-const F_CHLORINE = 'plant_clear.chlorine'
-const F_DOSE_SPEED = 'plant_dose.dose_speed'
-const F_SUPPLY_PRESS = 'plant_supply.pressure'
-const F_SUPPLY_DEMAND = 'plant_supply.demand'
-const F_SUPPLY_SPEED = 'plant_supply.speed'
-const F_SUPPLY_MODE = 'plant_supply.mode'
+const F_LEVEL = `${CAUSAL}.tank_level`
+const F_PUMP = `${CAUSAL}.pump_run`
+const F_PUMP_MODE = `${CAUSAL}.pump_mode`
+const F_FILTER_DP = `${CAUSAL}.filter_dp`
+const F_CLEAR_LEVEL = `${CAUSAL}.clear_level`
+const F_CHLORINE = `${CAUSAL}.clear_chlorine`
+const F_DOSE_SPEED = `${CAUSAL}.dose_speed`
+const F_SUPPLY_PRESS = `${CAUSAL}.supply_pressure`
+const F_SUPPLY_DEMAND = `${CAUSAL}.supply_demand`
+const F_SUPPLY_SPEED = `${CAUSAL}.supply_speed`
+const F_SUPPLY_MODE = `${CAUSAL}.supply_mode`
 
 /** 稳定 id（E2E 锚点：运行页 DOM id = 图元 id） */
 const ID_TITLE = 'pd-title'
@@ -197,7 +202,7 @@ export function buildPlantDemoScreen(): ScreenDoc {
     svgItem('ah-tank', DEV_TANK, {
       ...posTank, scale: 2,
       twin3d: { label: 'TK-101 原水池' },
-      binds: [bind(DEV_TANK, F_LEVEL, 'props.h.val')],
+      binds: [bind(CAUSAL, F_LEVEL, 'props.h.val')],
     }),
     // 进水泵：运行位 → animation 布尔两档 + fill 两档；
     // yawDeg 180 让模型吸入口（+x）面向来水方向（罐在左、来水自左）
@@ -216,7 +221,7 @@ export function buildPlantDemoScreen(): ScreenDoc {
     svgItem('ah-tank', DEV_CLEAR, {
       ...posClear, scale: 2,
       twin3d: { label: 'TK-102 清水池' },
-      binds: [bind(DEV_CLEAR, F_CLEAR_LEVEL, 'props.h.val')],
+      binds: [bind(CAUSAL, F_CLEAR_LEVEL, 'props.h.val')],
     }),
     // 供水泵：速度 > 0 即"在转"——run 位由写速反馈驱动，fill 同源
     svgItem('ah-pump', DEV_SUPPLY, {
@@ -318,31 +323,31 @@ export function buildPlantDemoScreen(): ScreenDoc {
       // ── 操作区：七个可写按钮（自带 click 模板 → $rsiot.send）——主线下方两行 ──
       svgItem('ah-push-button', ID_BTN_RUN, {
         left: BTN_X0, top: BTN_ROW1_Y, scale: 1.2,
-        props: { fill: '#52c41a', label: '启泵', devid: DEV_PUMP, tag: 'pump_run', value: 1 },
+        props: { fill: '#52c41a', label: '启泵', devid: CAUSAL, tag: 'pump_run', value: 1 },
       }),
       svgItem('ah-push-button', ID_BTN_STOP, {
         left: BTN_X0 + BTN_PITCH, top: BTN_ROW1_Y, scale: 1.2,
-        props: { fill: '#8c8c8c', label: '停泵', devid: DEV_PUMP, tag: 'pump_run', value: 0 },
+        props: { fill: '#8c8c8c', label: '停泵', devid: CAUSAL, tag: 'pump_run', value: 0 },
       }),
       svgItem('ah-push-button', ID_BTN_AUTO, {
         left: BTN_X0 + BTN_PITCH * 2, top: BTN_ROW1_Y, scale: 1.2,
-        props: { fill: '#faad14', label: '投入自动', devid: DEV_TANK, tag: 'setpoint', value: 50 },
+        props: { fill: '#faad14', label: '投入自动', devid: CAUSAL, tag: 'tank_setpoint', value: 50 },
       }),
       svgItem('ah-push-button', ID_BTN_BW_ON, {
         left: BTN_X0 + BTN_PITCH * 3, top: BTN_ROW1_Y, scale: 1.2,
-        props: { fill: '#1677ff', label: '反洗', devid: DEV_FILTER, tag: 'backwash', value: 1 },
+        props: { fill: '#1677ff', label: '反洗', devid: CAUSAL, tag: 'filter_backwash', value: 1 },
       }),
       svgItem('ah-push-button', ID_BTN_BW_OFF, {
         left: BTN_X0, top: BTN_ROW2_Y, scale: 1.2,
-        props: { fill: '#8c8c8c', label: '停止反洗', devid: DEV_FILTER, tag: 'backwash', value: 0 },
+        props: { fill: '#8c8c8c', label: '停止反洗', devid: CAUSAL, tag: 'filter_backwash', value: 0 },
       }),
       svgItem('ah-push-button', ID_BTN_DOSE, {
         left: BTN_X0 + BTN_PITCH, top: BTN_ROW2_Y, scale: 1.2,
-        props: { fill: '#1677ff', label: '加药 70%', devid: DEV_DOSE, tag: 'dose_speed', value: 70 },
+        props: { fill: '#1677ff', label: '加药 70%', devid: CAUSAL, tag: 'dose_speed', value: 70 },
       }),
       svgItem('ah-push-button', ID_BTN_SP, {
         left: BTN_X0 + BTN_PITCH * 2, top: BTN_ROW2_Y, scale: 1.2,
-        props: { fill: '#1677ff', label: '压力 3.5', devid: DEV_SUPPLY, tag: 'setpoint', value: 3.5 },
+        props: { fill: '#1677ff', label: '压力 3.5', devid: CAUSAL, tag: 'supply_setpoint', value: 3.5 },
       }),
 
       // ── 说明（文字一律旁置文本图元：F16） ─────────────────────────────
@@ -351,7 +356,7 @@ export function buildPlantDemoScreen(): ScreenDoc {
         left: 16, top: 620, width: 1000, height: 24, fill: HP.ink, fontSize: 13,
       }),
       textItem('pd-note-2', {
-        text: '可写：pump_run（P-101 泵位）/ tank.setpoint（回 auto）/ filter.backwash / dose_speed / supply.setpoint（回 auto）',
+        text: '可写：pump_run（P-101 泵位）/ tank_setpoint（回 auto）/ filter_backwash / dose_speed / supply_setpoint（回 auto）',
         left: 16, top: 648, width: 1000, height: 24, fill: HP.ink, fontSize: 13,
       }),
       textItem('pd-note-3', {

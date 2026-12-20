@@ -42,6 +42,50 @@ export interface Cell {
 }
 
 const PERIOD = 300
+/** `plant_demo.<tag>` → physics.ts 的 `read(field)` 字段名（同一份权威状态，不复制积分） */
+const PLANT_DEMO_FIELDS: Record<string, string> = {
+  tank_level: 'plant_tank.level', tank_setpoint: 'plant_tank.setpoint',
+  pump_run: 'plant_pump.pump_run',
+  pump_flow: 'plant_pump.flow', pump_mode: 'plant_pump.mode',
+  pump_power_kw: 'plant_pump.power_kw', pump_energy_kwh: 'plant_pump.energy_kwh',
+  filter_dp: 'plant_filter.dp', filter_flow: 'plant_filter.flow',
+  filter_throughput_kl: 'plant_filter.throughput_kl', filter_backwash: 'plant_filter.backwash',
+  filter_backwashing: 'plant_filter.backwash',
+  clear_level: 'plant_clear.level', clear_chlorine: 'plant_clear.chlorine',
+  dose_speed: 'plant_dose.dose_speed', dose_flow: 'plant_dose.dose_flow',
+  supply_speed: 'plant_supply.speed',
+  supply_setpoint: 'plant_supply.setpoint', supply_mode: 'plant_supply.mode',
+  supply_pressure: 'plant_supply.pressure', supply_flow: 'plant_supply.flow',
+  supply_demand: 'plant_supply.demand', supply_power_kw: 'plant_supply.power_kw',
+  supply_energy_kwh: 'plant_supply.energy_kwh',
+}
+const PLANT_DEMO_TAGS: TagMeta[] = [
+  { tag: 'tank_level', label: 'TK-101 液位', unit: '%', dec: 1, min: 0, max: 100 },
+  { tag: 'tank_setpoint', label: 'TK-101 水位设定', unit: '%', dec: 1, min: 0, max: 100 },
+  { tag: 'pump_run', label: 'P-101 泵运行', unit: '', dec: 0, min: 0, max: 1, bool: true },
+  { tag: 'pump_flow', label: 'P-101 泵流量', unit: 'LPM', dec: 1, min: 0, max: 150 },
+  { tag: 'pump_mode', label: 'P-101 控制模式', unit: '', dec: 0, min: 0, max: 1 },
+  { tag: 'pump_power_kw', label: 'P-101 泵功率', unit: 'kW', dec: 2, min: 0, max: 5 },
+  { tag: 'pump_energy_kwh', label: 'P-101 当日电量', unit: 'kWh', dec: 2, min: 0, max: 1000 },
+  { tag: 'filter_dp', label: '过滤压差', unit: 'kPa', dec: 1, min: 0, max: 120 },
+  { tag: 'filter_flow', label: '滤池出水', unit: 'LPM', dec: 1, min: 0, max: 40 },
+  { tag: 'filter_throughput_kl', label: '累积处理水量', unit: 'kL', dec: 3, min: 0, max: 1e6 },
+  { tag: 'filter_backwash', label: '反洗命令', unit: '', dec: 0, min: 0, max: 1, bool: true },
+  { tag: 'filter_backwashing', label: '滤池实际反洗状态', unit: '', dec: 0, min: 0, max: 1, bool: true },
+  { tag: 'clear_level', label: 'TK-102 液位', unit: '%', dec: 1, min: 0, max: 100 },
+  { tag: 'clear_chlorine', label: '余氯', unit: 'mg/L', dec: 2, min: 0, max: 5 },
+  { tag: 'dose_speed', label: '加药速度', unit: '%', dec: 0, min: 0, max: 100 },
+  { tag: 'dose_flow', label: '加药流量', unit: 'LPM', dec: 2, min: 0, max: 1 },
+  { tag: 'supply_speed', label: 'P-102 供水泵速度', unit: '%', dec: 0, min: 0, max: 100 },
+  { tag: 'supply_setpoint', label: 'P-102 压力设定', unit: 'bar', dec: 2, min: 0, max: 6 },
+  { tag: 'supply_mode', label: 'P-102 控制模式', unit: '', dec: 0, min: 0, max: 1 },
+  { tag: 'supply_pressure', label: '供水压力', unit: 'bar', dec: 2, min: 0, max: 6 },
+  { tag: 'supply_flow', label: '供水流量', unit: 'LPM', dec: 1, min: 0, max: 120 },
+  { tag: 'supply_demand', label: '管网需求（模型）', unit: 'LPM', dec: 1, min: 0, max: 100 },
+  { tag: 'supply_power_kw', label: 'P-102 功率', unit: 'kW', dec: 2, min: 0, max: 10 },
+  { tag: 'supply_energy_kwh', label: 'P-102 当日电量', unit: 'kWh', dec: 2, min: 0, max: 1000 },
+]
+
 export const SIM_DEVICES: SimDevice[] = [
   ...IOT_DEVICES.map((d: DeviceMeta) => ({ devid: d.devid, ownerInst: 'sim-collector-1', desc: d.title, tags: d.tags })),
   // 光伏电站（2026-12-09）：站点 / 8 台组串逆变器 / 储能——只并进仿真设备表，不进 iot-catalog 的 IOT_DEVICES
@@ -140,6 +184,16 @@ export const SIM_DEVICES: SimDevice[] = [
   // 电池 SOC/电压/电流 → 并网交换。点位目录单源于 iot-catalog 的 PV_MODEL_DEVICE，
   // 与 PV_DEVICES 的旧解析曲线并存；solar-pv 新画面只绑定 PV_MODEL_DEVICE。
   { devid: PV_MODEL_DEVICE.devid, ownerInst: 'sim-collector-pv', desc: PV_MODEL_DEVICE.title, tags: PV_MODEL_DEVICE.tags },
+  // 单设备净水因果投影（与 simulator-v2 的 examples/plant-demo.yaml 同形）：画面上的六个位号
+  // 仍是孪生投影 id，但读/写都落在这一台设备上。值由同一份 PlantPhysics 提供，
+  // 字段映射见 PLANT_DEMO_FIELDS；这样 hmi 自带的零后端 demo 与 simulator-v2 演示包
+  // 共用同一张 plant-demo 画面，不会出现两套绑定。
+  {
+    devid: 'plant_demo',
+    ownerInst: 'sim-collector-1',
+    desc: '净水工艺因果模型（六台设备共用一份工艺状态）',
+    tags: PLANT_DEMO_TAGS,
+  },
 ]
 
 const ALL = new Map<string, { dev: SimDevice; tag: TagMeta }>()
@@ -156,8 +210,18 @@ const WRITABLE = new Set(['dev_em1.load_status', 'dev_em1.breaker_status', 'dev_
   // 净水工艺线（Phase 3）：反洗位 / 加药速度 / 供水速度 / 供水压力设定
   'plant_filter.backwash', 'plant_dose.dose_speed', 'plant_supply.speed', 'plant_supply.setpoint'])
 
+/** `plant_demo.<tag>` 写命令 → physics.ts 的 applyWrite 字段名 */
+const PLANT_DEMO_WRITABLE: Record<string, string> = {
+  'plant_demo.pump_run': 'plant_pump.pump_run',
+  'plant_demo.tank_setpoint': 'plant_tank.setpoint',
+  'plant_demo.filter_backwash': 'plant_filter.backwash',
+  'plant_demo.dose_speed': 'plant_dose.dose_speed',
+  'plant_demo.supply_speed': 'plant_supply.speed',
+  'plant_demo.supply_setpoint': 'plant_supply.setpoint',
+}
+
 export function isWritableField(field: string): boolean {
-  return WRITABLE.has(field)
+  return WRITABLE.has(field) || field in PLANT_DEMO_WRITABLE
 }
 
 function fnv1a(text: string): number {
@@ -223,7 +287,14 @@ export function boundPlantPhysics(): PlantPhysics | null {
 export function processDueCommands(nowMs = Date.now()): void {
   if (!plantPhysics) return
   for (const [field, c] of commands) {
-    if (!modeledSet.has(field) || nowMs < c.at) continue
+    if (nowMs < c.at) continue
+    const mapped = PLANT_DEMO_WRITABLE[field]
+    if (mapped) {
+      plantPhysics.applyWrite(mapped, c.value)
+      commands.delete(field)
+      continue
+    }
+    if (!modeledSet.has(field)) continue
     plantPhysics.applyWrite(field, c.value)
     commands.delete(field)
   }
@@ -252,6 +323,12 @@ export function valueAt(field: string, tSec: number): number | string | boolean 
   // Phase 2：pv_model.*（光伏子模型，同一实例）同规则第二优先。
   if (modeledSet.has(field) || pvModeledSet.has(field)) {
     const v = plantPhysics?.read(field)
+    if (v !== undefined) return v
+  }
+  // 单设备净水因果投影：读值转发到同一份 physics 状态。
+  const demoField = field.startsWith('plant_demo.') ? PLANT_DEMO_FIELDS[field.slice('plant_demo.'.length)] : undefined
+  if (demoField) {
+    const v = plantPhysics?.read(demoField)
     if (v !== undefined) return v
   }
   // 命令位：写入后按命令值（生效延迟后）。

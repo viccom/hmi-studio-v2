@@ -33,7 +33,7 @@ const typeOf = (i: IDoneJson): string => (i as unknown as { type?: string }).typ
 const bindsOf = (i: IDoneJson): Array<{ bind_id: string; bind_attr: string }> =>
   ((i as unknown as { binds?: Array<{ bind_id: string; bind_attr: string }> }).binds ?? [])
 
-/** 六个 devid = 六个物理对象（孪生纪律：设备图元 id = devid） */
+/** 六个位号保留作图元/3D 投影 id；数据与命令统一指向 plant_demo 单设备因果模型 */
 const DEV_TANK = 'plant_tank'
 const DEV_PUMP = 'plant_pump'
 const DEV_FILTER = 'plant_filter'
@@ -41,21 +41,22 @@ const DEV_CLEAR = 'plant_clear'
 const DEV_DOSE = 'plant_dose'
 const DEV_SUPPLY = 'plant_supply'
 const DEVICE_IDS = new Set([DEV_TANK, DEV_PUMP, DEV_FILTER, DEV_CLEAR, DEV_DOSE, DEV_SUPPLY])
+const CAUSAL = 'plant_demo'
 
-/** 订阅面：画面实际绑定的点位（读数 + 状态徽标 + 机器 run 位） */
+/** 订阅面：全部落在同一个因果设备上（单设备 Lua 推进整条工艺链） */
 const PLANT_FIELDS = [
-  'plant_tank.level',
-  'plant_pump.pump_run', 'plant_pump.mode',
-  'plant_filter.dp',
-  'plant_clear.level', 'plant_clear.chlorine',
-  'plant_dose.dose_speed',
-  'plant_supply.speed', 'plant_supply.mode', 'plant_supply.pressure', 'plant_supply.demand',
+  'plant_demo.tank_level',
+  'plant_demo.pump_run', 'plant_demo.pump_mode',
+  'plant_demo.filter_dp',
+  'plant_demo.clear_level', 'plant_demo.clear_chlorine',
+  'plant_demo.dose_speed',
+  'plant_demo.supply_speed', 'plant_demo.supply_mode', 'plant_demo.supply_pressure', 'plant_demo.supply_demand',
 ]
-/** 可写位白名单（realtime.ts 的 WRITABLE，全字段名 <devid>.<tag>） */
+/** 可写位白名单（单设备因果模型的 on_write 接受面） */
 const WRITABLE = new Set([
-  'plant_pump.pump_run', 'plant_tank.setpoint',
-  'plant_filter.backwash', 'plant_dose.dose_speed',
-  'plant_supply.speed', 'plant_supply.setpoint',
+  'plant_demo.pump_run', 'plant_demo.tank_setpoint',
+  'plant_demo.filter_backwash', 'plant_demo.dose_speed',
+  'plant_demo.supply_setpoint',
 ])
 /** sys-line 连线 */
 const lines = items.filter((i) => typeOf(i) === 'sys-line')
@@ -109,7 +110,7 @@ describe('plant-demo 画面：绑定面（净水线点位）', () => {
   it('collectBinds 收集到的订阅面正是这些点位、六个 devid', () => {
     const { fields, devs } = collectBinds({ json: doc.json })
     expect(fields).toEqual([...PLANT_FIELDS].sort())
-    expect(devs).toEqual([...DEVICE_IDS].sort())
+    expect(devs).toEqual([CAUSAL])
   })
 
   it('每个点位都出现在某个图元实例的 binds 里', () => {
@@ -128,25 +129,25 @@ describe('plant-demo 画面：绑定面（净水线点位）', () => {
 
   it('液位绑 props.h.val（两个罐），数值块绑 props.value.val，徽标绑 props.state.val', () => {
     expect(bindsOf(byId.get(DEV_TANK)!)).toEqual([
-      expect.objectContaining({ bind_id: 'plant_tank.level', bind_attr: 'props.h.val' }),
+      expect.objectContaining({ bind_id: 'plant_demo.tank_level', bind_attr: 'props.h.val' }),
     ])
     expect(bindsOf(byId.get(DEV_CLEAR)!)).toEqual([
-      expect.objectContaining({ bind_id: 'plant_clear.level', bind_attr: 'props.h.val' }),
+      expect.objectContaining({ bind_id: 'plant_demo.clear_level', bind_attr: 'props.h.val' }),
     ])
     for (const [id, field] of [
-      ['pd-vb-tk101', 'plant_tank.level'],
-      ['pd-vb-tk102', 'plant_clear.level'],
-      ['pd-vb-chlorine', 'plant_clear.chlorine'],
-      ['pd-vb-dp', 'plant_filter.dp'],
-      ['pd-vb-press', 'plant_supply.pressure'],
-      ['pd-vb-demand', 'plant_supply.demand'],
+      ['pd-vb-tk101', 'plant_demo.tank_level'],
+      ['pd-vb-tk102', 'plant_demo.clear_level'],
+      ['pd-vb-chlorine', 'plant_demo.clear_chlorine'],
+      ['pd-vb-dp', 'plant_demo.filter_dp'],
+      ['pd-vb-press', 'plant_demo.supply_pressure'],
+      ['pd-vb-demand', 'plant_demo.supply_demand'],
     ] as const) {
       expect(bindsOf(byId.get(id)!), `${id} 绑定不对`).toEqual([
         expect.objectContaining({ bind_id: field, bind_attr: 'props.value.val' }),
       ])
     }
     expect(bindsOf(byId.get('pd-badge-pump')!)).toEqual([
-      expect.objectContaining({ bind_id: 'plant_pump.pump_run', bind_attr: 'props.state.val' }),
+      expect.objectContaining({ bind_id: 'plant_demo.pump_run', bind_attr: 'props.state.val' }),
     ])
   })
 
@@ -173,7 +174,7 @@ describe('plant-demo 画面：可写交互（7 个按钮）', () => {
     expect(buttons).toHaveLength(7)
     for (const b of buttons) {
       const p = propsOf(b)
-      expect(String(p.devid), `${b.id} 的 devid 不是仿真设备`).toMatch(/^plant_(tank|pump|filter|dose|supply)$/)
+      expect(String(p.devid), `${b.id} 的 devid 不是因果设备`).toBe(CAUSAL)
       expect(String(p.tag), `${b.id} 的 tag 不可写`).toBeTruthy()
       expect(WRITABLE.has(`${String(p.devid)}.${String(p.tag)}`), `${b.id} 的 ${String(p.devid)}.${String(p.tag)} 不在可写白名单`).toBe(true)
       expect(typeof p.value).toBe('number')
@@ -185,22 +186,22 @@ describe('plant-demo 画面：可写交互（7 个按钮）', () => {
       const p = propsOf(b)
       return `${String(p.devid)}.${String(p.tag)}=${String(p.value)}`
     }))
-    expect(keys.has('plant_pump.pump_run=1'), '缺启泵按钮').toBe(true)
-    expect(keys.has('plant_pump.pump_run=0'), '缺停泵按钮').toBe(true)
-    expect(keys.has('plant_tank.setpoint=50'), '缺「投入自动」按钮').toBe(true)
-    expect(keys.has('plant_filter.backwash=1'), '缺「反洗」按钮').toBe(true)
-    expect(keys.has('plant_filter.backwash=0'), '缺「停止反洗」按钮').toBe(true)
-    expect(keys.has('plant_dose.dose_speed=70'), '缺「加药 70%」按钮').toBe(true)
-    expect(keys.has('plant_supply.setpoint=3.5'), '缺「压力 3.5」按钮').toBe(true)
+    expect(keys.has('plant_demo.pump_run=1'), '缺启泵按钮').toBe(true)
+    expect(keys.has('plant_demo.pump_run=0'), '缺停泵按钮').toBe(true)
+    expect(keys.has('plant_demo.tank_setpoint=50'), '缺「投入自动」按钮').toBe(true)
+    expect(keys.has('plant_demo.filter_backwash=1'), '缺「反洗」按钮').toBe(true)
+    expect(keys.has('plant_demo.filter_backwash=0'), '缺「停止反洗」按钮').toBe(true)
+    expect(keys.has('plant_demo.dose_speed=70'), '缺「加药 70%」按钮').toBe(true)
+    expect(keys.has('plant_demo.supply_setpoint=3.5'), '缺「压力 3.5」按钮').toBe(true)
   })
 
   it('三个状态徽标：P-101 泵状态 / P-101 模式 / P-102 模式（文案两档）', () => {
     const badges = items.filter((i) => tagOf(i) === 'ah-status-badge')
     expect(badges).toHaveLength(3)
     for (const [id, field] of [
-      ['pd-badge-pump', 'plant_pump.pump_run'],
-      ['pd-badge-pump-mode', 'plant_pump.mode'],
-      ['pd-badge-supply-mode', 'plant_supply.mode'],
+      ['pd-badge-pump', 'plant_demo.pump_run'],
+      ['pd-badge-pump-mode', 'plant_demo.pump_mode'],
+      ['pd-badge-supply-mode', 'plant_demo.supply_mode'],
     ] as const) {
       const b = byId.get(id)
       expect(b, `缺徽标 ${id}`).toBeTruthy()
@@ -386,15 +387,17 @@ describe('plant-demo 用宿主真 classify 投影（运行页走的就是这条�
 
   it('角色点位读出：罐=level、泵/计量泵=run；铭牌取 twin3d.label', () => {
     const tank = layout.items.find((it) => it.id === DEV_TANK)!
-    expect(tank.fields.level).toBe('plant_tank.level')
+    expect(tank.fields.level).toBe('plant_demo.tank_level')
     expect(tank.label).toBe('TK-101 原水池')
     const clear = layout.items.find((it) => it.id === DEV_CLEAR)!
-    expect(clear.fields.level).toBe('plant_clear.level')
+    expect(clear.fields.level).toBe('plant_demo.clear_level')
     const pump = layout.items.find((it) => it.id === DEV_PUMP)!
-    expect(pump.fields.run).toBe('plant_pump.pump_run')
+    expect(pump.fields.run).toBe('plant_demo.pump_run')
     expect(pump.label).toBe('P-101 进水泵')
+    const supply = layout.items.find((it) => it.id === DEV_SUPPLY)!
+    expect(supply.fields.run).toBe('plant_demo.supply_speed')
     const dose = layout.items.find((it) => it.id === DEV_DOSE)!
-    expect(dose.fields.run).toBe('plant_dose.dose_speed')
+    expect(dose.fields.run).toBe('plant_demo.dose_speed')
   })
 
   it('五条管线都是流体管（medium=flow → kind=flow），两端是相邻设备', () => {

@@ -43,7 +43,7 @@ npm run dev:sim
 
 | 顺序 | 画面 | URL | 看什么 |
 |---|---|---|---|
-| 1 | 净水工艺（因果模型） | `http://127.0.0.1:5274/view/plant-demo` | 6 台设备、5 条工艺管线；启泵、反洗、加药、压力设定分别驱动泵/原水池、滤池、余氯和供水读数 |
+| 1 | 净水工艺（因果模型） | `http://127.0.0.1:5274/view/plant-demo` | 6 个设备图元、5 条工艺管线（读写统一落 `plant_demo.*`）；启泵、反洗、加药、压力设定分别驱动泵/原水池、滤池、余氯和供水读数 |
 | 2 | 光伏电站（因果模型） | `http://127.0.0.1:5274/view/solar-pv?mode=both` | 8 台逆变器、61 kWh 储能、并网链；同一份 2D 文档自动投影成 24 台设备 / 11 条电力线 |
 | 3 | 取水泵房孪生 | `http://127.0.0.1:5274/view/twin-demo-pump?mode=both` | 2D / 并排 / 3D；泵、阀、流量计与管线一一对应，点图元或 3D 铭牌打开操作面板 |
 | 4 | 五类阀门对照 | `http://127.0.0.1:5274/view/valve-showcase?mode=both` | 闸阀、蝶阀、球阀、安全阀、电磁阀在同一管线上的 2D 与 3D 形状差异 |
@@ -87,6 +87,7 @@ TK-101 原水池 → P-101 进水泵 → FIL-101 滤池 → TK-102 清水池 →
 - 画面：`src/screen-assets/plant-demo.ts`
 - 物理模型：`src/mock-backend/physics.ts`
 - 接点与仿真设备：`src/mock-backend/realtime.ts`、`src/screen-assets/iot-catalog.ts`
+- 单设备因果投影：六个位号保留作图元 / 3D 投影 id，读值与命令统一映射到 `plant_demo.*`；simulator-v2 演示包用 `examples/scripts/plant_demo.lua` 实现同一因果链。
 
 ### 3.2 光伏电站 `solar-pv`
 
