@@ -20,6 +20,7 @@ import { useRouter } from 'vue-router'
 import type { IExportJson } from '@iotgit/hmi-core'
 import { MtTwinViewer } from '@iotgit/hmi-core/twin'
 import ThemeToggle from '../components/ThemeToggle.vue'
+import { simulatorConsoleUrl } from '../lib/demo-links'
 import { classifyTwin } from '../twin/classify'
 import { registerDemoTwinModels } from '../twin/custom-models'
 import { registerSavedGlbAssets } from '../twin/glb-assets'
@@ -29,6 +30,7 @@ import { symbolTwinRows, symbolTwinSummary, symbolUniverse } from '../twin/symbo
 import type { SymbolTwinRow, SymbolTwinSummary, SymbolTwinTier } from '../twin/symbol-twin-map'
 
 const router = useRouter()
+const simulatorConsoleLink = simulatorConsoleUrl()
 
 const TIER_META: Record<SymbolTwinTier, { badge: string; label: string; hint: string }> = {
   1: { badge: '①', label: '专属模型', hint: '这个图元有专门为它这类物件搭的 3D 形状' },
@@ -192,6 +194,7 @@ function downloadCsv(): void {
           <router-link class="topnav-item" to="/">2D 画面</router-link>
           <router-link class="topnav-item" to="/screens3d">3D 画面</router-link>
           <span class="topnav-item active">3D 模型映射</span>
+          <a v-if="simulatorConsoleLink" class="topnav-item" :href="simulatorConsoleLink">Simulator 控制台 ↗</a>
           <a class="topnav-item back-console" href="/">控制台 ↗</a>
         </nav>
       </div>

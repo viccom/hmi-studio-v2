@@ -12,11 +12,13 @@ import { screensApi } from '../lib/screens'
 import { loadScreenCards, groupSections, type ScreenCard } from '../lib/screen-list'
 import { createScreen, SLUG_PATTERN, type CreateTemplate } from '../lib/screen-create'
 import { updateScreenMeta, renameGroup, disbandGroup } from '../lib/screen-group'
+import { simulatorConsoleUrl } from '../lib/demo-links'
 import { registerSymbols } from '../symbols'
 import ThemeToggle from '../components/ThemeToggle.vue'
 import ScreenThumb from '../components/ScreenThumb.vue'
 
 const router = useRouter()
+const simulatorConsoleLink = simulatorConsoleUrl()
 const sApi = screensApi()
 const cards = ref<ScreenCard[]>([])
 const loading = ref(false)
@@ -177,6 +179,7 @@ async function doDisbandGroup(g: string) {
           <span class="topnav-item active">2D 画面</span>
           <router-link class="topnav-item" to="/screens3d">3D 画面</router-link>
           <router-link class="topnav-item" to="/twin-models">3D 模型映射</router-link>
+          <a v-if="simulatorConsoleLink" class="topnav-item" :href="simulatorConsoleLink">Simulator 控制台 ↗</a>
           <a class="topnav-item back-console" href="/">控制台 ↗</a>
         </nav>
       </div>

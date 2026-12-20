@@ -25,6 +25,7 @@ import { loadSceneCards } from '../list'
 import { createScene3D, SLUG_PATTERN } from '../create'
 import { sceneStore } from '../store'
 import { updateScene3DMeta } from '../meta'
+import { simulatorConsoleUrl } from '../../lib/demo-links'
 import { isProtectedSceneSlug } from '../../screen-assets/protected'
 import ThemeToggle from '../../components/ThemeToggle.vue'
 
@@ -32,6 +33,7 @@ import ThemeToggle from '../../components/ThemeToggle.vue'
 type CardT = Awaited<ReturnType<typeof loadSceneCards>>[number]
 
 const router = useRouter()
+const simulatorConsoleLink = simulatorConsoleUrl()
 const sApi = sceneStore()
 const cards = ref<CardT[]>([])
 const loading = ref(false)
@@ -156,6 +158,7 @@ function openView(id: string) {
           <router-link class="topnav-item" to="/">2D 画面</router-link>
           <span class="topnav-item active">3D 画面</span>
           <router-link class="topnav-item" to="/twin-models">3D 模型映射</router-link>
+          <a v-if="simulatorConsoleLink" class="topnav-item" :href="simulatorConsoleLink">Simulator 控制台 ↗</a>
           <a class="topnav-item back-console" href="/">控制台 ↗</a>
         </nav>
       </div>
