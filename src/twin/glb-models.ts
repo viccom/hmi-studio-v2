@@ -49,6 +49,12 @@ export function setGlbSelection(id: string | null): void {
 
 const prototypeCache = new Map<string, Promise<THREE.Group>>()
 
+/** 把 public/models 下的 GLB 文件名解析成当前构建基路径下的 URL（dev '/'，部署 '/hmi/'）。 */
+export function modelAssetUrl(file: string, baseUrl: string = import.meta.env.BASE_URL ?? '/'): string {
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
+  return `${base}models/${file.replace(/^\/+/, '')}`
+}
+
 function loadGltfScene(url: string): Promise<THREE.Group> {
   const hit = prototypeCache.get(url)
   if (hit) return hit

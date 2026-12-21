@@ -11,7 +11,7 @@ import { MAT, mesh, registerTwinModel } from '@iotgit/hmi-core/twin'
 import type { TwinItem, TwinModel } from '@iotgit/hmi-core/twin'
 import { registerValveModels } from './valve-models'
 import { registerWtTurbine } from './wt-turbine'
-import { registerGlbModel } from './glb-models'
+import { modelAssetUrl, registerGlbModel } from './glb-models'
 import { registerPvModels } from './pv-models'
 
 /** 螺杆压缩机：卧式机体 + 顶部立式油气分离罐 + 底座（尺寸全来自 2D 盒子的 w/d/h） */
@@ -50,7 +50,7 @@ export function registerDemoTwinModels(): void {
   // 光伏电站六件套（2026-12-09）：阵列/逆变器/变压器/开关柜/母线/储能
   registerPvModels()
   // B2 桥（2026-12-08）：Sculta（原名 Forma）产出的 GLB 直接注册成孪生模型键（public/models/）
-  registerGlbModel('forma-bracket', '/models/bracket.glb', { targetSize: 3 })
+  registerGlbModel('forma-bracket', modelAssetUrl('bracket.glb'), { targetSize: 3 })
   // 电气柜（2026-12-14）：柜门是**铰链件**——3D 里选中它就绕铰链摆开，露出柜内元件
-  registerGlbModel('cabinet', '/models/cabinet.glb', { targetSize: 2.2 })
+  registerGlbModel('cabinet', modelAssetUrl('cabinet.glb'), { targetSize: 2.2 })
 }

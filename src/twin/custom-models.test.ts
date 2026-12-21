@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { getTwinModel, hasTwinModel } from '@iotgit/hmi-core/twin'
 import type { TwinItem } from '@iotgit/hmi-core/twin'
 import { buildCompressorModel, registerDemoTwinModels } from './custom-models'
+import { modelAssetUrl } from './glb-models'
 import { classifyTwin } from './classify'
 
 describe('K4 宿主侧：compressor 模型', () => {
@@ -27,5 +28,11 @@ describe('K4 宿主侧：compressor 模型', () => {
   it('行业包 pi-compressor 的语义指向 compressor 键（宿主注册即生效）', () => {
     const cls = classifyTwin({ id: 'c', tag: 'pi-compressor', type: 'svg', props: {} } as never)!
     expect(cls.symbol!.model).toBe('compressor')
+  })
+
+  it('内置 GLB URL 跟随 Vite BASE_URL（/hmi/ 部署不会请求根 /models）', () => {
+    expect(modelAssetUrl('cabinet.glb', '/')).toBe('/models/cabinet.glb')
+    expect(modelAssetUrl('cabinet.glb', '/hmi/')).toBe('/hmi/models/cabinet.glb')
+    expect(modelAssetUrl('/bracket.glb', '/hmi')).toBe('/hmi/models/bracket.glb')
   })
 })
