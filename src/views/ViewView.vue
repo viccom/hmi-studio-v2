@@ -41,6 +41,8 @@ import { applyDevContext, isDevParamScreen, META_DEV_FIELD } from '../lib/dev-co
 import AlarmBanner from '../components/AlarmBanner.vue'
 import AlarmDrawer from '../components/AlarmDrawer.vue'
 import ThemeToggle from '../components/ThemeToggle.vue'
+import HmiNavButtons from '../components/HmiNavButtons.vue'
+import { goBackOrHome } from '../lib/navigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -594,6 +596,17 @@ const jump = async (target: string): Promise<boolean> => {
   }
 }
 
+/** 页面级「返回」：先回 HMI 内部上一幅画面；没有内部历史时再走浏览器历史/列表兜底。 */
+function navigateBack(): void {
+  if (navStack.size() > 1) {
+    const dest = navStack.back()
+    if (dest === '/') void router.push('/')
+    else void jump(dest)
+    return
+  }
+  goBackOrHome(router)
+}
+
 const dispatcher = createDispatcher({
   onNav(target) {
     // 组头哨兵（W9b：目标下拉树形视觉的组头条目被误选）——提示后忽略，不发起请求
@@ -613,11 +626,7 @@ const dispatcher = createDispatcher({
     // W11：设备参数化画面切设备（canvas 按钮/选择器 → 词表 dev）；非参数屏忽略
     if (templateDone.value && isDevParamScreen(templateDone.value)) setDev(devid)
   },
-  onBack() {
-    const dest = navStack.back()
-    if (dest === '/') void router.push('/')
-    else void jump(dest)
-  },
+  onBack: navigateBack,
   onHome() { void router.push('/') },
   onAlarm() { drawerOpen.value = true },
 })
@@ -755,6 +764,7 @@ onUnmounted(() => {
     </div>
     <!-- 运行视图顶部导航（与 hmi-core verification 演示页同款交互）：并排 / 2D / 3D -->
     <nav class="view-modes" data-testid="view-modes">
+      <HmiNavButtons :back-handler="navigateBack" />
       <span class="vm-name">{{ meta.name ?? currentSlug }}</span>
       <button class="vm-btn" :class="{ on: viewMode === 'both' }" data-testid="mode-both" @click="setViewMode('both')">并排</button>
       <button class="vm-btn" :class="{ on: viewMode === '2d' }" data-testid="mode-2d" @click="setViewMode('2d')">2D</button>

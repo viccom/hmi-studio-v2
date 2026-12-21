@@ -7,7 +7,7 @@
  * vendor 唯一副本在内核——本仓不再复制 vendor（两份漂移防线）。
  */
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { MtSceneEditor } from '@iotgit/hmi-core/3d'
 import type { SceneStoreAdapter, SceneAssetLibrary } from '@iotgit/hmi-core/3d'
 import { RsIotSceneAdapter } from '../modules3d/adapter/store-adapter'
@@ -16,9 +16,9 @@ import { fetchDeviceTreeRich } from '../lib/device-tree'
 import type { RichDeviceNode } from '@iotgit/hmi-core/3d'
 import { onBeforeUnmount, onMounted } from 'vue'
 import { setAgentPageScreenInfo, setAgentPageSelection } from '../lib/agent-context'
+import HmiNavButtons from '../components/HmiNavButtons.vue'
 
 const route = useRoute()
-const router = useRouter()
 const sceneId = computed(() => String(route.params.id ?? ''))
 
 const storeAdapter = new RsIotSceneAdapter() as SceneStoreAdapter
@@ -45,10 +45,6 @@ const deviceTree = async (): Promise<RichDeviceNode[]> => {
   return tree as RichDeviceNode[]
 }
 
-/** 返回 3D 列表页（vendor 组件没有返回按钮——壳层导航属宿主，由 Esc/浏览器承担， */
-function back(): void {
-  void router.push('/screens3d')
-}
 // AI 页面上下文：场景级（名称/分组）+ 选中对象（内核 v0.15.0 的 onSelectionChange）
 onMounted(() => setAgentPageScreenInfo({ name: sceneId.value, group: '3D 空间（编辑）' }))
 onBeforeUnmount(() => {
@@ -63,7 +59,7 @@ function onSceneSelectionChange(bid: string): void {
 <template>
   <div class="edit3d-host">
     <header class="edit3d-hostbar">
-      <el-button size="small" text @click="back">← 3D 场景</el-button>
+      <HmiNavButtons back-fallback="/screens3d" />
       <span class="scene-slug">{{ sceneId }}</span>
     </header>
     <div class="edit3d-hostbody">

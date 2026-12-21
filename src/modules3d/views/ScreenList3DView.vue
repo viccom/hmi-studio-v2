@@ -136,7 +136,7 @@ function openEditor(id: string) {
   router.push(`/edit3d/${id}`)
 }
 
-// 浏览：新标签页打开运行页 /view3d/:id（运行页无返回管理页入口，避免占走当前标签页）
+// 浏览：新标签页打开运行页 /view3d/:id（运行页已有返回/HMI 首页入口，仍保留列表标签页）
 function openView(id: string) {
   const href = router.resolve({ path: `/view3d/${id}` }).href
   window.open(href, '_blank', 'noopener')

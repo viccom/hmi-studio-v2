@@ -85,7 +85,7 @@ function openEdit(c: ScreenCard) {
   dlgVisible.value = true
 }
 
-// 浏览模式新标签页打开：/view 无返回管理页入口，避免占走当前标签页。
+// 浏览模式新标签页打开：运行页已有返回/HMI 首页入口，仍保留列表标签页。
 function openView(id: string) {
   const href = router.resolve({ path: `/view/${id}` }).href
   window.open(href, '_blank', 'noopener')

@@ -8,6 +8,45 @@ import { loginSim } from './helpers'
  * → 点铭牌出操作面板（开/关按钮）→ 2D 值牌有实时数字。
  */
 test.describe('运行页 2D/3D 三模式', () => {
+  test('运行页提供返回和 HMI 首页导航（画面栈/深链兜底）', async ({ page }) => {
+    await loginSim(page)
+    await page.goto('/view/twin-demo-pump')
+    await expect(page.getByTestId('hmi-nav-back')).toBeVisible()
+    await expect(page.getByTestId('hmi-nav-home')).toBeVisible()
+
+    // 深链没有上一页：返回回退到画面列表
+    await page.getByTestId('hmi-nav-back').click()
+    await expect(page).toHaveURL(/\/$/)
+
+    // HMI 内部跳转：返回上一幅画面（不是直接回列表）
+    await page.goto('/view/water-demo-m3')
+    await expect(page.getByTestId('status-bar').locator('.state[data-state="online"]')).toBeVisible({ timeout: 40_000 })
+    await page.evaluate(() => {
+      const bridge = (window as unknown as { $rsiot?: { nav: (target: string) => void } }).$rsiot
+      if (!bridge) throw new Error('$rsiot bridge 未安装')
+      bridge.nav('water-demo-m3-b')
+    })
+    await expect(page).toHaveURL(/\/view\/water-demo-m3-b/)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __navCount?: number }).__navCount ?? 0)).toBe(1)
+    await page.getByTestId('hmi-nav-back').click()
+    await expect(page).toHaveURL(/\/view\/water-demo-m3$/)
+
+    // HMI 首页固定回画面列表
+    await page.goto('/view/twin-demo-pump')
+    await page.getByTestId('hmi-nav-home').click()
+    await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('3D 场景运行页提供返回和 HMI 首页导航', async ({ page }) => {
+    await loginSim(page)
+    await page.goto('/view3d/sim-scene-plant')
+    await expect(page.getByTestId('hmi-nav-back')).toBeVisible()
+    await expect(page.getByTestId('hmi-nav-home')).toBeVisible()
+
+    await page.getByTestId('hmi-nav-home').click()
+    await expect(page).toHaveURL(/\/$/)
+  })
+
   test('2D 值牌有数 → 3D 投影 → 并排共存 → 3D 操作面板', async ({ page }) => {
     await loginSim(page)
     await page.goto('/view/twin-demo-pump')

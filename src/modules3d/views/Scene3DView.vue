@@ -20,6 +20,7 @@ import { createRtdataStream, type RtPoint } from '../../lib/sse'
 import { buildDemoScene, devsOf, isSceneDoc, type SceneDoc, type SceneNode } from '../scene3d'
 import { sceneStore } from '../store'
 import { DEVICE_BY_ID, faceplateSlug } from '../../screen-assets/iot-catalog'
+import { goBackOrHome } from '../../lib/navigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -318,7 +319,8 @@ function onKey(e: KeyboardEvent): void {
 <template>
   <div class="scene3d-page">
     <header class="bar">
-      <button class="back" @click="router.push('/')">← 画面管理</button>
+      <button class="back" data-testid="hmi-nav-back" @click="goBackOrHome(router, '/screens3d')">← 返回</button>
+      <button class="back" data-testid="hmi-nav-home" @click="router.push('/')">HMI 首页</button>
       <h1 class="title">{{ loadError ? '场景加载失败' : doc.meta.name }}</h1>
       <div class="badges">
         <span class="badge">{{ status }}</span>

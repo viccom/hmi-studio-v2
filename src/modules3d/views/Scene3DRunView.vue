@@ -32,6 +32,7 @@ import { applyAlarms, prioToColor, type RuntimeSceneManager } from '../adapter/b
 import { RsIotSceneAdapter } from '../adapter/store-adapter'
 import { resolvePanelDevice, type PanelDevice } from '../adapter/device-panel'
 import DevicePanel from '../components/DevicePanel.vue'
+import HmiNavButtons from '../../components/HmiNavButtons.vue'
 import { DEVICE_BY_ID } from '../../screen-assets/iot-catalog'
 import { createRtdataStream } from '../../lib/sse'
 import { AlarmStore, createAlarmStream } from '../../lib/alarms'
@@ -347,7 +348,7 @@ const prioColor = computed(() => `#${prioToColor(prio.value).toString(16).padSta
 <template>
   <div class="run3d-page">
     <header class="run3d-bar">
-      <el-button size="small" text @click="router.push('/screens3d')">← 3D 场景</el-button>
+      <HmiNavButtons back-fallback="/screens3d" />
       <h1 class="run3d-title">{{ sceneId }}</h1>
       <span class="run3d-badges">
         <el-tag size="small" :type="status === '实时' ? 'success' : 'info'">{{ status }}</el-tag>
