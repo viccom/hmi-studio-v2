@@ -545,6 +545,13 @@ async function onRollbackDone(): Promise<void> {
             <el-radio value="blank">空白画面</el-radio>
             <el-radio value="twin">孪生模板（4 设备 / 3 管线 / 1 区域，已绑演示点位）</el-radio>
             <el-radio value="solar">光伏电站（8 组串逆变器 / 并网链 / 储能，已绑 pv_* 演示点位）</el-radio>
+            <el-radio value="genset">柴油发电站（3 台机组 / ATS / 同期并车，因果模型）</el-radio>
+            <el-radio value="energy-meters">能源监测（进线 / 5 馈线 / 2 PDU，因果模型）</el-radio>
+            <el-radio value="pump-vsd">变频泵站（4 台泵 / 恒压管网，因果模型）</el-radio>
+            <el-radio value="packaging">包装线（4 机 / 4 PLC / OEE，因果模型）</el-radio>
+            <el-radio value="wtp-overview">WTP 工艺总览（水厂全流程，因果模型 + 操作按钮）</el-radio>
+            <el-radio value="wtp-filtration">WTP 过滤车间（3 滤池 + 反洗，因果模型）</el-radio>
+            <el-radio value="wtp-highlift">WTP 送水泵与配电（MCC 馈线，因果模型）</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="画面 ID" prop="slug">

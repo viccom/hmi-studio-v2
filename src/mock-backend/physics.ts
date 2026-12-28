@@ -42,7 +42,21 @@
  * 06:00 到当前时刻回填（重启后 KPI 不会从 0 开始），跨零点归零；SOC 跨零点保持。
  * 当日秒相位缺省取构造时的墙钟（与 server 的 Date.now 同基准），测试用
  * `pvStartDaySec` 注入固定时刻。
+ *
+ * Phase 4（voltrus 四个垂直场景因果模型，2026-12-28）：实例内部再持有一个 `createVerticalPhysics()`
+ * （physics-verticals.ts：genset_model / meters_model / vsd_model / packaging_model，四个独立子模型）。
+ * tick 同步推进、read 在既有分支都 miss 时兜底转发、`modeledFields()` 追加其字段全名（realtime.valueAt
+ * 据此优先读模型）、reset 同步；applyWrite 既有字段不匹配时再试它（当前全只读 → false）。
+ *
+ * Phase 5（voltrus WTP 水厂工艺因果模型，2026-12-28）：同一实例再持有一个 `createWtpPhysics()`
+ * （physics-wtp.ts：逐行移植上游 plant-sim.py 的 `class Plant`，**47 个 `wtp.*` 工艺点**，含 14 个
+ * run/位置位 + 1 个氯设定值可写）。接入方式与 Phase 4 同款：tick 末尾同步推进、read 在 Phase 4 之后
+ * 兜底转发、`modeledFields()` 追加在 vertical 段之后、reset 同步；applyWrite 既有字段（含 vertical）
+ * 不匹配时再试它（命中 15 个可写位 → true）。字段目录单源于 `screen-assets/wtp-catalog.ts`。
  */
+
+import { createVerticalPhysics } from './physics-verticals'
+import { createWtpPhysics } from './physics-wtp'
 
 /** 模型可调参数（缺省值即演示剧本；测试与 e2e 都按缺省断言方向/幅度，不钉绝对值） */
 export interface PlantPhysicsOptions {
@@ -421,6 +435,10 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
   const litersPerPercent = opts.litersPerPercent ?? L_PER_PERCENT
   const initLevel = opts.initialLevel ?? 50
   const initSetpoint = opts.initialSetpoint ?? 50
+  // ── Phase 4：四个垂直场景因果子模型（与水箱/净水线/光伏并存于同一实例，互不反馈） ──
+  const vertical = createVerticalPhysics()
+  // ── Phase 5：voltrus WTP 水厂工艺因果子模型（47 点，与上面各线并存于同一实例，互不反馈） ──
+  const wtp = createWtpPhysics()
 
   // ── 光伏状态（reset 全量还原；day0 = 注入或墙钟当日秒） ──
   const pvDay0 = (((opts.pvStartDaySec ?? localDaySec(new Date())) % DAY_SEC) + DAY_SEC) % DAY_SEC
@@ -661,6 +679,12 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
 
       // 6) 光伏子模型（与工艺线互不反馈）：辐照采样 → 功率 → SOC/电量积分；同时推进当日秒
       pvTick(dt)
+
+      // 7) 垂直场景子模型（Phase 4）：四个独立因果模型同步推进（dt 已截断到 DT_CAP）
+      vertical.tick(dt)
+
+      // 8) WTP 水厂工艺子模型（Phase 5）：47 点因果模型同步推进（dt 已截断到 DT_CAP）
+      wtp.tick(dt)
     },
 
     applyWrite(field: string, value: number): boolean {
@@ -698,7 +722,10 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
         supplyIntegral = 0
         return true
       }
-      return false
+      // ── Phase 4：四个垂直场景模型当前全只读 → 一律 false（接口留给后续的 ATS/泵/线控制） ──
+      if (vertical.applyWrite(field, value)) return true
+      // ── Phase 5：WTP 水厂工艺模型（14 个 run/位置位进 manual 覆盖表 + 氯设定值夹紧写值） ──
+      return wtp.applyWrite(field, value)
     },
 
     read(field: string): number | undefined {
@@ -778,11 +805,18 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
           default: return undefined
         }
       }
-      return undefined
+      // ── Phase 4：垂直场景模型字段（genset_model.* / meters_model.* / vsd_model.* / packaging_model.*）兜底 ──
+      const vv = vertical.read(field)
+      if (vv !== undefined) return vv
+      // ── Phase 5：WTP 水厂工艺模型字段（wtp.*）兜底（只读查询，值来自 47 点因果状态） ──
+      return wtp.read(field)
     },
 
     modeledFields(): string[] {
-      return [...MODELED, ...PROCESS_MODELED]
+      // Phase 1 五字段顺序不变、Phase 3 追加在后，再追加 Phase 4 四个垂直场景模型的字段全名，
+      // 最后追加 Phase 5 的 WTP 47 个工艺点（realtime.valueAt 按本清单优先读绑定实例，
+      // 字段名 = vertical-catalog / wtp-catalog 的 devid.tag）
+      return [...MODELED, ...PROCESS_MODELED, ...vertical.fields(), ...wtp.fields()]
     },
 
     modeledPvFields(): string[] {
@@ -822,6 +856,10 @@ export function createPlantPhysics(opts: PlantPhysicsOptions = {}): PlantPhysics
       supplyPressure = SUPPLY_PRESS_PER_SPEED * (supplySpeed / 100)
       supplyEnergyKwh = 0
       pumpEnergyKwh = 0
+      // Phase 4：四个垂直场景模型回各自初态（主电在、GEN-02 常运、PDU 初温、班次 2400 s 起）
+      vertical.reset()
+      // Phase 5：WTP 水厂工艺模型回固定初态（水位/水头/energy_kwh=184220、清空 manual 与反洗计时）
+      wtp.reset()
     },
   }
 }

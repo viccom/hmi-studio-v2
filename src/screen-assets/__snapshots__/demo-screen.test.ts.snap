@@ -6,7 +6,7 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
   "group": "水处理演示",
   "canvasCfg": {
     "width": 800,
-    "height": 5400,
+    "height": 5800,
     "scale": 1,
     "color": "#F0F0F0",
     "img": "",
@@ -4288,6 +4288,698 @@ exports[`demo-screen 图元陈列室（catalog） > 全量快照（防漂移基�
         "animation": false
       },
       "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec13",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 5400,
+        "width": 320
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#5B6570",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 场景设备（电站 / 储罐 / 计量 / 物流）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-generator-cat-1",
+      "title": "发电机",
+      "type": "svg",
+      "tag": "ah-generator",
+      "binfo": {
+        "angle": 0,
+        "width": 120,
+        "height": 120,
+        "left": 24,
+        "top": 5440
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-generator-cat-1",
+          "pel_id": "ah-generator-cat-1",
+          "bind_id": "pv_inv1.load_status",
+          "bind_name": "load_status",
+          "bind_attr": "props.animation.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-generator-cat-1-run",
+              "rule": {
+                "operator": ">",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-generator-cat-1-run",
+                  "target_id": "ah-generator-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-generator-cat-1-stop",
+              "rule": {
+                "operator": "<=",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-generator-cat-1-stop",
+                  "target_id": "ah-generator-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-tank-horizontal-cat-1",
+      "title": "卧式罐",
+      "type": "svg",
+      "tag": "ah-tank-horizontal",
+      "binfo": {
+        "angle": 0,
+        "width": 240,
+        "height": 132,
+        "left": 170,
+        "top": 5440
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#1677ff",
+        "h": 50
+      },
+      "binds": [
+        {
+          "id": "bd-ah-tank-horizontal-cat-1",
+          "pel_id": "ah-tank-horizontal-cat-1",
+          "bind_id": "dev_pt1.level",
+          "bind_name": "level",
+          "bind_attr": "props.h.val",
+          "bind_mapping": [],
+          "triggers": []
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-power-meter-cat-1",
+      "title": "电表",
+      "type": "svg",
+      "tag": "ah-power-meter",
+      "binfo": {
+        "angle": 0,
+        "width": 77,
+        "height": 77,
+        "left": 430,
+        "top": 5440
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "pulse": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-power-meter-cat-1",
+          "pel_id": "ah-power-meter-cat-1",
+          "bind_id": "pv_plant.station_kw",
+          "bind_name": "station_kw",
+          "bind_attr": "props.pulse.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-power-meter-cat-1-on",
+              "rule": {
+                "operator": ">",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-power-meter-cat-1-on",
+                  "target_id": "ah-power-meter-cat-1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-power-meter-cat-1-off",
+              "rule": {
+                "operator": "<=",
+                "value": 0.5
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-power-meter-cat-1-off",
+                  "target_id": "ah-power-meter-cat-1",
+                  "target_attr": "props.pulse.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-conveyor-cat-1",
+      "title": "皮带输送机",
+      "type": "svg",
+      "tag": "ah-conveyor",
+      "binfo": {
+        "angle": 0,
+        "width": 240,
+        "height": 77,
+        "left": 530,
+        "top": 5440
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-conveyor-cat-1",
+          "pel_id": "ah-conveyor-cat-1",
+          "bind_id": "dev_env1.fan_status",
+          "bind_name": "fan_status",
+          "bind_attr": "props.animation.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-conveyor-cat-1-animation-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-conveyor-cat-1-animation-on",
+                  "target_id": "ah-conveyor-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-conveyor-cat-1-animation-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-conveyor-cat-1-animation-off",
+                  "target_id": "ah-conveyor-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "text-vue-cat-sec14",
+      "title": "文字",
+      "type": "vue",
+      "tag": "text-vue",
+      "binfo": {
+        "angle": 0,
+        "height": 22,
+        "left": 24,
+        "top": 5620,
+        "width": 320
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [],
+      "props": {
+        "fill": "#5B6570",
+        "fontFamily": "黑体",
+        "fontSize": 14,
+        "text": "── 水厂设备（澄清 / 过滤 / 鼓风）──",
+        "vertical": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-clarifier-cat-1",
+      "title": "澄清池",
+      "type": "svg",
+      "tag": "ah-clarifier",
+      "binfo": {
+        "angle": 0,
+        "width": 224,
+        "height": 130,
+        "left": 24,
+        "top": 5660
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-gravity-filter-cat-1",
+      "title": "重力滤池",
+      "type": "svg",
+      "tag": "ah-gravity-filter",
+      "binfo": {
+        "angle": 0,
+        "width": 90,
+        "height": 132,
+        "left": 280,
+        "top": 5660
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 50,
+              "unit": "%"
+            },
+            "y": {
+              "value": 100,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": []
+    },
+    {
+      "active": false,
+      "hide": false,
+      "lock": false,
+      "resize": true,
+      "rotate": true,
+      "id": "ah-air-blower-cat-1",
+      "title": "罗茨鼓风机",
+      "type": "svg",
+      "tag": "ah-air-blower",
+      "binfo": {
+        "angle": 0,
+        "width": 110,
+        "height": 96,
+        "left": 400,
+        "top": 5660
+      },
+      "common_animations": {
+        "val": "",
+        "delay": "delay-0s",
+        "speed": "slow",
+        "repeat": "infinite"
+      },
+      "events": [],
+      "ports": [
+        {
+          "type": "in",
+          "position": "leftBottom",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "type": "out",
+          "position": "rightTop",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 50,
+              "unit": "%"
+            }
+          }
+        }
+      ],
+      "props": {
+        "fill": "#eef1f4",
+        "animation": false
+      },
+      "binds": [
+        {
+          "id": "bd-ah-air-blower-cat-1",
+          "pel_id": "ah-air-blower-cat-1",
+          "bind_id": "dev_env1.fan_status",
+          "bind_name": "fan_status",
+          "bind_attr": "props.animation.val",
+          "bind_mapping": [],
+          "triggers": [
+            {
+              "id": "ah-air-blower-cat-1-animation-on",
+              "rule": {
+                "operator": "=",
+                "value": 1
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-air-blower-cat-1-animation-on",
+                  "target_id": "ah-air-blower-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": true
+                }
+              ],
+              "custom_code": ""
+            },
+            {
+              "id": "ah-air-blower-cat-1-animation-off",
+              "rule": {
+                "operator": "=",
+                "value": 0
+              },
+              "action": "changeAttr",
+              "change_attr": [
+                {
+                  "id": "ca-ah-air-blower-cat-1-animation-off",
+                  "target_id": "ah-air-blower-cat-1",
+                  "target_attr": "props.animation.val",
+                  "target_value": false
+                }
+              ],
+              "custom_code": ""
+            }
+          ]
+        }
+      ]
     }
   ],
   "eventList": [],

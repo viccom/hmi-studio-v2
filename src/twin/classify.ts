@@ -130,6 +130,18 @@ const AH_OVERRIDES: Record<string, TwinSymbolRule> = {
   'ah-battery': {
     model: 'pv-battery', binding: 'level', roles: { level: LEVEL, run: RUN }, levelRange: [0, 100], extents: elevation,
   },
+  // 场景设备（2026-12-28，voltrus 垂直场景四件）：预设不兜 0 尺寸（box/vessel 在 0 盒子给 0 占地），
+  // 同新能源六件只在这里补下限；语义与图元自带的 twin 节逐字段一致（roles/binding/threshold 照抄）。
+  'ah-generator': { model: 'genset', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-tank-horizontal': { model: 'tank-horizontal', binding: 'level', roles: { level: LEVEL }, levelRange: [0, 100], extents: vessel },
+  'ah-power-meter': { model: 'power-meter', binding: 'none', extents: elevation },
+  'ah-conveyor': { model: 'conveyor', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  // 水厂设备（2026-12-28，voltrus WTP 三张画面）：预设不兜 0 尺寸；语义与图元自带的 twin 节逐字段一致。
+  // 澄清池 / 鼓风机是立视机器（elevation）；重力滤池是立式敞口池（vessel），水头损失走 value 角色
+  // （0–3 m 的观测量，不是液位百分比——3D 模型用 live.value/3 自归一画损失条）。
+  'ah-clarifier': { model: 'clarifier', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
+  'ah-gravity-filter': { model: 'gravity-filter', binding: 'value', roles: { value: VALUE }, extents: vessel },
+  'ah-air-blower': { model: 'air-blower', binding: 'state', roles: { run: RUN }, threshold: 0.5, extents: elevation },
 }
 
 /**

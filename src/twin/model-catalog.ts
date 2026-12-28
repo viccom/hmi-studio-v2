@@ -57,6 +57,15 @@ export const MODEL_CATALOG: Record<string, TwinModelMeta> = {
   'pv-breaker': { title: '开关柜（断路器）', kind: 'dedicated', note: '柜体 + 门面 + 分合闸手柄 + 双灯' },
   'pv-busbar': { title: '汇流母线', kind: 'dedicated', note: '2.6 m 桥架 + 发光铜排 + 支柱（层高固定）' },
   'pv-battery': { title: '储能电池柜', kind: 'dedicated', note: '三层模组 + SoC 条按 level 缩放' },
+  // —— 场景设备（2026-12-28，voltrus 垂直场景四件）：各自定做，互不共用 ——
+  genset: { title: '柴油发电机组', kind: 'dedicated', note: 'skid + 发动机机体 + 发电机圆筒 + 散热器格栅 + 冷却风扇随运行转 + 排气管 + 控制箱' },
+  'tank-horizontal': { title: '卧式罐', kind: 'dedicated', note: '两个鞍座 + 卧式半透明筒体 + 封头 + 人孔 + 爬梯；液位按 level 自底缩放' },
+  'power-meter': { title: '电表', kind: 'dedicated', note: '立柱表箱 + LCD + 刻度弧 + 三色灯（运行 / 脉冲 / 故障）+ 3 个铜端子' },
+  conveyor: { title: '皮带输送机', kind: 'dedicated', note: '纵梁 + 皮带 + 支腿 + 两端滚筒随运行转（带对比色条）+ 托辊 + 箱子前行' },
+  // —— 水厂设备（2026-12-28，voltrus WTP 三张画面）：三件各自定做，互不共用 ——
+  clarifier: { title: '澄清池', kind: 'dedicated', note: '混凝土圆池 + 中心竖轴 + 横跨池面的传动桥随运行绕 y 转 + 桥端走道 + 池底斜刮泥臂 + 出水堰薄边' },
+  'gravity-filter': { title: '重力滤池', kind: 'dedicated', note: '敞口方池 + 顶部堰 + 中部深色砂层 + 底部集水管排 + 反洗进水管；水头损失条按 live.value/3 缩放' },
+  'air-blower': { title: '罗茨鼓风机', kind: 'dedicated', note: '机座 + 双转子腔机壳 + 电机 + 皮带护罩 + 立式出口消音器；两转子反向旋转' },
   switch: { title: '开关', kind: 'family', family: '电气', note: '内核内置键；当前无图元使用（清单会标"未使用"）' },
 }
 

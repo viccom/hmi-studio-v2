@@ -9,6 +9,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { createPlantPhysics, type PlantPhysics } from './physics'
 import { valueAt, applyCommand, bindPlantPhysics, boundPlantPhysics, clearCommands, processDueCommands, isWritableField } from './realtime'
 import { PV_MODEL_DEVICE } from '../screen-assets/iot-catalog'
+import { VERTICAL_MODEL_DEVICES } from '../screen-assets/vertical-catalog'
+import { WTP_DEVICE, WTP_TAGS } from '../screen-assets/wtp-catalog'
 
 /** 固定步长推进（模型要求 tick 用真实 dt；测试里用等步长即可锁确定性） */
 function run(p: PlantPhysics, steps: number, dt = 0.5): void {
@@ -115,13 +117,13 @@ describe('物理模型：PID（auto 调泵维持设定水位）', () => {
 })
 
 describe('物理模型：字段面', () => {
-  it('modeledFields 含 Phase 1 五字段 + Phase 3 净水线 18 字段；未建模字段 read 返回 undefined', () => {
+  it('modeledFields = Phase 1 五字段 + Phase 3 净水线 18 字段 + Phase 4 四个垂直场景模型字段；未建模字段 read 返回 undefined', () => {
     const p = createPlantPhysics()
     // Phase 1 五字段顺序不变（既有绑定/测试依赖），Phase 3 字段追加在后
     expect(p.modeledFields().slice(0, 5)).toEqual([
       'plant_tank.level', 'plant_pump.flow', 'plant_pump.pump_run', 'plant_tank.setpoint', 'plant_pump.mode',
     ])
-    expect(p.modeledFields()).toEqual([
+    expect(p.modeledFields().slice(0, 23)).toEqual([
       'plant_tank.level', 'plant_pump.flow', 'plant_pump.pump_run', 'plant_tank.setpoint', 'plant_pump.mode',
       'plant_filter.dp', 'plant_filter.flow', 'plant_filter.throughput_kl', 'plant_filter.backwash',
       'plant_clear.level', 'plant_clear.chlorine',
@@ -130,10 +132,23 @@ describe('物理模型：字段面', () => {
       'plant_supply.flow', 'plant_supply.demand', 'plant_supply.power_kw', 'plant_supply.energy_kwh',
       'plant_pump.power_kw', 'plant_pump.energy_kwh',
     ])
+    // Phase 4（physics-verticals.ts）+ Phase 5（physics-wtp.ts）：再往后是 voltrus 四个垂直场景模型
+    // 与 WTP 水厂 47 点模型，全名 = 各自 catalog 的 devid.tag（顺序也一致——realtime.valueAt 按本清单
+    // 优先读模型，目录与模型字段面必须同一份；顺序：先 vertical 210，再 wtp 47）
+    const rest = p.modeledFields().slice(23)
+    const expectedVertical = VERTICAL_MODEL_DEVICES.flatMap((d) => d.tags.map((tg) => `${d.devid}.${tg.tag}`))
+    const expectedWtp = WTP_TAGS.map((tg) => `${WTP_DEVICE.devid}.${tg.tag}`)
+    expect(rest).toEqual([...expectedVertical, ...expectedWtp])
+    expect(p.read('vsd_model.pd')).not.toBeUndefined()
+    expect(p.read('wtp.intake_flow')).not.toBeUndefined()
     expect(p.read('dev_pt1.level')).toBeUndefined()
     expect(p.read('plant_tank.oops')).toBeUndefined()
     expect(p.read('plant.oops')).toBeUndefined()
     expect(p.read('plant_filter.oops')).toBeUndefined()
+    expect(p.read('genset_model.oops')).toBeUndefined()
+    expect(p.read('vertical_model.g1_kw')).toBeUndefined()
+    expect(p.read('wtp.oops')).toBeUndefined()
+    expect(p.read('wtp_model.intake_flow')).toBeUndefined()
   })
 
   it('控制模式 mode：初态 auto(0) → 写 pump_run 进手动(1) 且粘滞 → 写 setpoint 回 auto(0)（R2/R3）', () => {

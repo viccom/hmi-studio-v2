@@ -7,6 +7,10 @@
  * （`plant_filter.*` / `plant_clear.*` / `plant_dose.*` / `plant_supply.*`）读绑定物理实例的状态积分
  * （命令 → 流量爬坡 → 过滤/液位/余氯/压力响应），bindPlantPhysics 绑定后由 valueAt 优先取用——
  * 不是 t 的函数。Phase 2 光伏子模型 `pv_model.*` 同规则第二优先（含 8 台逆变器与电池）；
+ * Phase 4 voltrus 四个垂直场景因果模型（`genset_model.*` / `meters_model.*` / `vsd_model.*` /
+ * `packaging_model.*`，physics-verticals.ts，经 PlantPhysics.modeledFields 追加）同规则由同一绑定实例读出。
+ * Phase 5 voltrus WTP 水厂工艺因果模型（`wtp.*`，47 点，physics-wtp.ts，同样经 modeledFields 追加在
+ * vertical 段之后）同规则由同一绑定实例读出；15 个可写位（14 run/位置 + 氯设定值）在 WTP_WRITABLE。
  * 另加通用阈值规则（ThresholdRule/PLANT_ALARM_RULES + AlarmEngine.tickRules），
  * 由 server tick 在 alarms.tick 旁评估——既有 flow_rate/co2/fault 剧本窗口原样保留。
  * 数据形状对齐 lib/sse.ts 实测帧（snapshot.points / datachange.changes 的 cell =
@@ -20,6 +24,8 @@
  * 其余点位 = 自动曲线，命令写入会被忽略（回执仍成功——仿真不模拟"拒绝"，剧本化失败留给后续）。
  */
 import { IOT_DEVICES, PV_DEVICES, PV_MODEL_DEVICE, type DeviceMeta, type TagMeta } from '../screen-assets/iot-catalog'
+import { VERTICAL_MODEL_DEVICES } from '../screen-assets/vertical-catalog'
+import { WTP_DEVICE } from '../screen-assets/wtp-catalog'
 // 线上形状与消费侧共用契约定义（Phase 3 contract/）：mock 漂移在编译期报错，而不是等前端解析端炸
 import type { RtCell } from '../lib/contract/frames'
 import type { AlarmItem } from '../lib/contract/alarms'
@@ -91,6 +97,16 @@ export const SIM_DEVICES: SimDevice[] = [
   // 光伏电站（2026-12-09）：站点 / 8 台组串逆变器 / 储能——只并进仿真设备表，不进 iot-catalog 的 IOT_DEVICES
   // （那 10 台被 15 张 iot 画面与 28 份投影基线硬编码引用）。
   ...PV_DEVICES.map((d: DeviceMeta) => ({ devid: d.devid, ownerInst: 'sim-collector-pv', desc: d.title, tags: d.tags })),
+  // voltrus 四个垂直场景因果模型（Phase 4，physics-verticals.ts）：genset_model / meters_model / vsd_model /
+  // packaging_model。只并进仿真设备表（目录单源于 screen-assets/vertical-catalog.ts，不进 IOT_DEVICES/PV_DEVICES）；
+  // 值由绑定的 PlantPhysics 持有（modeledFields 追加了它们的字段全名 → valueAt 优先读模型，不走解析曲线），
+  // 目录里的报警限由 AlarmEngine.tick 真实评估（GS 燃油/冷却液、PDU 进风、母管压力、OEE 等）。
+  ...VERTICAL_MODEL_DEVICES.map((d: DeviceMeta) => ({ devid: d.devid, ownerInst: 'sim-collector-vertical', desc: d.title, tags: d.tags })),
+  // voltrus WTP 水厂工艺因果模型（Phase 5，physics-wtp.ts，47 点）。只并进仿真设备表（目录单源于
+  // screen-assets/wtp-catalog.ts，不进 IOT_DEVICES/PV_DEVICES）；值由绑定的 PlantPhysics 持有
+  // （modeledFields 追加了 wtp.* 字段全名 → valueAt 优先读模型，不走解析曲线），
+  // 目录里的报警限由 AlarmEngine.tick 真实评估（原水浊度/pH、滤池水头损失、出水浊度、余氯、电量等）。
+  { devid: WTP_DEVICE.devid, ownerInst: 'sim-collector-wtp', desc: WTP_DEVICE.title, tags: WTP_DEVICE.tags },
   // rs-iot 系统设备（self_monitor 实例）——e2e 老用例订阅 dev_id=rsiot，给两个静态点
   {
     devid: 'rsiot',
@@ -220,8 +236,20 @@ const PLANT_DEMO_WRITABLE: Record<string, string> = {
   'plant_demo.supply_setpoint': 'plant_supply.setpoint',
 }
 
+/**
+ * WTP 水厂工艺模型（Phase 5）的 15 个可写位全名（`wtp.*`）：14 个 run/位置位 + 氯设定值。
+ * **不需要** `PLANT_DEMO_WRITABLE` 式映射——wtp 字段名与模型字段名**同形**（`wtp.<tag>`），
+ * `processDueCommands` 靠 `modeledSet.has(field)` 直接落 `applyWrite`，无需重写字段名。
+ * （`wtp.filter1_backwash` 这类反洗位**不在**名单里：上游反洗由水头损失自动触发，不开写口。）
+ */
+const WTP_WRITABLE = new Set<string>([
+  'wtp.clarifier_rake_run', 'wtp.p101a_run', 'wtp.p101b_run', 'wtp.xv101_open', 'wtp.coag_pump_run',
+  'wtp.flash_mixer_run', 'wtp.sludge_pump_run', 'wtp.cl2_pump_run', 'wtp.p301a_run', 'wtp.p301b_run',
+  'wtp.p301c_run', 'wtp.air_blower_run', 'wtp.backwash_pump_run', 'wtp.fcv201_pos', 'wtp.cl2_dose_sp',
+])
+
 export function isWritableField(field: string): boolean {
-  return WRITABLE.has(field) || field in PLANT_DEMO_WRITABLE
+  return WRITABLE.has(field) || field in PLANT_DEMO_WRITABLE || WTP_WRITABLE.has(field)
 }
 
 function fnv1a(text: string): number {
@@ -294,6 +322,9 @@ export function processDueCommands(nowMs = Date.now()): void {
       commands.delete(field)
       continue
     }
+    // Phase 5：wtp.* 字段**在这里直接兑现**——wtp 字段名与模型字段名同形（`wtp.<tag>`），
+    // 已在 modeledSet 里（modeledFields 追加），无需 PLANT_DEMO_WRITABLE 式重写；applyWrite 命中
+    // 15 个可写位返回 true（其余 wtp 读取位不会进 commands，因为 isWritableField 拦在写入口）。
     if (!modeledSet.has(field)) continue
     plantPhysics.applyWrite(field, c.value)
     commands.delete(field)

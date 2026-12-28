@@ -55,7 +55,7 @@ export function bind(pelId: string, bindId: string, attr: string, triggers: IDon
 }
 
 /** 触发器：rule 命中 → changeAttr 点路径写入（形状同 demo-screen 的 trig()） */
-export function trig(id: string, operator: CompareOperator, value: unknown, targetId: string, targetValue: string | boolean, targetAttr = 'props.fill.val'): IDoneJsonBindList['triggers'][number] {
+export function trig(id: string, operator: CompareOperator, value: unknown, targetId: string, targetValue: string | boolean | number, targetAttr = 'props.fill.val'): IDoneJsonBindList['triggers'][number] {
   return {
     id, rule: { operator, value }, action: 'changeAttr',
     change_attr: [{ id: `ca-${id}`, target_id: targetId, target_attr: targetAttr, target_value: targetValue }],

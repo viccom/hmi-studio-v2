@@ -48,19 +48,33 @@ npm run dev:sim
 | 3 | 取水泵房孪生 | `http://127.0.0.1:5274/view/twin-demo-pump?mode=both` | 2D / 并排 / 3D；泵、阀、流量计与管线一一对应，点图元或 3D 铭牌打开操作面板 |
 | 4 | 五类阀门对照 | `http://127.0.0.1:5274/view/valve-showcase?mode=both` | 闸阀、蝶阀、球阀、安全阀、电磁阀在同一管线上的 2D 与 3D 形状差异 |
 | 5 | 取水泵房（M3） | `http://127.0.0.1:5274/view/water-demo-m3?mode=3d` | 切到 3D 后点击电气柜：柜门是 Sculta 产的铰链件，会绕柜体左侧铰链摆开 |
-| 6 | 工业历史分析大屏 | `http://127.0.0.1:5274/view/iot-bi-station` | 历史曲线、批次与 BI 分区；该画面刻意保留深色底 |
+| 6 | 柴油发电站（因果模型） | `http://127.0.0.1:5274/view/genset?mode=both` | 3 台机组、ATS/AMF 与同期并车盘；市电 12 分钟失电一次，GEN-01 自动启动带载，GEN-03 按 B 楼负荷并车/卸载 |
+| 7 | 能源监测（因果模型） | `http://127.0.0.1:5274/view/energy-meters?mode=both` | PM5560 进线、5 条馈线、2 个机柜 PDU；冷机负荷/THD 波动、PUE 与需量滑动窗 |
+| 8 | 变频增压泵站（因果模型） | `http://127.0.0.1:5274/view/pump-vsd?mode=both` | 吸水池 + 4 台变频泵恒压 4.5 bar；P-02 每 9 分钟过流跳闸，备用泵接替、母管压力下探后恢复 |
+| 9 | PET 瓶包装线（因果模型） | `http://127.0.0.1:5274/view/packaging-line?mode=both` | 4 台机器/4 种 PLC 的 OEE、缓冲区缺料/堵塞、G120 输送机读数 |
+| 10 | WTP 工艺总览（因果模型 · 带操作按钮） | `http://127.0.0.1:5274/view/wtp-overview?mode=both` | 市政水厂 50,000 m³/d 全流程：取水 → 混凝/澄清 → 3 座重力快滤池 → 清水池 → 3 台送水泵 → 加氯；P-101B 每 5 分钟跳闸 110 s、滤池水头损失 ≥2.45 m 自动反洗（75 s）、余氯跟随氯设定值 |
+| 11 | WTP 过滤车间（因果模型 · 带操作按钮） | `http://127.0.0.1:5274/view/wtp-filtration?mode=both` | 澄清池 + 3 座滤池的正/反洗双集管（反洗泵 P-310 + 空气擦洗风机 B-311）+ 6 张水头损失/浊度趋势；可手动强制反洗 |
+| 12 | WTP 送水泵与配电（因果模型 · 带操作按钮） | `http://127.0.0.1:5274/view/wtp-highlift?mode=both` | 3 台送水泵（恒压）+ 400 V MCC 6 条馈线（母线→断路器→电机电力线）+ 4 张趋势；可手动投切送水泵 |
+| 13 | 工业历史分析大屏 | `http://127.0.0.1:5274/view/iot-bi-station` | 历史曲线、批次与 BI 分区；该画面刻意保留深色底 |
 
 如果只想看 3D：
 
 ```text
 http://127.0.0.1:5274/view/plant-demo?mode=3d
 http://127.0.0.1:5274/view/solar-pv?mode=3d
+http://127.0.0.1:5274/view/genset?mode=3d
+http://127.0.0.1:5274/view/energy-meters?mode=3d
+http://127.0.0.1:5274/view/pump-vsd?mode=3d
+http://127.0.0.1:5274/view/packaging-line?mode=3d
+http://127.0.0.1:5274/view/wtp-overview?mode=3d
+http://127.0.0.1:5274/view/wtp-filtration?mode=3d
+http://127.0.0.1:5274/view/wtp-highlift?mode=3d
 http://127.0.0.1:5274/view/twin-demo-pump?mode=3d
 ```
 
 如果只想看 2D，使用默认 URL 或显式加 `?mode=2d`。
 
-## 3. 两个因果模型 DEMO 怎么理解
+## 3. 因果模型 DEMO 怎么理解
 
 这里的“因果模型”不是 AI 推理，也不是提前录好的动画。它是 `src/mock-backend/physics.ts` 里的**有状态物理仿真**：命令先改变设备状态，状态再按物理关系积分，最后才成为画面上的点位值。
 
@@ -116,9 +130,24 @@ TK-101 原水池 → P-101 进水泵 → FIL-101 滤池 → TK-102 清水池 →
 
 因此白天运行会看到发电，晚上运行会看到逆变器停机和电池放电。此行为由 `physics.ts` 的昼夜钟形曲线决定。
 
+### 3.3 四个垂直场景（`genset` / `energy-meters` / `pump-vsd` / `packaging-line`）
+
+2026-12-28 从 voltrus-scada 的 `scenarios/wtp-hmi` 移植的四个垂直 demo，与 `solar-pv` 同系列：
+
+| 画面 | slug | 因果模型设备 | 关键行为 |
+|---|---|---|---|
+| 柴油发电站 | `genset` | `genset_model.*` | PLN 720 s 周期失电 150 s；DSE7320 AMF 启动 GEN-01；GEN-03 按 B 楼负荷同期并车/卸载 |
+| 能源监测 | `energy-meters` | `meters_model.*` | 5 条馈线 + 冷机负荷；90 s 需量滑窗；2 个机柜 PDU 的 GPU 批处理负载；PUE |
+| 变频增压泵站 | `pump-vsd` | `vsd_model.*` | 恒压 4.5 bar；duty/assist/standby；P-02 每 9 分钟过流跳闸，备用泵接替 |
+| PET 瓶包装线 | `packaging-line` | `packaging_model.*` | 4 台机器/4 种 PLC；缓冲区缺料/堵塞；OEE 按班次累计；G120 输送机 |
+
+四张画面都是**纯 2D 组态 + 自动 3D 投影**：新增的发电机、卧式罐、电表、输送机四个图元各自带
+`twin` 元数据与专属 3D 模型（`src/twin/vertical-models.ts`），运行页切「并排 / 3D」即可看到
+设备与电力线/管线自动落地。
+
 ## 4. 全部 seed 画面
 
-仿真启动时会从 `src/mock-backend/seed.ts` 重建 **27 张画面 + 1 个手工 3D 场景**。所有 2D 画面都走：
+仿真启动时会从 `src/mock-backend/seed.ts` 重建 **34 张画面 + 1 个手工 3D 场景**。所有 2D 画面都走：
 
 ```text
 http://127.0.0.1:5274/view/<slug>
@@ -126,7 +155,8 @@ http://127.0.0.1:5274/view/<slug>
 
 | 分组 | 画面 slug |
 |---|---|
-| 因果模型 / 孪生重点 | `plant-demo`、`solar-pv`、`twin-demo-pump`、`twin-template`、`valve-showcase` |
+| 行业场景演示（`行业场景演示` 组） | `plant-demo`、`solar-pv`、`genset`、`energy-meters`、`pump-vsd`、`packaging-line`、`wtp-overview`、`wtp-filtration`、`wtp-highlift` |
+| 孪生投影演示 | `twin-demo-pump`、`twin-template`、`valve-showcase` |
 | 水处理传统演示 | `water-demo-m3`、`water-demo-m3-b`、`catalog-demo` |
 | 工业 SCADA L1/L2 | `iot-plant-overview`、`iot-unit-water`、`iot-unit-power`、`iot-unit-gas`、`iot-unit-env` |
 | 工业 SCADA L3 面板 | `iot-faceplate-wm1`、`iot-faceplate-wm2`、`iot-faceplate-wm3`、`iot-faceplate-em1`、`iot-faceplate-em2`、`iot-faceplate-em3`、`iot-faceplate-gm1`、`iot-faceplate-gm2`、`iot-faceplate-pt1`、`iot-faceplate-env1` |
@@ -158,7 +188,7 @@ http://127.0.0.1:5274/view/<slug>
 
 仿真后端的数据全部在内存里：
 
-- 启动时 seed 27 张画面 + 1 个 3D 场景
+- 启动时 seed 34 张画面 + 1 个 3D 场景
 - 编辑画面、拖图元、改绑定后，进程重启会回到 seed
 - 演示时修改内置画面不会写回真实 rs-iot
 - 想验证“编辑后再运行”，请在当前进程内完成；不要期待重启后保留

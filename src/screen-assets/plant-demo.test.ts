@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 import type { IDoneJson } from '@iotgit/hmi-core'
 import { projectTwin } from '@iotgit/hmi-core/twin'
 import { buildPlantDemoScreen } from './plant-demo'
+import { DEMO_GROUP } from './demo-group'
 import { collectBinds } from '../lib/binds'
 import { allSymbols } from '../symbols/registry'
 import { packSymbols } from '../symbols/pack-symbols'
@@ -64,7 +65,7 @@ const lines = items.filter((i) => typeOf(i) === 'sys-line')
 describe('plant-demo 画面：文档形状', () => {
   it('画布 1280×800，组名与图元数量符合构图预期', () => {
     expect(doc.name).toBe('净水工艺演示（plant 因果模型）')
-    expect(doc.group).toBe('仿真演示')
+    expect(doc.group).toBe(DEMO_GROUP)
     expect(doc.canvasCfg?.width).toBe(1280)
     expect(doc.canvasCfg?.height).toBe(800)
     expect(items.length).toBeGreaterThan(20)

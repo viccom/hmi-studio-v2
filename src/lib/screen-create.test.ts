@@ -3,6 +3,13 @@ import { blankScreen, wrapDoc } from './screens'
 import { createScreen } from './screen-create'
 import { buildTwinTemplateScreen } from '../screen-assets/twin-demo'
 import { buildSolarPvScreen } from '../screen-assets/solar-pv'
+import { buildGensetScreen } from '../screen-assets/genset'
+import { buildEnergyMetersScreen } from '../screen-assets/energy-meters'
+import { buildPumpVsdScreen } from '../screen-assets/pump-vsd'
+import { buildPackagingScreen } from '../screen-assets/packaging'
+import { buildWtpOverviewScreen } from '../screen-assets/wtp-overview'
+import { buildWtpFiltrationScreen } from '../screen-assets/wtp-filtration'
+import { buildWtpHighLiftScreen } from '../screen-assets/wtp-highlift'
 import { ApiError } from './api'
 
 // W8：两处新建对话框（EditView/ScreenListView）共用的探测+创建核——
@@ -63,6 +70,28 @@ describe('createScreen', () => {
     expect(doc).toEqual(wrapDoc(buildSolarPvScreen(), { name: '光伏' }))
     expect(doc.json.filter((it) => it.type === 'sys-line')).toHaveLength(11)
     expect(doc.json.filter((it) => it.tag === 'ah-inverter')).toHaveLength(9) // 8 台组串 + ESS 的 Quattro
+  })
+
+  it('四个垂直场景模板各 PUT 对应画面（因果模型 + 3D 投影）', async () => {
+    const cases = [
+      ['genset', buildGensetScreen(), 8],
+      ['energy-meters', buildEnergyMetersScreen(), 12],
+      ['pump-vsd', buildPumpVsdScreen(), 8],
+      ['packaging', buildPackagingScreen(), 0],
+      ['wtp-overview', buildWtpOverviewScreen(), 0],
+      ['wtp-filtration', buildWtpFiltrationScreen(), 0],
+      ['wtp-highlift', buildWtpHighLiftScreen(), 0],
+    ] as const
+    for (const [template, builder, links] of cases) {
+      const put = vi.fn(async () => undefined)
+      const get = vi.fn(async () => { throw new ApiError(404, 'not found') })
+      const r = await createScreen(client(get, put), `tpl-${template}`, { name: template }, { template })
+      expect(r).toBe('ok')
+      const doc = (put.mock.calls[0] as unknown[])[1] as { json: Array<{ type: string }> }
+      expect(doc).toEqual(wrapDoc(builder, { name: template }))
+      if (links > 0) expect(doc.json.filter((it) => it.type === 'sys-line')).toHaveLength(links)
+      else expect(doc.json.length).toBeGreaterThan(20)
+    }
   })
 
   it('PUT 失败 → 返回 failed（上抛留给调用方 or 不——统一收敛为结果态）', async () => {

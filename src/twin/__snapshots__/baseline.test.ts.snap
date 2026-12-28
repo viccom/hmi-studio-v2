@@ -156,6 +156,49 @@ exports[`存量画面投影基线（28 份构建函数产物） > 覆盖 28 份�
         "id": "ah-busbar-cat-1",
         "model": "pv-busbar",
       },
+      {
+        "fields": {
+          "run": "pv_inv1.load_status",
+        },
+        "id": "ah-generator-cat-1",
+        "model": "genset",
+      },
+      {
+        "fields": {
+          "level": "dev_pt1.level",
+        },
+        "id": "ah-tank-horizontal-cat-1",
+        "model": "tank-horizontal",
+      },
+      {
+        "fields": {},
+        "id": "ah-power-meter-cat-1",
+        "model": "power-meter",
+      },
+      {
+        "fields": {
+          "run": "dev_env1.fan_status",
+        },
+        "id": "ah-conveyor-cat-1",
+        "model": "conveyor",
+      },
+      {
+        "fields": {},
+        "id": "ah-clarifier-cat-1",
+        "model": "clarifier",
+      },
+      {
+        "fields": {},
+        "id": "ah-gravity-filter-cat-1",
+        "model": "gravity-filter",
+      },
+      {
+        "fields": {
+          "run": "dev_env1.fan_status",
+        },
+        "id": "ah-air-blower-cat-1",
+        "model": "air-blower",
+      },
     ],
     "links": 0,
     "skipped": [],

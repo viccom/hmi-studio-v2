@@ -27,6 +27,13 @@ import { buildIotBiStationScreen } from './iot-bi-screen'
 import { buildTwinDemoScreen, buildTwinTemplateScreen, buildValveShowcaseScreen } from './twin-demo'
 import { buildPlantDemoScreen } from './plant-demo'
 import { buildSolarPvScreen } from './solar-pv'
+import { buildGensetScreen } from './genset'
+import { buildEnergyMetersScreen } from './energy-meters'
+import { buildPumpVsdScreen } from './pump-vsd'
+import { buildPackagingScreen } from './packaging'
+import { buildWtpOverviewScreen } from './wtp-overview'
+import { buildWtpFiltrationScreen } from './wtp-filtration'
+import { buildWtpHighLiftScreen } from './wtp-highlift'
 import { buildIotScreens } from './iot-screens'
 import { BI_STATION, IOT_BI_STATION } from './protected'
 
@@ -61,6 +68,13 @@ function collectDocs(): Array<{ label: string; doc: ScreenDoc }> {
   push('valve-showcase', buildValveShowcaseScreen())
   push('plant-demo', buildPlantDemoScreen())
   push('solar-pv', buildSolarPvScreen())
+  push('genset', buildGensetScreen())
+  push('energy-meters', buildEnergyMetersScreen())
+  push('pump-vsd', buildPumpVsdScreen())
+  push('packaging-line', buildPackagingScreen())
+  push('wtp-overview', buildWtpOverviewScreen())
+  push('wtp-filtration', buildWtpFiltrationScreen())
+  push('wtp-highlift', buildWtpHighLiftScreen())
 
   const iot = buildIotScreens()
   push('iot/l1', iot.l1)

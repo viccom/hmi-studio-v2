@@ -37,6 +37,16 @@ export const SYMBOL_GROUP_DEFS: SymbolGroupDef[] = [
     ids: ['ah-solar-array', 'ah-inverter', 'ah-transformer', 'ah-breaker', 'ah-busbar', 'ah-battery'],
   },
   {
+    // 场景设备（2026-12-28）：voltrus 垂直场景（电站 / 储罐区 / 配电室 / 物流线）的四个设备件
+    title: '场景设备',
+    ids: ['ah-generator', 'ah-tank-horizontal', 'ah-power-meter', 'ah-conveyor'],
+  },
+  {
+    // 水厂设备（2026-12-28）：voltrus WTP 三张水厂画面（总览 / 过滤 / 二泵房）的三件主设备
+    title: '水厂设备',
+    ids: ['ah-clarifier', 'ah-gravity-filter', 'ah-air-blower'],
+  },
+  {
     title: '电气与操作',
     ids: [
       'ah-digital-display', 'ah-meter-panel', 'ah-dis-switch',

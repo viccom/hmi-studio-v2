@@ -186,13 +186,14 @@ const boolBinds = (pelId: string, attr: string, bindId = 'rsiot.alarm_active'): 
   ])]
 
 /** 纯函数组态：图元陈列室（registry 全量覆盖判据的承载画面）。无随机、无副作用。
- * 画布 800×4900（P2 三表与趋势节自 y596 起，P2-BI 图表节自 y950 起，补三件节自 y2050，P3 扩容节自 y2380，
- * 工业功能件节自 y3380 起，历史趋势节自 y4460，区域框节自 y4620、面板浮层节自 y4920——出界/重叠判据由布局测试按 canvasCfg 推导）。 */
+ * 画布 800×5800（P2 三表与趋势节自 y596 起，P2-BI 图表节自 y950 起，补三件节自 y2050，P3 扩容节自 y2380，
+ * 工业功能件节自 y3380 起，历史趋势节自 y4460，区域框节自 y4620、面板浮层节自 y4920，新能源节自 y5120，
+ * 场景设备节自 y5400，水厂设备节自 y5620——出界/重叠判据由布局测试按 canvasCfg 推导）。 */
 export function buildCatalogScreen(): ScreenDoc {
   const c: ScreenDoc = {
     name: '图元陈列室', group: '水处理演示',
     canvasCfg: {
-      width: 800, height: 5400, scale: 1, color: HP.bgL1, img: '',
+      width: 800, height: 5800, scale: 1, color: HP.bgL1, img: '',
       guide: true, adsorp: true, adsorp_diff: 3, transform_origin: { x: 0, y: 0 }, drag_offset: { x: 0, y: 0 },
     },
     gridCfg: { enabled: true, align: true, size: 10 },
@@ -597,6 +598,42 @@ export function buildCatalogScreen(): ScreenDoc {
         binds: [bind(cid('battery'), 'pv_ess.soc', 'props.h.val')],
       }),
       svgItem('ah-busbar', cid('busbar'), { left: 24, top: 5340, scale: 1.2 }),
+      // 分区十三：场景设备（2026-12-28，voltrus 垂直场景四件）——发电机 / 卧式罐 / 电表 / 皮带输送机。
+      // 一行四件自 y5440 起（x 24/170/430/530，scale 1.2 后最宽 240、最高 132，两两不重叠、不出 800 宽）。
+      // 绑定：发电机 animation 绑 pv_inv1.load_status（>0.5 转 / <=0.5 停，触发链同逆变器）；
+      // 卧式罐 h 直写 dev_pt1.level（8–92% 往复剧本，液面看得见升降）；电表 pulse 绑 pv_plant.station_kw
+      // （>0.5 脉冲——电站有功率输出电表就在走）；输送机 animation 绑 dev_env1.fan_status（bool 两档）。
+      textItem(`text-vue-${C}-sec13`, { text: '── 场景设备（电站 / 储罐 / 计量 / 物流）──', left: 24, top: 5400, width: 320, height: 22, fill: HP.inkDim, fontSize: 14 }),
+      svgItem('ah-generator', cid('generator'), {
+        left: 24, top: 5440, scale: 1.2,
+        binds: [bind(cid('generator'), 'pv_inv1.load_status', 'props.animation.val', [
+          trig(cid('generator') + '-run', '>', 0.5, cid('generator'), true, 'props.animation.val'),
+          trig(cid('generator') + '-stop', '<=', 0.5, cid('generator'), false, 'props.animation.val'),
+        ])],
+      }),
+      svgItem('ah-tank-horizontal', cid('tank-horizontal'), {
+        left: 170, top: 5440, scale: 1.2,
+        binds: [bind(cid('tank-horizontal'), 'dev_pt1.level', 'props.h.val')],
+      }),
+      svgItem('ah-power-meter', cid('power-meter'), {
+        left: 430, top: 5440, scale: 1.2,
+        binds: [bind(cid('power-meter'), 'pv_plant.station_kw', 'props.pulse.val', [
+          trig(cid('power-meter') + '-on', '>', 0.5, cid('power-meter'), true, 'props.pulse.val'),
+          trig(cid('power-meter') + '-off', '<=', 0.5, cid('power-meter'), false, 'props.pulse.val'),
+        ])],
+      }),
+      svgItem('ah-conveyor', cid('conveyor'), { left: 530, top: 5440, scale: 1.2, binds: boolBinds(cid('conveyor'), 'animation', 'dev_env1.fan_status') }),
+      // 分区十四：水厂设备（2026-12-28，voltrus WTP 三张水厂画面三件）——澄清池 / 重力滤池 / 罗茨鼓风机。
+      // 一行三件自 y5660 起（x 24/280/400；澄清池 224×130、滤池 0.6 缩后 90×132、鼓风机 110×96——
+      // 两两不重叠、不出 800 宽 / 5800 高）。绑定：三件都**不绑** spec 里没有的点位；鼓风机 animation
+      // 复用现有仿真点 dev_env1.fan_status（bool 两档，转/停）。
+      textItem(`text-vue-${C}-sec14`, { text: '── 水厂设备（澄清 / 过滤 / 鼓风）──', left: 24, top: 5620, width: 320, height: 22, fill: HP.inkDim, fontSize: 14 }),
+      svgItem('ah-clarifier', cid('clarifier'), { left: 24, top: 5660, scale: 1.0 }),
+      svgItem('ah-gravity-filter', cid('gravity-filter'), { left: 280, top: 5660, scale: 0.6 }),
+      svgItem('ah-air-blower', cid('air-blower'), {
+        left: 400, top: 5660, scale: 1.0,
+        binds: boolBinds(cid('air-blower'), 'animation', 'dev_env1.fan_status'),
+      }),
     ],
     eventList: [], eventFlow: [],
   }

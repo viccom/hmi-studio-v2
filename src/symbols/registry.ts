@@ -65,6 +65,10 @@
 //   ah-zone-frame    区域框——透明虚线框 + 区域名（孪生投影落成 area；只圈地不承载读数）
 //   ah-dev-faceplate 设备面板——PV/限值带/量程条/可选控制区/趋势/报警页脚（L3/L4）
 //   ah-hist-trend    历史趋势（浅色）——消费 BI 通道 B 信封，操作层画面就地看历史
+// 新能源 / 场景设备 / 孪生件（2026-12 起，各件自带 twin 节，id 清单以 groups.ts 为准）：
+//   ah-wind-turbine ah-bracket ah-cabinet ah-solar-array ah-inverter ah-transformer ah-breaker ah-busbar ah-battery
+//   ah-generator 发电机（柴油机组，风扇转） ah-tank-horizontal 卧式罐（液位 h） ah-power-meter 电表（脉冲灯） ah-conveyor 皮带输送机（滚筒转）
+//   ah-clarifier 澄清池（传动桥转） ah-gravity-filter 重力滤池（反洗气泡 + 水头损失 value 绑） ah-air-blower 罗茨鼓风机（双转子反向转）
 import type { HmiSymbol } from './types'
 import { windTurbine } from './wind-turbine'
 import { bracket } from './bracket'
@@ -75,6 +79,14 @@ import { transformer } from './transformer'
 import { breaker } from './breaker'
 import { busbar } from './busbar'
 import { battery } from './battery'
+import { generator } from './generator'
+import { tankHorizontal } from './tank-horizontal'
+import { powerMeter } from './power-meter'
+import { conveyor } from './conveyor'
+// 水厂设备（2026-12-28，voltrus WTP 三张水厂画面三件）：澄清池 / 重力滤池 / 罗茨鼓风机
+import { clarifier } from './clarifier'
+import { gravityFilter } from './gravity-filter'
+import { airBlower } from './air-blower'
 import { pumpCentrifugal } from './pump-centrifugal'
 import { gateValve } from './gate-valve'
 import { butterflyValve } from './butterfly-valve'
@@ -208,6 +220,15 @@ const SYMBOLS: HmiSymbol[] = [
   breaker,
   busbar,
   battery,
+  // 场景设备（2026-12-28，voltrus 垂直场景四件）：发电机 / 卧式罐 / 电表 / 皮带输送机
+  generator,
+  tankHorizontal,
+  powerMeter,
+  conveyor,
+  // 水厂设备（2026-12-28，voltrus WTP 三张水厂画面三件）：澄清池 / 重力滤池 / 罗茨鼓风机
+  clarifier,
+  gravityFilter,
+  airBlower,
 ]
 
 export function allSymbols(): HmiSymbol[] {

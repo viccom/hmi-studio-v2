@@ -26,13 +26,13 @@ const row = (id: string) => {
 describe('全库分布（2026-12-08 实测口径）', () => {
   it('图元总数 = 宿主 + 行业包', () => {
     expect(rows.length).toBe(symbolUniverse().length)
-    expect(rows.length).toBe(211) // 2026-12-14 加入电气柜
+    expect(rows.length).toBe(218) // 2026-12-14 加入电气柜；2026-12-28 加入场景设备四件 + 水厂设备三件
   })
 
-  it('四类分布：①23 ②28 ③112 ④48（2026-12-14 加入电气柜）', () => {
-    expect(summary.tiers).toEqual({ 1: 23, 2: 28, 3: 112, 4: 48 })
-    // ①+② = 有真形状的设备数（2026-12-14 起 51：43 存量 + 光伏六件 + 电气柜）
-    expect(summary.tiers[1] + summary.tiers[2]).toBe(51)
+  it('四类分布：①30 ②28 ③112 ④48（2026-12-28 加入场景设备四件 + 水厂设备三件）', () => {
+    expect(summary.tiers).toEqual({ 1: 30, 2: 28, 3: 112, 4: 48 })
+    // ①+② = 有真形状的设备数（2026-12-28 起 58：51 存量 + 场景设备四件 + 水厂设备三件）
+    expect(summary.tiers[1] + summary.tiers[2]).toBe(58)
   })
 
   it('灰盒 112 个全是 hp-*（行业包未建模的工艺设备）', () => {
@@ -62,9 +62,9 @@ describe('键的可解析性与登记', () => {
     expect(catalogKeysWithoutSymbols()).toEqual(['switch']) // 内核保留键，预期无人使用
   })
 
-  it('同一键的图元数合计 = 51（与按键清单一致）', () => {
+  it('同一键的图元数合计 = 58（与按键清单一致）', () => {
     const sum = summary.keys.reduce((acc, k) => acc + k.ids.length, 0)
-    expect(sum).toBe(51)
+    expect(sum).toBe(58)
     expect(summary.keys[0]).toMatchObject({ key: 'tank', kind: 'family' })
     expect(summary.keys.find((k) => k.key === 'tank')!.ids.length).toBe(8)
   })

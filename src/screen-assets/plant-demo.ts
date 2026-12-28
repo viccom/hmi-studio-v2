@@ -50,6 +50,7 @@ import type { IDoneJsonBindList, IExportDoneJson } from '@iotgit/hmi-core'
 import type { ScreenDoc } from '../lib/screens'
 import { HP } from '../symbols/hp-hmi'
 import { bind, canvas, link, sym, svgItem, textItem, trig } from './twin-demo'
+import { DEMO_GROUP } from './demo-group'
 
 type Side = 'lc' | 'rc' | 'tc' | 'bc'
 type Box = { left: number; top: number; width: number; height: number }
@@ -269,7 +270,7 @@ export function buildPlantDemoScreen(): ScreenDoc {
 
   return {
     name: '净水工艺演示（plant 因果模型）',
-    group: '仿真演示',
+    group: DEMO_GROUP,
     ...canvas(1280, 800),
     json: [
       // ── 标题卡 ──────────────────────────────────────────────────────────

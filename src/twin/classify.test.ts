@@ -21,7 +21,9 @@ import { projectTwin, registerTwinModel, twinRuleOf } from '@iotgit/hmi-core/twi
 const item = (over: Partial<Omit<IDoneJson, 'props'>> & { props?: Record<string, unknown> }): IDoneJson =>
   ({ id: 'x1', type: 'svg', props: {}, ...over }) as unknown as IDoneJson
 
-const DEVICE_GROUPS = ['过程设备', '阀门管件', '仪表计量', '新能源']
+// 场景设备（2026-12-28）：voltrus 垂直场景四件（发电机/卧式罐/电表/皮带输送机）同样是设备图元
+// 水厂设备（2026-12-28）：voltrus WTP 三张画面三件（澄清池/重力滤池/罗茨鼓风机）同样是设备图元
+const DEVICE_GROUPS = ['过程设备', '阀门管件', '仪表计量', '新能源', '场景设备', '水厂设备']
 
 describe('classifyTwin 对图元目录全覆盖', () => {
   it('每个注册 tag 都有明确判定（symbol/area/link/skip 之一；null = 漏配）', () => {

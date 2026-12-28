@@ -28,6 +28,7 @@ import type { ScreenDoc } from '../lib/screens'
 import { HP } from '../symbols/hp-hmi'
 import { PV_DEVICES } from './iot-catalog'
 import { bind, canvas, link, route, sideMid, svgItem, textItem, trig } from './twin-demo'
+import { DEMO_GROUP } from './demo-group'
 
 const W = 1920
 const H = 1080
@@ -269,7 +270,7 @@ export function buildSolarPvScreen(): ScreenDoc {
 
   return {
     name: '光伏电站（孪生演示）',
-    group: '工业 SCADA 演示',
+    group: DEMO_GROUP,
     ...canvas(W, H),
     json: items,
     eventList: [],
