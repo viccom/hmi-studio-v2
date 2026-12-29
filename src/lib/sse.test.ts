@@ -55,10 +55,10 @@ describe('buildSubscribeUrl：devs → 同源订阅 URL（排序去重，token �
   })
   it('base 前缀可选（网关/直连形态），interval 可覆盖', () => {
     expect(buildSubscribeUrl({ devs: ['a'], base: 'http://x:1', interval: 5000 }))
-    // 跨站部署兜底（桌面壳 iframe）：带 token 时 URL 追加 ?token=……
+      .toBe('http://x:1/api/v1/rtdatas/subscribe?dev_id=a&interval=5000')
+    // 跨站部署兜底（桌面壳 iframe）：带 token 时 URL 追加 &token=……
     expect(buildSubscribeUrl({ devs: ['a'], token: 'tok-xyz' })).toContain('token=tok-xyz')
     expect(buildSubscribeUrl({ devs: ['a'], token: null })).not.toContain('token=')
-      .toBe('http://x:1/api/v1/rtdatas/subscribe?dev_id=a&interval=5000')
   })
 })
 

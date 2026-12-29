@@ -133,6 +133,7 @@ export class AlarmStore {
 // ---------- 事件流层（浏览器 EventSource，E2E 验证；鉴权形态随部署同 sse.ts） ----------
 
 import { backoff, probeUnauthorized } from './sse'
+import { tokenStore } from './api'
 import { API_BASE } from './endpoints'
 
 export interface AlarmStreamOptions {
@@ -162,7 +163,13 @@ export function createAlarmStream(opts: AlarmStreamOptions): EventStreamHandle {
 
   /** 告警+画面事件流 URL（P0：types=alarm,screen 一条连接收两类命名事件）：
    *  鉴权走同源 HttpOnly cookie（统一会话，两形态一致）。 */
-  const streamUrl = (): string => `${opts.base ?? API_BASE}/api/v1/events?types=alarm,screen`
+  const streamUrl = (): string => {
+    let url = `${opts.base ?? API_BASE}/api/v1/events?types=alarm,screen`
+    // 跨站部署兜底（桌面壳 iframe）：追加镜像 token，见 sse.ts buildSubscribeUrl 注释。
+    const token = tokenStore.get()
+    if (token) url += `&token=${encodeURIComponent(token)}`
+    return url
+  }
 
   const open = (): void => {
     if (closed) return
