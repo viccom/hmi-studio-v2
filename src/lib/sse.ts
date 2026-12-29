@@ -11,6 +11,7 @@
  * parseCell/toPoint/parseFrame 是 CellNormalizer/CellToPoint/FrameParser 的实现，
  * createRtdataStream 实现 RtdSource 句柄面（connect→snapshot→datachange→关闭语义）。
  */
+import { tokenStore } from './api'
 import { API_BASE } from './endpoints'
 import type { CellNormalizer, CellToPoint, FrameParser } from './contract/frames'
 import type { RtPoint as ContractRtPoint } from './contract/frames'
@@ -44,9 +45,16 @@ export function backoff() {
 }
 
 /** devs → 订阅 URL（去重排序，dev_id 逗号拼接；interval 缺省 1000ms；base 缺省同源） */
-export function buildSubscribeUrl(o: { devs: string[]; base?: string; interval?: number }): string {
+export function buildSubscribeUrl(o: { devs: string[]; base?: string; interval?: number; token?: string | null }): string {
   const devs = [...new Set(o.devs)].sort().map(encodeURIComponent).join(',')
-  return `${o.base ?? ''}/api/v1/rtdatas/subscribe?dev_id=${devs}&interval=${o.interval ?? 1000}`
+  let url = `${o.base ?? ''}/api/v1/rtdatas/subscribe?dev_id=${devs}&interval=${o.interval ?? 1000}`
+  // 跨站部署兜底（桌面壳 Tauri：外壳在 tauri.localhost、iframe 在 127.0.0.1，
+  // login 的 Set-Cookie 是跨站响应，SameSite=Lax 下被浏览器丢弃 → iframe 同源 SSE 也无
+  // cookie → 401「实时中断」）。EventSource 不能设 header，故把镜像 token 放进 `?token=`：
+  // rsiot-desktop 宿主 proxy 把 `?token=` 转成 Authorization，rs-iot 核心本就认 Bearer。
+  // 同浏览器直连（rsiot-web/gateway）时该参数被上游忽略、仍走 cookie，无副作用。
+  if (o.token) url += `&token=${encodeURIComponent(o.token)}`
+  return url
 }
 
 function asRecord(v: unknown): Record<string, unknown> | undefined {
@@ -103,7 +111,12 @@ export function createRtdataStream(opts: RtdataStreamOptions): RtdSource {
    *  gateway 层1 已认 Cookie（统一会话），dev 形态 rs-iot 本就认 Cookie，两形态统一，
    *  token 无须进 URL（也避免其进上游日志）。 */
   const streamUrl = (): string =>
-    buildSubscribeUrl({ devs, base: opts.base ?? API_BASE, interval: opts.interval })
+    buildSubscribeUrl({
+      devs,
+      base: opts.base ?? API_BASE,
+      interval: opts.interval,
+      token: tokenStore.get(),
+    })
 
   const open = (): void => {
     if (closed) return
